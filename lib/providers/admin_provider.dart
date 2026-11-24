@@ -1,6 +1,225 @@
-import 'package:flutter/material.dart';
+// ignore_for_file: prefer_initializing_formals
+import 'dart:async';
+import 'package:flutter/foundation.dart';
+import 'package:uuid/uuid.dart';
+import '../data/models/models.dart';
+import '../data/repositories/repositories.dart';
 
-/// Stub provider for admin features. Full implementation in Phase 1.
+enum AdminDateRange { today, sevenDays, thirtyDays }
+
 class AdminProvider extends ChangeNotifier {
-  // Placeholder
+  final OrdersRepository _ordersRepository;
+  final CustomersRepository _customersRepository;
+  final ServicesRepository _servicesRepository;
+
+  AdminDateRange _selectedRange = AdminDateRange.today;
+  String _ordersSearchQuery = '';
+  OrderStatus? _statusFilter;
+  String _customerSearchQuery = '';
+
+  List<LaundryOrder> _allOrders = [];
+  List<AppUser> _allCustomers = [];
+  StreamSubscription? _ordersSub;
+  StreamSubscription? _customersSub;
+  bool _isLoading = true;
+
+  AdminProvider({
+    required OrdersRepository ordersRepository,
+    required CustomersRepository customersRepository,
+    required ServicesRepository servicesRepository,
+  })  : _ordersRepository = ordersRepository,
+        _customersRepository = customersRepository,
+        _servicesRepository = servicesRepository {
+    _init();
+  }
+
+  bool get isLoading => _isLoading;
+  AdminDateRange get selectedRange => _selectedRange;
+  String get ordersSearchQuery => _ordersSearchQuery;
+  OrderStatus? get statusFilter => _statusFilter;
+  String get customerSearchQuery => _customerSearchQuery;
+
+  List<LaundryOrder> get allOrders => _allOrders;
+  List<AppUser> get allCustomers => _allCustomers;
+
+  Stream<List<LaundryOrder>> watchAllOrders() => _ordersRepository.watchAllOrders();
+  Stream<List<AppUser>> watchCustomers() => _customersRepository.watchCustomers();
+  Stream<List<LaundryService>> watchServices() => _servicesRepository.watchServices();
+
+  void _init() {
+    _ordersSub = _ordersRepository.watchAllOrders().listen((orders) {
+      _allOrders = orders;
+      _isLoading = false;
+      notifyListeners();
+    });
+
+    _customersSub = _customersRepository.watchCustomers().listen((customers) {
+      _allCustomers = customers;
+      notifyListeners();
+    });
+  }
+
+  void setDateRange(AdminDateRange range) {
+    _selectedRange = range;
+    notifyListeners();
+  }
+
+  void setOrdersSearchQuery(String q) {
+    _ordersSearchQuery = q;
+    notifyListeners();
+  }
+
+  void setStatusFilter(OrderStatus? status) {
+    _statusFilter = status;
+    notifyListeners();
+  }
+
+  void setCustomerSearchQuery(String q) {
+    _customerSearchQuery = q;
+    notifyListeners();
+  }
+
+  DateTime get rangeStartDate {
+    final now = DateTime.now();
+    switch (_selectedRange) {
+      case AdminDateRange.today:
+        return DateTime(now.year, now.month, now.day);
+      case AdminDateRange.sevenDays:
+        return DateTime(now.year, now.month, now.day - 7);
+      case AdminDateRange.thirtyDays:
+        return DateTime(now.year, now.month, now.day - 30);
+    }
+  }
+
+  List<LaundryOrder> get filteredOrdersByRange {
+    final start = rangeStartDate;
+    return _allOrders.where((o) => o.createdAt.isAfter(start)).toList();
+  }
+
+  // Dashboard Stats
+  int get newOrdersCount =>
+      _allOrders.where((o) => o.status == OrderStatus.orderPlaced).length;
+
+  int get pickupsTodayCount {
+    final today = DateTime.now();
+    return _allOrders.where((o) {
+      final isSameDay = o.scheduledAt.year == today.year &&
+          o.scheduledAt.month == today.month &&
+          o.scheduledAt.day == today.day;
+      return isSameDay &&
+          o.pickupMethod == PickupMethod.homePickup &&
+          (o.status == OrderStatus.orderPlaced || o.status == OrderStatus.pickedUp);
+    }).length;
+  }
+
+  int get inProgressCount => _allOrders.where((o) =>
+      o.status == OrderStatus.pickedUp || o.status == OrderStatus.washing).length;
+
+  int get readyForDeliveryCount =>
+      _allOrders.where((o) => o.status == OrderStatus.readyForDelivery).length;
+
+  double get salesInSelectedRange {
+    return filteredOrdersByRange
+        .where((o) => o.isPaid)
+        .fold(0.0, (sum, o) => sum + o.total);
+  }
+
+  // Filtered orders for Admin Orders Page
+  List<LaundryOrder> get ordersListFiltered {
+    return _allOrders.where((order) {
+      final matchesSearch = _ordersSearchQuery.isEmpty ||
+          order.orderNo.toLowerCase().contains(_ordersSearchQuery.toLowerCase()) ||
+          order.customerName.toLowerCase().contains(_ordersSearchQuery.toLowerCase()) ||
+          order.customerMobile.contains(_ordersSearchQuery);
+      final matchesStatus =
+          _statusFilter == null || order.status == _statusFilter;
+      return matchesSearch && matchesStatus;
+    }).toList();
+  }
+
+  // Filtered customers for Admin Customers Page
+  List<AppUser> get customersListFiltered {
+    return _allCustomers.where((c) {
+      final query = _customerSearchQuery.toLowerCase();
+      return _customerSearchQuery.isEmpty ||
+          c.fullName.toLowerCase().contains(query) ||
+          c.mobile.contains(query) ||
+          c.savedAddresses.any((a) => a.barangay.toLowerCase().contains(query));
+    }).toList();
+  }
+
+  Future<int> getCustomerOrderCount(String customerId) =>
+      _customersRepository.getOrderCount(customerId);
+
+  // Actions
+  Future<LaundryOrder> createWalkInOrder({
+    required String customerName,
+    required String mobile,
+    required LaundryService service,
+    required double weight,
+  }) async {
+    final orderNo = await _ordersRepository.nextOrderNumber();
+    final now = DateTime.now();
+    final order = LaundryOrder(
+      id: const Uuid().v4(),
+      orderNo: orderNo,
+      customerId: 'walkin-${const Uuid().v4().substring(0, 8)}',
+      customerName: customerName.trim(),
+      customerMobile: mobile.trim(),
+      serviceName: service.name,
+      serviceRate: service.rate,
+      serviceUnit: service.unitLabel,
+      estimatedQuantity: weight,
+      finalQuantity: weight,
+      pickupMethod: PickupMethod.dropOffAtShop,
+      returnMethod: ReturnMethod.shopPickup,
+      scheduledAt: now,
+      deliveryFee: 0.0,
+      paymentMethod: PaymentMethod.cash,
+      isPaid: false,
+      status: OrderStatus.pickedUp,
+      statusHistory: {
+        OrderStatus.orderPlaced: now,
+        OrderStatus.pickedUp: now,
+      },
+      createdAt: now,
+      isWalkIn: true,
+    );
+
+    return await _ordersRepository.placeOrder(order);
+  }
+
+  Future<LaundryOrder> updateOrderStatus(String orderId, OrderStatus nextStatus) async {
+    return await _ordersRepository.updateStatus(orderId, nextStatus);
+  }
+
+  Future<LaundryOrder> updateOrderWeight(String orderId, double weight) async {
+    return await _ordersRepository.updateFinalQuantity(orderId, weight);
+  }
+
+  Future<LaundryOrder> markOrderPaid(String orderId) async {
+    return await _ordersRepository.markAsPaid(orderId);
+  }
+
+  Future<void> addService(LaundryService service) =>
+      _servicesRepository.addService(service);
+
+  Future<void> updateService(LaundryService service) =>
+      _servicesRepository.updateService(service);
+
+  Future<void> archiveService(String id) =>
+      _servicesRepository.archiveService(id);
+
+  Future<double> getDeliveryFee() =>
+      _servicesRepository.getDeliveryFee();
+
+  Future<void> updateDeliveryFee(double fee) =>
+      _servicesRepository.updateDeliveryFee(fee);
+
+  @override
+  void dispose() {
+    _ordersSub?.cancel();
+    _customersSub?.cancel();
+    super.dispose();
+  }
 }

@@ -1,0 +1,185 @@
+import 'dart:convert';
+import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+
+class PSGCItem {
+  final String code;
+  final String name;
+
+  const PSGCItem({required this.code, required this.name});
+
+  factory PSGCItem.fromJson(Map<String, dynamic> json) {
+    return PSGCItem(
+      code: json['code']?.toString() ?? '',
+      name: json['name']?.toString() ?? '',
+    );
+  }
+
+  Map<String, dynamic> toJson() => {'code': code, 'name': name};
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PSGCItem &&
+          runtimeType == other.runtimeType &&
+          code == other.code;
+
+  @override
+  int get hashCode => code.hashCode;
+}
+
+class PSGCService {
+  static const String baseUrl = 'https://psgc.gitlab.io/api';
+  static const String snapshotPath = 'assets/psgc/cotabato_snapshot.json';
+
+  // In-memory cache
+  static final Map<String, List<PSGCItem>> _memoryCache = {};
+
+  /// Fetch provinces (or Cotabato fallback).
+  static Future<List<PSGCItem>> getProvinces() async {
+    const cacheKey = 'psgc_provinces';
+    if (_memoryCache.containsKey(cacheKey)) {
+      return _memoryCache[cacheKey]!;
+    }
+
+    final prefs = await SharedPreferences.getInstance();
+    final cachedJson = prefs.getString(cacheKey);
+    if (cachedJson != null) {
+      try {
+        final List<dynamic> list = jsonDecode(cachedJson);
+        final items = list.map((e) => PSGCItem.fromJson(e)).toList();
+        _memoryCache[cacheKey] = items;
+        return items;
+      } catch (_) {}
+    }
+
+    try {
+      final response = await http
+          .get(Uri.parse('$baseUrl/provinces.json'))
+          .timeout(const Duration(seconds: 4));
+      if (response.statusCode == 200) {
+        final List<dynamic> list = jsonDecode(response.body);
+        final items = list.map((e) => PSGCItem.fromJson(e)).toList();
+        // Sort Cotabato to top if present, else alphabetical
+        items.sort((a, b) {
+          if (a.name.contains('Cotabato')) return -1;
+          if (b.name.contains('Cotabato')) return 1;
+          return a.name.compareTo(b.name);
+        });
+        _memoryCache[cacheKey] = items;
+        await prefs.setString(cacheKey, jsonEncode(items.map((e) => e.toJson()).toList()));
+        return items;
+      }
+    } catch (_) {
+      // Fallback to local snapshot
+    }
+
+    final fallback = await _loadFallbackSnapshot();
+    final items = [fallback['province'] as PSGCItem];
+    _memoryCache[cacheKey] = items;
+    return items;
+  }
+
+  /// Fetch cities/municipalities for a province code
+  static Future<List<PSGCItem>> getCitiesMunicipalities(String provinceCode) async {
+    final cacheKey = 'psgc_cities_$provinceCode';
+    if (_memoryCache.containsKey(cacheKey)) {
+      return _memoryCache[cacheKey]!;
+    }
+
+    final prefs = await SharedPreferences.getInstance();
+    final cachedJson = prefs.getString(cacheKey);
+    if (cachedJson != null) {
+      try {
+        final List<dynamic> list = jsonDecode(cachedJson);
+        final items = list.map((e) => PSGCItem.fromJson(e)).toList();
+        _memoryCache[cacheKey] = items;
+        return items;
+      } catch (_) {}
+    }
+
+    try {
+      final response = await http
+          .get(Uri.parse('$baseUrl/provinces/$provinceCode/cities-municipalities.json'))
+          .timeout(const Duration(seconds: 4));
+      if (response.statusCode == 200) {
+        final List<dynamic> list = jsonDecode(response.body);
+        final items = list.map((e) => PSGCItem.fromJson(e)).toList();
+        items.sort((a, b) => a.name.compareTo(b.name));
+        _memoryCache[cacheKey] = items;
+        await prefs.setString(cacheKey, jsonEncode(items.map((e) => e.toJson()).toList()));
+        return items;
+      }
+    } catch (_) {
+      // Fallback to local snapshot
+    }
+
+    final fallback = await _loadFallbackSnapshot();
+    final items = (fallback['municipalities'] as List<PSGCItem>);
+    _memoryCache[cacheKey] = items;
+    return items;
+  }
+
+  /// Fetch barangays for a municipality code
+  static Future<List<PSGCItem>> getBarangays(String munCode) async {
+    final cacheKey = 'psgc_barangays_$munCode';
+    if (_memoryCache.containsKey(cacheKey)) {
+      return _memoryCache[cacheKey]!;
+    }
+
+    final prefs = await SharedPreferences.getInstance();
+    final cachedJson = prefs.getString(cacheKey);
+    if (cachedJson != null) {
+      try {
+        final List<dynamic> list = jsonDecode(cachedJson);
+        final items = list.map((e) => PSGCItem.fromJson(e)).toList();
+        _memoryCache[cacheKey] = items;
+        return items;
+      } catch (_) {}
+    }
+
+    try {
+      final response = await http
+          .get(Uri.parse('$baseUrl/cities-municipalities/$munCode/barangays.json'))
+          .timeout(const Duration(seconds: 4));
+      if (response.statusCode == 200) {
+        final List<dynamic> list = jsonDecode(response.body);
+        final items = list.map((e) => PSGCItem.fromJson(e)).toList();
+        items.sort((a, b) => a.name.compareTo(b.name));
+        _memoryCache[cacheKey] = items;
+        await prefs.setString(cacheKey, jsonEncode(items.map((e) => e.toJson()).toList()));
+        return items;
+      }
+    } catch (_) {
+      // Fallback
+    }
+
+    final fallback = await _loadFallbackSnapshot();
+    final map = fallback['barangays'] as Map<String, List<PSGCItem>>;
+    final items = map[munCode] ?? (map.values.isNotEmpty ? map.values.first : <PSGCItem>[]);
+    _memoryCache[cacheKey] = items;
+    return items;
+  }
+
+  static Future<Map<String, dynamic>> _loadFallbackSnapshot() async {
+    final raw = await rootBundle.loadString(snapshotPath);
+    final data = jsonDecode(raw) as Map<String, dynamic>;
+    final provMap = data['province'] as Map<String, dynamic>;
+    final munList = (data['municipalities'] as List<dynamic>)
+        .map((e) => PSGCItem.fromJson(e as Map<String, dynamic>))
+        .toList();
+    final brgyMapRaw = data['barangays'] as Map<String, dynamic>;
+    final brgyMap = <String, List<PSGCItem>>{};
+    for (final entry in brgyMapRaw.entries) {
+      brgyMap[entry.key] = (entry.value as List<dynamic>)
+          .map((e) => PSGCItem.fromJson(e as Map<String, dynamic>))
+          .toList();
+    }
+    return {
+      'province': PSGCItem.fromJson(provMap),
+      'municipalities': munList,
+      'barangays': brgyMap,
+    };
+  }
+}

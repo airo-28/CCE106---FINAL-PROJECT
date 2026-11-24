@@ -1,6 +1,62 @@
-import 'package:flutter/material.dart';
+// ignore_for_file: prefer_initializing_formals
+import 'dart:async';
+import 'package:flutter/foundation.dart';
+import '../data/models/laundry_service.dart';
+import '../data/repositories/services_repository.dart';
 
-/// Stub provider for laundry services. Full implementation in Phase 1.
 class ServicesProvider extends ChangeNotifier {
-  // Placeholder
+  final ServicesRepository _servicesRepository;
+  StreamSubscription? _sub;
+  List<LaundryService> _services = [];
+  double _deliveryFee = 30.0;
+  bool _isLoading = true;
+
+  ServicesProvider({required ServicesRepository servicesRepository})
+      : _servicesRepository = servicesRepository {
+    _init();
+  }
+
+  List<LaundryService> get services => _services;
+  List<LaundryService> get activeServices =>
+      _services.where((s) => s.isActive).toList();
+  double get deliveryFee => _deliveryFee;
+  bool get isLoading => _isLoading;
+
+  Stream<List<LaundryService>> get servicesStream =>
+      _servicesRepository.watchServices();
+  Stream<List<LaundryService>> get activeServicesStream =>
+      _servicesRepository.watchActiveServices();
+
+  void _init() async {
+    _deliveryFee = await _servicesRepository.getDeliveryFee();
+    _sub = _servicesRepository.watchServices().listen((list) {
+      _services = list;
+      _isLoading = false;
+      notifyListeners();
+    });
+  }
+
+  Future<void> addService(LaundryService service) async {
+    await _servicesRepository.addService(service);
+  }
+
+  Future<void> updateService(LaundryService service) async {
+    await _servicesRepository.updateService(service);
+  }
+
+  Future<void> archiveService(String id) async {
+    await _servicesRepository.archiveService(id);
+  }
+
+  Future<void> updateDeliveryFee(double fee) async {
+    _deliveryFee = fee;
+    await _servicesRepository.updateDeliveryFee(fee);
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _sub?.cancel();
+    super.dispose();
+  }
 }
