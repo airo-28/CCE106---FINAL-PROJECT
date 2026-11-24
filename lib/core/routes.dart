@@ -1,0 +1,122 @@
+import 'package:flutter/material.dart';
+
+// Customer screens
+import '../features/auth/loading_page.dart';
+import '../features/auth/login_page.dart';
+import '../features/auth/register_page.dart';
+import '../features/customer/home_page.dart';
+import '../features/customer/select_service_page.dart';
+import '../features/customer/pickup_delivery_page.dart';
+import '../features/customer/checkout_payment_page.dart';
+import '../features/customer/order_confirmation_page.dart';
+import '../features/customer/order_tracking_page.dart';
+import '../features/customer/order_history_page.dart';
+import '../features/customer/profile_page.dart';
+
+// Admin screens
+import '../features/admin/admin_shell.dart';
+import '../features/admin/dashboard_page.dart';
+import '../features/admin/orders_page.dart';
+import '../features/admin/order_details_page.dart';
+import '../features/admin/schedule_page.dart';
+import '../features/admin/customers_page.dart';
+import '../features/admin/services_page.dart';
+import '../features/admin/sales_report_page.dart';
+
+/// Named route constants.
+class Routes {
+  Routes._();
+
+  static const String loading = '/';
+  static const String login = '/login';
+  static const String register = '/register';
+  static const String home = '/home';
+  static const String selectService = '/book/service';
+  static const String pickupDelivery = '/book/pickup-delivery';
+  static const String checkoutPayment = '/book/checkout';
+  static const String orderConfirmation = '/order-confirmation';
+  static const String orderTracking = '/order-tracking';
+  static const String orderHistory = '/orders';
+  static const String profile = '/profile';
+
+  // Admin
+  static const String adminDashboard = '/admin';
+  static const String adminOrders = '/admin/orders';
+  static const String adminOrderDetails = '/admin/orders/details';
+  static const String adminSchedule = '/admin/schedule';
+  static const String adminCustomers = '/admin/customers';
+  static const String adminServices = '/admin/services';
+  static const String adminSalesReport = '/admin/reports';
+
+  /// Route generator using onGenerateRoute for Navigator.
+  static Route<dynamic> onGenerateRoute(RouteSettings settings) {
+    switch (settings.name) {
+      case loading:
+        return _build(const LoadingPage(), settings);
+      case login:
+        return _build(const LoginPage(), settings);
+      case register:
+        return _build(const RegisterPage(), settings);
+      case home:
+        return _build(const HomePage(), settings);
+      case selectService:
+        return _build(const SelectServicePage(), settings);
+      case pickupDelivery:
+        return _build(const PickupDeliveryPage(), settings);
+      case checkoutPayment:
+        return _build(const CheckoutPaymentPage(), settings);
+      case orderConfirmation:
+        final orderId = settings.arguments as String;
+        return _build(OrderConfirmationPage(orderId: orderId), settings);
+      case orderTracking:
+        final orderId = settings.arguments as String;
+        return _build(OrderTrackingPage(orderId: orderId), settings);
+      case orderHistory:
+        return _build(const OrderHistoryPage(), settings);
+      case profile:
+        return _build(const ProfilePage(), settings);
+      case adminDashboard:
+        return _build(
+          const AdminShell(child: DashboardPage()),
+          settings,
+        );
+      case adminOrders:
+        return _build(
+          const AdminShell(child: OrdersPage()),
+          settings,
+        );
+      case adminOrderDetails:
+        final orderId = settings.arguments as String;
+        return _build(
+          AdminShell(child: OrderDetailsPage(orderId: orderId)),
+          settings,
+        );
+      case adminSchedule:
+        return _build(
+          const AdminShell(child: SchedulePage()),
+          settings,
+        );
+      case adminCustomers:
+        return _build(
+          const AdminShell(child: CustomersPage()),
+          settings,
+        );
+      case adminServices:
+        return _build(
+          const AdminShell(child: ServicesPage()),
+          settings,
+        );
+      case adminSalesReport:
+        return _build(
+          const AdminShell(child: SalesReportPage()),
+          settings,
+        );
+      default:
+        return _build(const LoginPage(), settings);
+    }
+  }
+
+  static MaterialPageRoute<dynamic> _build(Widget page, RouteSettings settings) {
+    return MaterialPageRoute(builder: (_) => page, settings: settings);
+  }
+}
