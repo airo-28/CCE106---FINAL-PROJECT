@@ -3,10 +3,7 @@ import 'package:provider/provider.dart';
 import 'core/theme.dart';
 import 'core/routes.dart';
 import 'core/config.dart';
-import 'data/repositories/mock_auth_repository.dart';
-import 'data/repositories/mock_services_repository.dart';
-import 'data/repositories/mock_orders_repository.dart';
-import 'data/repositories/mock_customers_repository.dart';
+import 'data/repositories/repositories.dart';
 import 'providers/auth_provider.dart';
 import 'providers/services_provider.dart';
 import 'providers/order_draft_provider.dart';
@@ -22,24 +19,39 @@ class WashNowApp extends StatefulWidget {
 }
 
 class _WashNowAppState extends State<WashNowApp> {
-  late final MockAuthRepository _authRepo;
-  late final MockServicesRepository _servicesRepo;
-  late final MockOrdersRepository _ordersRepo;
-  late final MockCustomersRepository _customersRepo;
+  late final AuthRepository _authRepo;
+  late final ServicesRepository _servicesRepo;
+  late final OrdersRepository _ordersRepo;
+  late final CustomersRepository _customersRepo;
 
   @override
   void initState() {
     super.initState();
-    _authRepo = MockAuthRepository();
-    _servicesRepo = MockServicesRepository();
-    _ordersRepo = MockOrdersRepository();
-    _customersRepo = MockCustomersRepository(_authRepo, _ordersRepo);
+    if (AppConfig.useMockData) {
+      final mockAuth = MockAuthRepository();
+      final mockOrders = MockOrdersRepository();
+      _authRepo = mockAuth;
+      _servicesRepo = MockServicesRepository();
+      _ordersRepo = mockOrders;
+      _customersRepo = MockCustomersRepository(mockAuth, mockOrders);
+    } else {
+      _authRepo = FirebaseAuthRepository();
+      _servicesRepo = FirebaseServicesRepository();
+      _ordersRepo = FirebaseOrdersRepository();
+      _customersRepo = FirebaseCustomersRepository();
+    }
   }
 
   @override
   void dispose() {
-    _servicesRepo.dispose();
-    _ordersRepo.dispose();
+    final services = _servicesRepo;
+    if (services is MockServicesRepository) {
+      services.dispose();
+    }
+    final orders = _ordersRepo;
+    if (orders is MockOrdersRepository) {
+      orders.dispose();
+    }
     super.dispose();
   }
 

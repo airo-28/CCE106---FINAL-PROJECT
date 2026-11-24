@@ -1,0 +1,53 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Users Collection: Users can read/write their own profiles; Admins have full access
+    match /users/{userId} {
+      allow read: if isAuthenticated() && (isOwner(userId) || isAdmin());
+      allow create, update: if isAuthenticated() && (isOwner(userId) || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    // Orders Collection:
+    // - Customers can create orders, read and write only their own orders
+    // - Admins can read and write all orders
+    match /orders/{orderId} {
+      allow read: if isAuthenticated() && (resource.data.customerId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && (request.resource.data.customerId == request.auth.uid || isAdmin());
+      allow update: if isAuthenticated() && (
+        // Customer can cancel/edit their own order while still orderPlaced
+        (resource.data.customerId == request.auth.uid && resource.data.status == 'orderPlaced') ||
+        isAdmin()
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Services Catalog: Publicly readable; Only Admins can modify
+    match /services/{serviceId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // App Settings (e.g. delivery fee): Publicly readable; Only Admins can modify
+    match /settings/{settingId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+  }
+}
