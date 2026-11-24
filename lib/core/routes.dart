@@ -27,6 +27,9 @@ import '../features/admin/sales_report_page.dart';
 class Routes {
   Routes._();
 
+  static final GlobalKey<NavigatorState> navigatorKey =
+      GlobalKey<NavigatorState>();
+
   static const String loading = '/';
   static const String login = '/login';
   static const String register = '/register';

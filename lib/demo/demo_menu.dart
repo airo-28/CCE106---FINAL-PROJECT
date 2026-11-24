@@ -69,31 +69,30 @@ class _DemoMenuOverlayState extends State<DemoMenuOverlay> {
   }
 
   void _showDemoMenu(BuildContext context) {
+    final navContext = Routes.navigatorKey.currentContext;
+    if (navContext == null) return;
     showModalBottomSheet(
-      context: context,
+      context: navContext,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (bottomSheetContext) => _DemoMenuSheet(
-        parentContext: context,
-      ),
+      builder: (bottomSheetContext) => const _DemoMenuSheet(),
     );
   }
 }
 
 class _DemoMenuSheet extends StatelessWidget {
-  final BuildContext parentContext;
+  const _DemoMenuSheet();
 
-  const _DemoMenuSheet({required this.parentContext});
+  T _read<T>() => Routes.navigatorKey.currentContext!.read<T>();
 
-  Future<void> _loginAs(BuildContext ctx, String email, String password) async {
-    final auth = ctx.read<AuthProvider>();
+  Future<void> _loginAs(String email, String password) async {
+    final auth = _read<AuthProvider>();
     await auth.login(email, password);
   }
 
   void _navigateTo(BuildContext ctx, String routeName, [Object? arguments]) {
     Navigator.of(ctx).pop(); // Close bottom sheet
-    final nav = Navigator.of(parentContext);
-    nav.pushNamed(routeName, arguments: arguments);
+    Routes.navigatorKey.currentState?.pushNamed(routeName, arguments: arguments);
   }
 
   @override
@@ -171,7 +170,7 @@ class _DemoMenuSheet extends StatelessWidget {
                   subtitle: 'Sign-in form, demo accounts tile',
                   account: 'Logged Out',
                   onTap: () async {
-                    await parentContext.read<AuthProvider>().logout();
+                    await _read<AuthProvider>().logout();
                     if (!context.mounted) return;
                     _navigateTo(context, Routes.login);
                   },
@@ -183,7 +182,7 @@ class _DemoMenuSheet extends StatelessWidget {
                   subtitle: 'Customer registration with PSGC dropdowns',
                   account: 'Logged Out',
                   onTap: () async {
-                    await parentContext.read<AuthProvider>().logout();
+                    await _read<AuthProvider>().logout();
                     if (!context.mounted) return;
                     _navigateTo(context, Routes.register);
                   },
@@ -196,7 +195,6 @@ class _DemoMenuSheet extends StatelessWidget {
                   account: 'customer@washnow.demo (Maria Santos)',
                   onTap: () async {
                     await _loginAs(
-                      parentContext,
                       SeedData.demoCustomerEmail,
                       SeedData.demoPassword,
                     );
@@ -212,15 +210,14 @@ class _DemoMenuSheet extends StatelessWidget {
                   account: 'customer@washnow.demo',
                   onTap: () async {
                     await _loginAs(
-                      parentContext,
                       SeedData.demoCustomerEmail,
                       SeedData.demoPassword,
                     );
                     if (!context.mounted) return;
-                    final draft = parentContext.read<OrderDraftProvider>();
+                    final draft = _read<OrderDraftProvider>();
                     draft.reset();
                     final svcs =
-                        parentContext.read<ServicesProvider>().activeServices;
+                        _read<ServicesProvider>().activeServices;
                     if (svcs.isNotEmpty) draft.setService(svcs.first);
                     _navigateTo(context, Routes.selectService);
                   },
@@ -233,15 +230,14 @@ class _DemoMenuSheet extends StatelessWidget {
                   account: 'customer@washnow.demo',
                   onTap: () async {
                     await _loginAs(
-                      parentContext,
                       SeedData.demoCustomerEmail,
                       SeedData.demoPassword,
                     );
                     if (!context.mounted) return;
-                    final draft = parentContext.read<OrderDraftProvider>();
+                    final draft = _read<OrderDraftProvider>();
                     draft.reset();
                     final svcs =
-                        parentContext.read<ServicesProvider>().activeServices;
+                        _read<ServicesProvider>().activeServices;
                     if (svcs.isNotEmpty) draft.setService(svcs.first);
                     _navigateTo(context, Routes.pickupDelivery);
                   },
@@ -254,19 +250,18 @@ class _DemoMenuSheet extends StatelessWidget {
                   account: 'customer@washnow.demo',
                   onTap: () async {
                     await _loginAs(
-                      parentContext,
                       SeedData.demoCustomerEmail,
                       SeedData.demoPassword,
                     );
                     if (!context.mounted) return;
-                    final draft = parentContext.read<OrderDraftProvider>();
+                    final draft = _read<OrderDraftProvider>();
                     draft.reset();
                     final svcs =
-                        parentContext.read<ServicesProvider>().activeServices;
+                        _read<ServicesProvider>().activeServices;
                     if (svcs.isNotEmpty) draft.setService(svcs.first);
                     draft.setScheduledAt(
                         DateTime.now().add(const Duration(hours: 3)));
-                    final user = parentContext.read<AuthProvider>().currentUser;
+                    final user = _read<AuthProvider>().currentUser;
                     if (user != null && user.savedAddresses.isNotEmpty) {
                       draft.setAddress(user.savedAddresses.first);
                     }
@@ -281,7 +276,6 @@ class _DemoMenuSheet extends StatelessWidget {
                   account: 'customer@washnow.demo',
                   onTap: () async {
                     await _loginAs(
-                      parentContext,
                       SeedData.demoCustomerEmail,
                       SeedData.demoPassword,
                     );
@@ -301,7 +295,6 @@ class _DemoMenuSheet extends StatelessWidget {
                   account: 'customer@washnow.demo',
                   onTap: () async {
                     await _loginAs(
-                      parentContext,
                       SeedData.demoCustomerEmail,
                       SeedData.demoPassword,
                     );
@@ -321,7 +314,6 @@ class _DemoMenuSheet extends StatelessWidget {
                   account: 'customer@washnow.demo',
                   onTap: () async {
                     await _loginAs(
-                      parentContext,
                       SeedData.demoCustomerEmail,
                       SeedData.demoPassword,
                     );
@@ -337,7 +329,6 @@ class _DemoMenuSheet extends StatelessWidget {
                   account: 'newuser@washnow.demo (Juan Dela Cruz)',
                   onTap: () async {
                     await _loginAs(
-                      parentContext,
                       SeedData.demoNewUserEmail,
                       SeedData.demoPassword,
                     );
@@ -353,7 +344,6 @@ class _DemoMenuSheet extends StatelessWidget {
                   account: 'customer@washnow.demo',
                   onTap: () async {
                     await _loginAs(
-                      parentContext,
                       SeedData.demoCustomerEmail,
                       SeedData.demoPassword,
                     );
@@ -372,7 +362,6 @@ class _DemoMenuSheet extends StatelessWidget {
                   account: 'admin@washnow.demo',
                   onTap: () async {
                     await _loginAs(
-                      parentContext,
                       SeedData.demoAdminEmail,
                       SeedData.demoPassword,
                     );
@@ -388,7 +377,6 @@ class _DemoMenuSheet extends StatelessWidget {
                   account: 'admin@washnow.demo',
                   onTap: () async {
                     await _loginAs(
-                      parentContext,
                       SeedData.demoAdminEmail,
                       SeedData.demoPassword,
                     );
@@ -404,7 +392,6 @@ class _DemoMenuSheet extends StatelessWidget {
                   account: 'admin@washnow.demo',
                   onTap: () async {
                     await _loginAs(
-                      parentContext,
                       SeedData.demoAdminEmail,
                       SeedData.demoPassword,
                     );
@@ -420,7 +407,6 @@ class _DemoMenuSheet extends StatelessWidget {
                   account: 'admin@washnow.demo',
                   onTap: () async {
                     await _loginAs(
-                      parentContext,
                       SeedData.demoAdminEmail,
                       SeedData.demoPassword,
                     );
@@ -440,7 +426,6 @@ class _DemoMenuSheet extends StatelessWidget {
                   account: 'admin@washnow.demo',
                   onTap: () async {
                     await _loginAs(
-                      parentContext,
                       SeedData.demoAdminEmail,
                       SeedData.demoPassword,
                     );
@@ -456,7 +441,6 @@ class _DemoMenuSheet extends StatelessWidget {
                   account: 'admin@washnow.demo',
                   onTap: () async {
                     await _loginAs(
-                      parentContext,
                       SeedData.demoAdminEmail,
                       SeedData.demoPassword,
                     );
@@ -472,7 +456,6 @@ class _DemoMenuSheet extends StatelessWidget {
                   account: 'admin@washnow.demo',
                   onTap: () async {
                     await _loginAs(
-                      parentContext,
                       SeedData.demoAdminEmail,
                       SeedData.demoPassword,
                     );
@@ -488,7 +471,6 @@ class _DemoMenuSheet extends StatelessWidget {
                   account: 'admin@washnow.demo',
                   onTap: () async {
                     await _loginAs(
-                      parentContext,
                       SeedData.demoAdminEmail,
                       SeedData.demoPassword,
                     );

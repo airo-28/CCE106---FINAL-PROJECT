@@ -80,6 +80,7 @@ class _WashNowAppState extends State<WashNowApp> {
         ),
       ],
       child: MaterialApp(
+        navigatorKey: Routes.navigatorKey,
         title: 'WashNow',
         debugShowCheckedModeBanner: false,
         theme: WashNowTheme.lightTheme,
