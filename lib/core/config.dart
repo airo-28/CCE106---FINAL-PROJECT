@@ -8,13 +8,14 @@ class AppConfig {
   /// Default delivery fee in pesos.
   static double defaultDeliveryFee = 30.0;
 
-  /// When true, shows the student name in AppBar subtitle for proof screenshots.
+  /// When true, shows the student name in AppBar subtitle of every screen for proof screenshots.
   static bool showStudentTag = false;
 
   /// Student name shown when [showStudentTag] is true.
-  static const String studentName = '';
+  static const String studentName = 'Student Name';
 
-  /// Whether the demo menu is enabled (set via --dart-define=DEMO_MENU=true).
+  /// Whether the demo menu is enabled. Enabled by default for easy demo/screen jumping,
+  /// and supports --dart-define=DEMO_MENU=true.
   static const bool demoMenuEnabled =
-      bool.fromEnvironment('DEMO_MENU', defaultValue: false);
+      bool.fromEnvironment('DEMO_MENU', defaultValue: true);
 }
