@@ -69,10 +69,16 @@ class Routes {
       case checkoutPayment:
         return _build(const CheckoutPaymentPage(), settings);
       case orderConfirmation:
-        final orderId = settings.arguments as String;
+        final orderId = _stringArg(settings);
+        if (orderId == null) {
+          return _build(const OrderHistoryPage(), settings);
+        }
         return _build(OrderConfirmationPage(orderId: orderId), settings);
       case orderTracking:
-        final orderId = settings.arguments as String;
+        final orderId = _stringArg(settings);
+        if (orderId == null) {
+          return _build(const OrderHistoryPage(), settings);
+        }
         return _build(OrderTrackingPage(orderId: orderId), settings);
       case orderHistory:
         return _build(const OrderHistoryPage(), settings);
@@ -89,7 +95,13 @@ class Routes {
           settings,
         );
       case adminOrderDetails:
-        final orderId = settings.arguments as String;
+        final orderId = _stringArg(settings);
+        if (orderId == null) {
+          return _build(
+            const AdminShell(child: OrdersPage()),
+            settings,
+          );
+        }
         return _build(
           AdminShell(child: OrderDetailsPage(orderId: orderId)),
           settings,
@@ -117,6 +129,14 @@ class Routes {
       default:
         return _build(const LoginPage(), settings);
     }
+  }
+
+  static String? _stringArg(RouteSettings settings) {
+    final args = settings.arguments;
+    if (args is String && args.isNotEmpty) {
+      return args;
+    }
+    return null;
   }
 
   static MaterialPageRoute<dynamic> _build(Widget page, RouteSettings settings) {
