@@ -6,6 +6,7 @@ import '../../core/validators.dart';
 import '../../data/services/seed_data.dart';
 import '../../providers/auth_provider.dart';
 import '../shared/washnow_app_bar.dart';
+import '../shared/washnow_logo.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -75,19 +76,11 @@ class _LoginPageState extends State<LoginPage> {
             children: [
               const SizedBox(height: 12),
               // Header brand
-              Center(
-                child: Container(
-                  width: 72,
-                  height: 72,
-                  decoration: BoxDecoration(
-                    color: WashNowTheme.primaryBlue.withAlpha(20),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.local_laundry_service_rounded,
-                    size: 40,
-                    color: WashNowTheme.primaryBlue,
-                  ),
+              const Center(
+                child: WashNowLogo(
+                  size: 92,
+                  padding: 8,
+                  heroTag: 'washnow-logo',
                 ),
               ),
               const SizedBox(height: 12),

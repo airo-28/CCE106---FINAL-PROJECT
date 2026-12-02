@@ -61,4 +61,22 @@ void main() {
     await tester.tap(find.text('Continue'));
     expect(tapped, isTrue);
   });
+
+  testWidgets('WashNowLogo renders asset and graceful fallback when missing',
+      (tester) async {
+    await tester.pumpWidget(
+      wrap(
+        const Column(
+          children: [
+            WashNowLogo(size: 64),
+            WashNowLogo(size: 64, assetPath: 'assets/branding/missing.png'),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(WashNowLogo), findsNWidgets(2));
+    expect(find.byIcon(Icons.local_laundry_service_rounded), findsOneWidget);
+  });
 }

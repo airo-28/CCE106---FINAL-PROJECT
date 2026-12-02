@@ -4,6 +4,7 @@ import '../../core/routes.dart';
 import '../../core/theme.dart';
 import '../../providers/auth_provider.dart';
 import '../shared/washnow_app_bar.dart';
+import '../shared/washnow_logo.dart';
 
 class AdminShell extends StatefulWidget {
   final Widget child;
@@ -103,19 +104,20 @@ class _AdminShellState extends State<AdminShell> {
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 child: Column(
                   children: [
-                    const CircleAvatar(
-                      backgroundColor: WashNowTheme.primaryBlue,
-                      child: Icon(Icons.admin_panel_settings, color: Colors.white),
+                    WashNowLogo(
+                      size: _railExtended ? 52 : 40,
+                      padding: 4,
+                      borderRadius: AppRadius.control,
                     ),
                     if (_railExtended) ...[
                       const SizedBox(height: 8),
                       const Text(
                         'Hello, Admin',
-                        style: TextStyle(fontWeight: FontWeight.bold),
+                        style: AppTextStyles.bodyMedium,
                       ),
                       const Text(
                         'DC Laundry Tulunan',
-                        style: TextStyle(fontSize: 11, color: Colors.grey),
+                        style: AppTextStyles.label,
                       ),
                     ],
                   ],
@@ -181,18 +183,15 @@ class _AdminShellState extends State<AdminShell> {
         child: Column(
           children: [
             UserAccountsDrawerHeader(
-              decoration: const BoxDecoration(color: WashNowTheme.primaryBlue),
-              currentAccountPicture: const CircleAvatar(
-                backgroundColor: Colors.white,
-                child: Icon(
-                  Icons.admin_panel_settings_rounded,
-                  size: 42,
-                  color: WashNowTheme.primaryBlue,
-                ),
+              decoration: const BoxDecoration(color: AppColors.navy),
+              currentAccountPicture: const WashNowLogo(
+                size: 64,
+                padding: 6,
+                borderRadius: AppRadius.card,
               ),
               accountName: const Text(
-                'Hello, Admin',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                'WashNow Admin',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
               ),
               accountEmail: const Text('DC Laundry • Tulunan, Cotabato'),
             ),

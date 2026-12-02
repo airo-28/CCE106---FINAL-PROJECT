@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 import '../../core/routes.dart';
+import '../../core/theme.dart';
 import '../../core/validators.dart';
 import '../../data/models/app_user.dart';
 import '../../data/services/psgc_service.dart';
 import '../../providers/auth_provider.dart';
 import '../shared/washnow_app_bar.dart';
+import '../shared/washnow_logo.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -180,14 +182,29 @@ class _RegisterPageState extends State<RegisterPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  'Join WashNow',
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Book laundry pickups right to your doorstep in Tulunan.',
-                  style: TextStyle(color: Colors.grey),
+                const Row(
+                  children: [
+                    WashNowLogo(
+                      size: 60,
+                      padding: 6,
+                      borderRadius: AppRadius.control,
+                      heroTag: 'washnow-logo',
+                    ),
+                    SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Join WashNow', style: AppTextStyles.titleLarge),
+                          SizedBox(height: AppSpacing.xs),
+                          Text(
+                            'Book laundry pickups right to your doorstep in Tulunan.',
+                            style: AppTextStyles.caption,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 20),
 

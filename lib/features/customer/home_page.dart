@@ -10,6 +10,7 @@ import '../../providers/services_provider.dart';
 import '../../providers/order_draft_provider.dart';
 import '../shared/status_chip.dart';
 import '../shared/washnow_app_bar.dart';
+import '../shared/washnow_logo.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -82,17 +83,11 @@ class _HomePageState extends State<HomePage> {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Row(
                   children: [
-                    CircleAvatar(
-                      radius: 24,
-                      backgroundColor: WashNowTheme.primaryBlue.withAlpha(30),
-                      child: Text(
-                        userName.isNotEmpty ? userName[0].toUpperCase() : 'U',
-                        style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: WashNowTheme.primaryBlue,
-                        ),
-                      ),
+                    const WashNowLogo(
+                      size: 48,
+                      padding: 4,
+                      borderRadius: AppRadius.control,
+                      heroTag: 'washnow-logo',
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -100,15 +95,12 @@ class _HomePageState extends State<HomePage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Hello, $userName! 👋',
-                            style: const TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                            ),
+                            'Hello, $userName',
+                            style: AppTextStyles.titleLarge,
                           ),
                           const Text(
                             'DC Laundry • Tulunan, Cotabato',
-                            style: TextStyle(fontSize: 13, color: Colors.grey),
+                            style: AppTextStyles.caption,
                           ),
                         ],
                       ),
