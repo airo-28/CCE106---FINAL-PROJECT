@@ -14,9 +14,10 @@ WashNow is a Flutter mobile app for DC Laundry (Tulunan, Cotabato, Philippines) 
 - **Original Phases 0–5 & Polish Phases 0–4**: Design system (`theme.dart`), shared widgets, `WashNowLogo` + Android icons, customer screens 1–12, admin screens 13–20.
 - **Polish Phase 5 (Efficiency & Correctness)**: Fixed `CheckoutPaymentPage` double-tap & duplicate GCash order number bug; extracted `_WalkInOrderDialog` & `_ServiceFormDialog` with proper `dispose()` and submit guards; fixed `MockOrdersRepository` late-subscriber streams; synced `ServicesProvider` delivery fee with `BusinessRules`/`PickupDeliveryPage`; wired `AdminProvider.last7DaysSales` into Dashboard `LineChart`; fixed `ProfilePage` PSGC cascading; added `Form` validation to `PickupDeliveryPage`, `OrderDetailsPage`, and `ServicesPage`; guarded `PSGCService` offline/empty cache and `SalesReportPage` PDF date range; switched `HomePage`, `OrderHistoryPage`, `ProfilePage` to `context.select`. Added `test/phase5_correctness_test.dart`.
 - **Polish Phase 6 (Remove Demo Mode)**: Deleted `lib/demo/`, removed `DEMO_MENU` / `DemoMenuOverlay` from `config.dart` & `app.dart`, removed the Login page Demo accounts card (kept `AppConfig.showStudentTag`), and rewrote `docs/SCREENSHOT_GUIDE.md` & `docs/README.md` with manual navigation steps.
+- **Polish Phase 7 (Final Check)**: Verified `flutter analyze` (`No issues found!`) and `flutter test` (26/26 passed) on `polish-v2`. All 20 screens visually redesigned with DC Laundry branding, offline `PlusJakartaSans`, and no demo mode.
 
 ## Remaining (Polish Round on `polish-v2`)
-- **Phase 7**: Final verification & screenshot retake checklist
+- None (Polish v2 Phases 0–7 complete; ready for emulator screenshot retakes and thesis defense).
 
 ## Known Issues
 - `android/app/build.gradle.kts` sets `minSdk = flutter.minSdkVersion` despite commit `ea59e5f` noting `minSdk 23`
