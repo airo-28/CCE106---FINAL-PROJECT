@@ -5,9 +5,9 @@
 - **2026-11-24 | Mock-first toggle (`AppConfig.useMockData = true`) + `SeedData`** — Supports offline testing and demo/defense screenshots without live Firebase credentials (`lib/core/config.dart`, `docs/FIREBASE_SETUP.md`).
 - **2026-11-24 | Plain Dart `BusinessRules` service** — Isolates pricing, forward-only status transitions, and schedule checks for fast Flutter-free unit tests (`lib/data/services/business_rules.dart`).
 - **2026-11-24 | PSGC API (`http`) + `shared_preferences` + JSON snapshot** — Caches Philippine geographic lookups and falls back to `assets/psgc/cotabato_snapshot.json` when offline (`lib/data/services/psgc_service.dart`).
-- **2026-11-24 | Named `Routes.onGenerateRoute` + `Routes.navigatorKey`** — Centralizes screen routing and gives `DemoMenuOverlay` reliable navigation context (`lib/core/routes.dart`).
+- **2026-11-24 | Named `Routes.onGenerateRoute` + `Routes.navigatorKey`** — Centralizes screen routing (`lib/core/routes.dart`).
 - **2026-11-24 | Mock GCash sheet + `lottie` confirmation** — Simulates e-wallet checkout and animated confirmation without integrating a live payment gateway (`lib/features/shared/mock_gcash_sheet.dart`).
 - **2026-11-24 | `fl_chart`, `pdf`, and `printing` for Admin** — Powers dashboard/sales analytics charts and printable PDF sales reports (`lib/features/admin/`).
-- **2026-11-24 | Floating `DemoMenuOverlay` (`DEMO_MENU` flag)** — Enables 1-tap navigation to all 20 screens for demos and screenshot capture (`lib/demo/demo_menu.dart`).
-- **2026-11-24 | Firebase Auth, Firestore, `firebase_messaging`, `firestore.rules`** — Prepared as the production backend for RBAC, real-time sync, and planned notifications (`TODO: confirm with me` on why Firebase over alternatives).
-- **2026-11-24 | `multiDexEnabled = true` on Android** — Supports Firebase plugin method counts in `android/app/build.gradle.kts` (`TODO: confirm with me` on keeping `minSdk = flutter.minSdkVersion`).
+- **2026-11-24 | Firebase Auth, Firestore, `firebase_messaging`, `firestore.rules`** — Prepared as the production backend for RBAC, real-time sync, and planned notifications.
+- **2026-11-24 | `multiDexEnabled = true` on Android** — Supports Firebase plugin method counts in `android/app/build.gradle.kts`.
+- **2026-12-02 | Polish v2 Design System (`AppColors`, `PlusJakartaSans`, shared UI primitives)** — Light-only theme derived from `assets/branding/logo.png` (`#07254E` navy, `#0D63C5` cobalt, `#2FB7E8` aqua), 4px spacing grid, nested radii (`8/12/16/20`), offline-bundled `PlusJakartaSans` with tabular numerals, and `LaundryTicketDivider` as the signature laundry-ticket motif (`lib/core/theme.dart`, `lib/features/shared/`).

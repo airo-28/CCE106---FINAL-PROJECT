@@ -1,0 +1,73 @@
+import 'package:flutter/material.dart';
+import '../../core/theme.dart';
+import 'primary_button.dart';
+
+/// Clean empty or error state with optional primary action.
+class EmptyState extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String message;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+  final bool isError;
+
+  const EmptyState({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.message,
+    this.actionLabel,
+    this.onAction,
+    this.isError = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = isError ? AppColors.error : AppColors.cobalt;
+    final bg = isError ? AppColors.errorSurface : AppColors.cobaltTint;
+
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.xxl),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 320),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 72,
+                height: 72,
+                decoration: BoxDecoration(
+                  color: bg,
+                  borderRadius: AppRadius.cardAll,
+                  border: Border.all(color: accent.withAlpha(40)),
+                ),
+                child: Icon(icon, size: 32, color: accent),
+              ),
+              const SizedBox(height: AppSpacing.base),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: AppTextStyles.titleMedium,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: AppTextStyles.caption,
+              ),
+              if (actionLabel != null && onAction != null) ...[
+                const SizedBox(height: AppSpacing.lg),
+                PrimaryButton(
+                  label: actionLabel!,
+                  onPressed: onAction,
+                  isFullWidth: false,
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

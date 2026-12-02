@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../data/models/laundry_order.dart';
 
+/// Compact status badge using semantic colors and an 8px tag radius.
 class StatusChip extends StatelessWidget {
   final OrderStatus status;
 
@@ -10,15 +11,15 @@ class StatusChip extends StatelessWidget {
   static Color getStatusColor(OrderStatus status) {
     switch (status) {
       case OrderStatus.orderPlaced:
-        return WashNowTheme.statusOrderPlaced;
+        return AppColors.statusOrderPlaced;
       case OrderStatus.pickedUp:
-        return WashNowTheme.statusPickedUp;
+        return AppColors.statusPickedUp;
       case OrderStatus.washing:
-        return WashNowTheme.statusWashing;
+        return AppColors.statusWashing;
       case OrderStatus.readyForDelivery:
-        return WashNowTheme.statusReadyForDelivery;
+        return AppColors.statusReadyForDelivery;
       case OrderStatus.completed:
-        return WashNowTheme.statusCompleted;
+        return AppColors.statusCompleted;
     }
   }
 
@@ -26,26 +27,28 @@ class StatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = getStatusColor(status);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: AppSpacing.xs,
+      ),
       decoration: BoxDecoration(
-        color: color.withAlpha(25),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color, width: 1.2),
+        color: color.withAlpha(22),
+        borderRadius: AppRadius.tagAll,
+        border: Border.all(color: color.withAlpha(70)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 8,
-            height: 8,
+            width: 6,
+            height: 6,
             decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           ),
           const SizedBox(width: 6),
           Text(
             status.label,
-            style: TextStyle(
+            style: AppTextStyles.label.copyWith(
               color: color,
-              fontSize: 12,
               fontWeight: FontWeight.w600,
             ),
           ),
