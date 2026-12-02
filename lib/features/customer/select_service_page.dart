@@ -7,7 +7,7 @@ import '../../core/validators.dart';
 import '../../data/models/models.dart';
 import '../../providers/order_draft_provider.dart';
 import '../../providers/services_provider.dart';
-import '../shared/washnow_app_bar.dart';
+import '../shared/shared.dart';
 
 class SelectServicePage extends StatefulWidget {
   const SelectServicePage({super.key});
@@ -53,171 +53,127 @@ class _SelectServicePageState extends State<SelectServicePage> {
       body: SafeArea(
         child: Column(
           children: [
-            // Stepper indicator banner
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-              color: Colors.white,
-              child: Row(
-                children: [
-                  _buildStepIndicator(1, 'Service', true),
-                  _buildStepLine(false),
-                  _buildStepIndicator(2, 'Schedule', false),
-                  _buildStepLine(false),
-                  _buildStepIndicator(3, 'Payment', false),
-                ],
-              ),
-            ),
-            const Divider(height: 1),
-
+            const BookingStepHeader(currentStep: 1),
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.all(16),
+                padding: AppSpacing.page,
                 child: Form(
                   key: _formKey,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Choose Laundry Service',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(height: 12),
+                      const SectionHeader(title: 'Choose Laundry Service'),
+                      const SizedBox(height: AppSpacing.md),
 
-                      // Service Cards / Radio tiles
                       ...services.map((svc) {
                         final isSelected = draft.selectedService?.id == svc.id;
-                        return Card(
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                            side: BorderSide(
-                              color: isSelected
-                                  ? WashNowTheme.primaryBlue
-                                  : Colors.grey.shade200,
-                              width: isSelected ? 2 : 1,
-                            ),
-                          ),
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(16),
-                            onTap: () {
-                              draft.setService(svc);
-                            },
-                            child: Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: Row(
-                                children: [
-                                  Radio<String>(
-                                    value: svc.id,
-                                    groupValue: draft.selectedService?.id,
-                                    onChanged: (_) => draft.setService(svc),
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                          child: AppCard(
+                            selected: isSelected,
+                            onTap: () => draft.setService(svc),
+                            child: Row(
+                              children: [
+                                Radio<String>(
+                                  value: svc.id,
+                                  groupValue: draft.selectedService?.id,
+                                  onChanged: (_) => draft.setService(svc),
+                                ),
+                                const SizedBox(width: AppSpacing.sm),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        svc.name,
+                                        style: AppTextStyles.titleMedium,
+                                      ),
+                                      const SizedBox(height: AppSpacing.xs),
+                                      Text(
+                                        svc.description,
+                                        style: AppTextStyles.caption,
+                                      ),
+                                      const SizedBox(height: AppSpacing.sm),
+                                      Text(
+                                        '${Formatters.peso(svc.rate)} / ${svc.unitLabel}',
+                                        style: AppTextStyles.figure.copyWith(
+                                          fontSize: 14,
+                                          color: AppColors.cobalt,
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          svc.name,
-                                          style: const TextStyle(
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          svc.description,
-                                          style: TextStyle(
-                                            fontSize: 13,
-                                            color: Colors.grey.shade600,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 6),
-                                        Text(
-                                          '${Formatters.peso(svc.rate)} / ${svc.unitLabel}',
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            color: WashNowTheme.primaryBlue,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
+                                ),
+                              ],
                             ),
                           ),
                         );
                       }),
 
-                      const SizedBox(height: 20),
-                      const Text(
-                        'Estimated Quantity',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      const SizedBox(height: AppSpacing.sm),
+                      SectionHeader(
+                        title: 'Estimated Quantity',
+                        subtitle: draft.selectedService?.unit ==
+                                ServiceUnit.piece
+                            ? 'Specify number of pieces (confirmed at shop)'
+                            : 'Specify estimated kilograms (re-weighed at shop)',
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        draft.selectedService?.unit == ServiceUnit.piece
-                            ? 'Specify number of pieces (exact count confirmed at shop)'
-                            : 'Specify estimated kilograms (re-weighed at DC Laundry shop)',
-                        style: const TextStyle(fontSize: 13, color: Colors.grey),
-                      ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: AppSpacing.md),
 
-                      // Quantity Selector with +/- buttons
-                      Card(
-                        margin: EdgeInsets.zero,
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Row(
-                            children: [
-                              IconButton.filledTonal(
-                                onPressed: () => _updateQuantity(-0.5),
-                                icon: const Icon(Icons.remove),
-                              ),
-                              const SizedBox(width: 16),
-                              Expanded(
-                                child: TextFormField(
-                                  controller: _qtyController,
-                                  textAlign: TextAlign.center,
-                                  keyboardType: const TextInputType.numberWithOptions(
-                                      decimal: true),
-                                  decoration: InputDecoration(
-                                    labelText: 'Quantity',
-                                    suffixText: draft.selectedService?.unitLabel ?? 'kg',
-                                  ),
-                                  validator: (v) =>
-                                      Validators.positiveNumber(v, 'Quantity'),
-                                  onChanged: (val) {
-                                    final d = double.tryParse(val);
-                                    if (d != null && d > 0) {
-                                      draft.setQuantity(d);
-                                    }
-                                  },
+                      AppCard(
+                        child: Row(
+                          children: [
+                            IconButton.filledTonal(
+                              onPressed: () => _updateQuantity(-0.5),
+                              icon: const Icon(Icons.remove),
+                            ),
+                            const SizedBox(width: AppSpacing.base),
+                            Expanded(
+                              child: TextFormField(
+                                controller: _qtyController,
+                                textAlign: TextAlign.center,
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                  decimal: true,
                                 ),
+                                decoration: InputDecoration(
+                                  labelText: 'Quantity',
+                                  suffixText:
+                                      draft.selectedService?.unitLabel ?? 'kg',
+                                ),
+                                validator: (v) =>
+                                    Validators.positiveNumber(v, 'Quantity'),
+                                onChanged: (val) {
+                                  final d = double.tryParse(val);
+                                  if (d != null && d > 0) {
+                                    draft.setQuantity(d);
+                                  }
+                                },
                               ),
-                              const SizedBox(width: 16),
-                              IconButton.filled(
-                                onPressed: () => _updateQuantity(0.5),
-                                icon: const Icon(Icons.add),
-                              ),
-                            ],
-                          ),
+                            ),
+                            const SizedBox(width: AppSpacing.base),
+                            IconButton.filled(
+                              onPressed: () => _updateQuantity(0.5),
+                              icon: const Icon(Icons.add),
+                            ),
+                          ],
                         ),
                       ),
 
-                      const SizedBox(height: 20),
-                      const Text(
-                        'Special Instructions (Optional)',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      const SizedBox(height: AppSpacing.lg),
+                      const SectionHeader(
+                        title: 'Special Instructions (Optional)',
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: AppSpacing.sm),
                       TextFormField(
                         controller: _instructionsController,
                         maxLines: 3,
                         decoration: const InputDecoration(
                           hintText:
-                              'e.g. Separate white clothes, delicate fabric, extra fabric conditioner',
+                              'e.g. Separate white clothes, delicate fabric, extra conditioner',
                         ),
-                        onChanged: (text) => draft.setSpecialInstructions(text),
+                        onChanged: draft.setSpecialInstructions,
                       ),
                     ],
                   ),
@@ -225,20 +181,18 @@ class _SelectServicePageState extends State<SelectServicePage> {
               ),
             ),
 
-            // Live Estimated Total Bottom Bar
+            // Bottom Subtotal Bar
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withAlpha(15),
-                    blurRadius: 10,
-                    offset: const Offset(0, -2),
-                  ),
-                ],
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.lg,
+                vertical: AppSpacing.md,
+              ),
+              decoration: const BoxDecoration(
+                color: AppColors.surface,
+                border: Border(top: BorderSide(color: AppColors.border)),
               ),
               child: SafeArea(
+                top: false,
                 child: Row(
                   children: [
                     Expanded(
@@ -248,20 +202,21 @@ class _SelectServicePageState extends State<SelectServicePage> {
                         children: [
                           const Text(
                             'Estimated Subtotal',
-                            style: TextStyle(fontSize: 12, color: Colors.grey),
+                            style: AppTextStyles.label,
                           ),
                           Text(
                             Formatters.peso(draft.subtotal),
-                            style: const TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                              color: WashNowTheme.primaryBlue,
+                            style: AppTextStyles.figureLarge.copyWith(
+                              color: AppColors.cobalt,
                             ),
                           ),
                         ],
                       ),
                     ),
-                    ElevatedButton(
+                    PrimaryButton(
+                      label: 'Next',
+                      icon: Icons.arrow_forward,
+                      isFullWidth: false,
                       onPressed: draft.isStep1Valid
                           ? () {
                               if (_formKey.currentState!.validate()) {
@@ -270,13 +225,6 @@ class _SelectServicePageState extends State<SelectServicePage> {
                               }
                             }
                           : null,
-                      child: const Row(
-                        children: [
-                          Text('Next'),
-                          SizedBox(width: 6),
-                          Icon(Icons.arrow_forward, size: 18),
-                        ],
-                      ),
                     ),
                   ],
                 ),
@@ -284,46 +232,6 @@ class _SelectServicePageState extends State<SelectServicePage> {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildStepIndicator(int step, String label, bool active) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        CircleAvatar(
-          radius: 12,
-          backgroundColor:
-              active ? WashNowTheme.primaryBlue : Colors.grey.shade300,
-          child: Text(
-            '$step',
-            style: TextStyle(
-              fontSize: 12,
-              color: active ? Colors.white : Colors.grey.shade700,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ),
-        const SizedBox(width: 6),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: active ? FontWeight.bold : FontWeight.normal,
-            color: active ? WashNowTheme.primaryBlue : Colors.grey.shade600,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildStepLine(bool done) {
-    return Expanded(
-      child: Container(
-        height: 2,
-        margin: const EdgeInsets.symmetric(horizontal: 8),
-        color: done ? WashNowTheme.primaryBlue : Colors.grey.shade300,
       ),
     );
   }

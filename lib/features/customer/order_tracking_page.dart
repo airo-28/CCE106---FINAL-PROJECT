@@ -4,8 +4,7 @@ import '../../core/formatters.dart';
 import '../../core/theme.dart';
 import '../../data/models/models.dart';
 import '../../providers/orders_provider.dart';
-import '../shared/status_chip.dart';
-import '../shared/washnow_app_bar.dart';
+import '../shared/shared.dart';
 
 class OrderTrackingPage extends StatelessWidget {
   final String orderId;
@@ -22,13 +21,24 @@ class OrderTrackingPage extends StatelessWidget {
         stream: ordersProv.watchOrder(orderId),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
+            return const SkeletonCardList(itemCount: 3);
+          }
+
+          if (snapshot.hasError) {
+            return const EmptyState(
+              isError: true,
+              icon: Icons.error_outline,
+              title: 'Unable to load tracking',
+              message: 'Please try again in a moment.',
+            );
           }
 
           final order = snapshot.data;
           if (order == null) {
-            return const Center(
-              child: Text('Order not found or no tracking data available.'),
+            return const EmptyState(
+              icon: Icons.track_changes_outlined,
+              title: 'Order not found',
+              message: 'No tracking data is available for this order.',
             );
           }
 
@@ -36,185 +46,188 @@ class OrderTrackingPage extends StatelessWidget {
 
           return SafeArea(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              padding: AppSpacing.page,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Order Header Card
-                  Card(
-                    margin: EdgeInsets.zero,
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                order.orderNo,
-                                style: const TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                  color: WashNowTheme.primaryBlue,
+                  // Order Header Card with Aqua Progress Track
+                  AppCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  order.orderNo,
+                                  style: AppTextStyles.figureLarge.copyWith(
+                                    color: AppColors.cobalt,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                '${order.serviceName} • ${order.effectiveQuantity.toStringAsFixed(1)} ${order.serviceUnit}',
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  color: Colors.grey,
+                                const SizedBox(height: AppSpacing.xs),
+                                Text(
+                                  '${order.serviceName} • ${order.effectiveQuantity.toStringAsFixed(1)} ${order.serviceUnit}',
+                                  style: AppTextStyles.caption,
                                 ),
-                              ),
-                            ],
-                          ),
-                          StatusChip(status: order.status),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Stepper Section Card
-                  Card(
-                    margin: EdgeInsets.zero,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: Theme(
-                        data: Theme.of(context).copyWith(
-                          colorScheme: Theme.of(context).colorScheme.copyWith(
-                                primary: WashNowTheme.primaryBlue,
-                              ),
+                              ],
+                            ),
+                            StatusChip(status: order.status),
+                          ],
                         ),
-                        child: Stepper(
-                          physics: const NeverScrollableScrollPhysics(),
-                          currentStep: currentStepIndex,
-                          controlsBuilder: (context, details) =>
-                              const SizedBox.shrink(),
-                          steps: OrderStatus.values.map((status) {
-                            final stepIdx = status.stepIndex;
-                            final isDone = stepIdx < currentStepIndex;
-                            final isCurrent = stepIdx == currentStepIndex;
-                            final timestamp = order.statusHistory[status];
-
-                            StepState state = StepState.indexed;
-                            if (isDone || (status == OrderStatus.completed && isCurrent)) {
-                              state = StepState.complete;
-                            } else if (isCurrent) {
-                              state = StepState.editing;
-                            }
-
-                            return Step(
-                              title: Text(
-                                status.label,
-                                style: TextStyle(
-                                  fontWeight: isCurrent
-                                      ? FontWeight.bold
-                                      : FontWeight.w500,
-                                  color: isCurrent
-                                      ? WashNowTheme.primaryBlue
-                                      : (isDone ? Colors.black87 : Colors.grey),
+                        const SizedBox(height: AppSpacing.base),
+                        Row(
+                          children: List.generate(OrderStatus.values.length, (i) {
+                            final reached = i <= currentStepIndex;
+                            return Expanded(
+                              child: Container(
+                                height: 5,
+                                margin: EdgeInsets.only(
+                                  right: i < OrderStatus.values.length - 1
+                                      ? AppSpacing.xs
+                                      : 0,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: reached
+                                      ? (i == currentStepIndex
+                                          ? AppColors.aqua
+                                          : AppColors.cobalt)
+                                      : AppColors.surfaceRaised,
+                                  borderRadius: BorderRadius.circular(3),
                                 ),
                               ),
-                              subtitle: timestamp != null
-                                  ? Text(
-                                      Formatters.dateTime(timestamp),
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        color: isCurrent
-                                            ? WashNowTheme.primaryBlue
-                                            : Colors.grey,
-                                      ),
-                                    )
-                                  : Text(
-                                      isCurrent
-                                          ? 'In progress...'
-                                          : 'Pending step',
-                                      style: const TextStyle(
-                                        fontSize: 11,
-                                        color: Colors.grey,
-                                      ),
-                                    ),
-                              isActive: stepIdx <= currentStepIndex,
-                              state: state,
-                              content: const SizedBox.shrink(),
                             );
-                          }).toList(),
+                          }),
                         ),
-                      ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.base),
 
-                  // Order Details Recap Card
-                  Card(
-                    margin: EdgeInsets.zero,
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Order Information',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
+                  // Stepper Card
+                  AppCard(
+                    padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                    child: Theme(
+                      data: Theme.of(context).copyWith(
+                        colorScheme: Theme.of(context).colorScheme.copyWith(
+                              primary: AppColors.cobalt,
                             ),
-                          ),
-                          const Divider(height: 20),
-                          _buildInfoRow(
-                            Icons.calendar_today_outlined,
-                            'Scheduled Date',
-                            Formatters.dateTime(order.scheduledAt),
-                          ),
-                          _buildInfoRow(
-                            Icons.swap_horiz,
-                            'Fulfillment',
-                            'Pickup: ${order.pickupMethod == PickupMethod.homePickup ? "Home Pickup" : "Shop Drop-off"} \nReturn: ${order.returnMethod == ReturnMethod.delivery ? "Delivery" : "Shop Pickup"}',
-                          ),
-                          if (order.address != null)
-                            _buildInfoRow(
-                              Icons.location_on_outlined,
-                              'Address',
-                              order.address!.displayFull,
+                      ),
+                      child: Stepper(
+                        physics: const NeverScrollableScrollPhysics(),
+                        currentStep: currentStepIndex,
+                        controlsBuilder: (_, _) => const SizedBox.shrink(),
+                        steps: OrderStatus.values.map((status) {
+                          final stepIdx = status.stepIndex;
+                          final isDone = stepIdx < currentStepIndex;
+                          final isCurrent = stepIdx == currentStepIndex;
+                          final timestamp = order.statusHistory[status];
+
+                          StepState state = StepState.indexed;
+                          if (isDone ||
+                              (status == OrderStatus.completed && isCurrent)) {
+                            state = StepState.complete;
+                          } else if (isCurrent) {
+                            state = StepState.editing;
+                          }
+
+                          return Step(
+                            title: Text(
+                              status.label,
+                              style: AppTextStyles.bodyMedium.copyWith(
+                                fontWeight: isCurrent
+                                    ? FontWeight.w600
+                                    : FontWeight.w500,
+                                color: isCurrent
+                                    ? AppColors.cobalt
+                                    : (isDone
+                                        ? AppColors.textPrimary
+                                        : AppColors.textMuted),
+                              ),
                             ),
-                          _buildInfoRow(
-                            Icons.payment_outlined,
-                            'Payment Method',
-                            '${order.paymentMethod == PaymentMethod.gcash ? "GCash" : "Cash"} (${order.isPaid ? "Paid" : "Unpaid"})',
-                          ),
-                          _buildInfoRow(
-                            Icons.scale_outlined,
-                            'Quantity',
-                            '${order.effectiveQuantity.toStringAsFixed(1)} ${order.serviceUnit} (${order.isEstimated ? "Estimated" : "Final Weighed"})',
-                          ),
-                          const Divider(height: 20),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                order.isEstimated ? 'Estimated Total' : 'Final Total',
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                ),
+                            subtitle: Text(
+                              timestamp != null
+                                  ? Formatters.dateTime(timestamp)
+                                  : (isCurrent ? 'In progress' : 'Pending'),
+                              style: AppTextStyles.label.copyWith(
+                                color: isCurrent
+                                    ? AppColors.cobalt
+                                    : AppColors.textMuted,
                               ),
-                              Text(
-                                Formatters.peso(order.total),
-                                style: const TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.bold,
-                                  color: WashNowTheme.primaryBlue,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
+                            ),
+                            isActive: stepIdx <= currentStepIndex,
+                            state: state,
+                            content: const SizedBox.shrink(),
+                          );
+                        }).toList(),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: AppSpacing.base),
+
+                  // Order Information Recap Card
+                  AppCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Order Information',
+                          style: AppTextStyles.titleMedium,
+                        ),
+                        const LaundryTicketDivider(),
+                        _InfoRow(
+                          icon: Icons.calendar_today_outlined,
+                          label: 'Scheduled Date',
+                          value: Formatters.dateTime(order.scheduledAt),
+                        ),
+                        _InfoRow(
+                          icon: Icons.swap_horiz,
+                          label: 'Fulfillment',
+                          value:
+                              'Pickup: ${order.pickupMethod == PickupMethod.homePickup ? "Home Pickup" : "Shop Drop-off"}\nReturn: ${order.returnMethod == ReturnMethod.delivery ? "Delivery" : "Shop Pickup"}',
+                        ),
+                        if (order.address != null)
+                          _InfoRow(
+                            icon: Icons.location_on_outlined,
+                            label: 'Address',
+                            value: order.address!.displayFull,
+                          ),
+                        _InfoRow(
+                          icon: Icons.payment_outlined,
+                          label: 'Payment Method',
+                          value:
+                              '${order.paymentMethod == PaymentMethod.gcash ? "GCash" : "Cash"} (${order.isPaid ? "Paid" : "Unpaid"})',
+                        ),
+                        _InfoRow(
+                          icon: Icons.scale_outlined,
+                          label: 'Quantity',
+                          value:
+                              '${order.effectiveQuantity.toStringAsFixed(1)} ${order.serviceUnit} (${order.isEstimated ? "Estimated" : "Final Weighed"})',
+                        ),
+                        const LaundryTicketDivider(),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              order.isEstimated
+                                  ? 'Estimated Total'
+                                  : 'Final Total',
+                              style: AppTextStyles.titleMedium,
+                            ),
+                            Text(
+                              Formatters.peso(order.total),
+                              style: AppTextStyles.figureLarge.copyWith(
+                                color: AppColors.cobalt,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.base),
                 ],
               ),
             ),
@@ -223,28 +236,35 @@ class OrderTrackingPage extends StatelessWidget {
       ),
     );
   }
+}
 
-  Widget _buildInfoRow(IconData icon, String label, String value) {
+class _InfoRow extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+
+  const _InfoRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 18, color: Colors.grey.shade600),
-          const SizedBox(width: 10),
+          Icon(icon, size: 18, color: AppColors.textMuted),
+          const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  label,
-                  style: const TextStyle(fontSize: 12, color: Colors.grey),
-                ),
+                Text(label, style: AppTextStyles.label),
                 const SizedBox(height: 2),
-                Text(
-                  value,
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
-                ),
+                Text(value, style: AppTextStyles.bodyMedium),
               ],
             ),
           ),

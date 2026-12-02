@@ -9,7 +9,7 @@ import '../../data/services/business_rules.dart';
 import '../../data/services/psgc_service.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/order_draft_provider.dart';
-import '../shared/washnow_app_bar.dart';
+import '../shared/shared.dart';
 
 class PickupDeliveryPage extends StatefulWidget {
   const PickupDeliveryPage({super.key});
@@ -44,15 +44,15 @@ class _PickupDeliveryPageState extends State<PickupDeliveryPage> {
       _selectedDate = draft.scheduledAt;
       _selectedTime = TimeOfDay.fromDateTime(draft.scheduledAt!);
     } else {
-      // Default to today + 2 hours
       final now = DateTime.now().add(const Duration(hours: 2));
       _selectedDate = DateTime(now.year, now.month, now.day);
       _selectedTime = TimeOfDay(hour: now.hour, minute: now.minute);
       _updateScheduleTime();
     }
 
-    // Default address from user
-    if (draft.selectedAddress == null && user != null && user.savedAddresses.isNotEmpty) {
+    if (draft.selectedAddress == null &&
+        user != null &&
+        user.savedAddresses.isNotEmpty) {
       draft.setAddress(user.savedAddresses.first);
     }
 
@@ -72,9 +72,7 @@ class _PickupDeliveryPageState extends State<PickupDeliveryPage> {
     setState(() {
       _provinces = provs;
       final cot = provs.where((p) => p.name.contains('Cotabato')).firstOrNull;
-      if (cot != null) {
-        _onProvinceChanged(cot);
-      }
+      if (cot != null) _onProvinceChanged(cot);
     });
   }
 
@@ -91,10 +89,9 @@ class _PickupDeliveryPageState extends State<PickupDeliveryPage> {
     if (!mounted) return;
     setState(() {
       _municipalities = muns;
-      final tulunan = muns.where((m) => m.name.toLowerCase() == 'tulunan').firstOrNull;
-      if (tulunan != null) {
-        _onMunicipalityChanged(tulunan);
-      }
+      final tulunan =
+          muns.where((m) => m.name.toLowerCase() == 'tulunan').firstOrNull;
+      if (tulunan != null) _onMunicipalityChanged(tulunan);
     });
   }
 
@@ -109,9 +106,7 @@ class _PickupDeliveryPageState extends State<PickupDeliveryPage> {
     if (!mounted) return;
     setState(() {
       _barangays = brgys;
-      if (brgys.isNotEmpty) {
-        _selectedBarangay = brgys.first;
-      }
+      if (brgys.isNotEmpty) _selectedBarangay = brgys.first;
     });
   }
 
@@ -127,9 +122,7 @@ class _PickupDeliveryPageState extends State<PickupDeliveryPage> {
     );
 
     final error = BusinessRules.validateSchedule(combined);
-    setState(() {
-      _scheduleError = error;
-    });
+    setState(() => _scheduleError = error);
 
     if (error == null) {
       context.read<OrderDraftProvider>().setScheduledAt(combined);
@@ -168,7 +161,9 @@ class _PickupDeliveryPageState extends State<PickupDeliveryPage> {
         _selectedMunicipality == null ||
         _selectedBarangay == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select province, municipality, and barangay')),
+        const SnackBar(
+          content: Text('Please select province, municipality, and barangay'),
+        ),
       );
       return;
     }
@@ -206,147 +201,113 @@ class _PickupDeliveryPageState extends State<PickupDeliveryPage> {
       body: SafeArea(
         child: Column(
           children: [
-            // Stepper indicator banner
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-              color: Colors.white,
-              child: Row(
-                children: [
-                  _buildStepIndicator(1, 'Service', true),
-                  _buildStepLine(true),
-                  _buildStepIndicator(2, 'Schedule', true),
-                  _buildStepLine(false),
-                  _buildStepIndicator(3, 'Payment', false),
-                ],
-              ),
-            ),
-            const Divider(height: 1),
-
+            const BookingStepHeader(currentStep: 2),
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.all(16),
+                padding: AppSpacing.page,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Pickup Method SegmentedButton
-                    const Text(
-                      'Pickup Method',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    const SectionHeader(title: 'Pickup Method'),
+                    const SizedBox(height: AppSpacing.sm),
+                    SizedBox(
+                      width: double.infinity,
+                      child: SegmentedButton<PickupMethod>(
+                        segments: const [
+                          ButtonSegment(
+                            value: PickupMethod.homePickup,
+                            label: Text('Home Pickup (Free)'),
+                            icon: Icon(Icons.home_outlined),
+                          ),
+                          ButtonSegment(
+                            value: PickupMethod.dropOffAtShop,
+                            label: Text('Drop-off at Shop'),
+                            icon: Icon(Icons.store_outlined),
+                          ),
+                        ],
+                        selected: {draft.pickupMethod},
+                        onSelectionChanged: (newSet) =>
+                            draft.setPickupMethod(newSet.first),
+                      ),
                     ),
-                    const SizedBox(height: 8),
-                    SegmentedButton<PickupMethod>(
-                      segments: const [
-                        ButtonSegment(
-                          value: PickupMethod.homePickup,
-                          label: Text('Home Pickup (Free)'),
-                          icon: Icon(Icons.home_outlined),
-                        ),
-                        ButtonSegment(
-                          value: PickupMethod.dropOffAtShop,
-                          label: Text('Drop-off at Shop'),
-                          icon: Icon(Icons.store_outlined),
-                        ),
-                      ],
-                      selected: {draft.pickupMethod},
-                      onSelectionChanged: (newSet) {
-                        draft.setPickupMethod(newSet.first);
-                      },
-                    ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: AppSpacing.lg),
 
-                    // Return Method SegmentedButton
-                    const Text(
-                      'Return Method',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    const SectionHeader(title: 'Return Method'),
+                    const SizedBox(height: AppSpacing.sm),
+                    SizedBox(
+                      width: double.infinity,
+                      child: SegmentedButton<ReturnMethod>(
+                        segments: const [
+                          ButtonSegment(
+                            value: ReturnMethod.delivery,
+                            label: Text('Delivery (+₱30)'),
+                            icon: Icon(Icons.delivery_dining_outlined),
+                          ),
+                          ButtonSegment(
+                            value: ReturnMethod.shopPickup,
+                            label: Text('Pickup at Shop (₱0)'),
+                            icon: Icon(Icons.storefront_outlined),
+                          ),
+                        ],
+                        selected: {draft.returnMethod},
+                        onSelectionChanged: (newSet) =>
+                            draft.setReturnMethod(newSet.first),
+                      ),
                     ),
-                    const SizedBox(height: 8),
-                    SegmentedButton<ReturnMethod>(
-                      segments: const [
-                        ButtonSegment(
-                          value: ReturnMethod.delivery,
-                          label: Text('Delivery (+₱30)'),
-                          icon: Icon(Icons.delivery_dining_outlined),
-                        ),
-                        ButtonSegment(
-                          value: ReturnMethod.shopPickup,
-                          label: Text('Pickup at Shop (₱0)'),
-                          icon: Icon(Icons.storefront_outlined),
-                        ),
-                      ],
-                      selected: {draft.returnMethod},
-                      onSelectionChanged: (newSet) {
-                        draft.setReturnMethod(newSet.first);
-                      },
-                    ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: AppSpacing.xl),
 
-                    // Date & Time Picker
-                    const Text(
-                      'Schedule Date & Time',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    const SectionHeader(
+                      title: 'Schedule Date & Time',
+                      subtitle: 'Past dates and past times today are disabled.',
                     ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Past dates and past times today are not selectable.',
-                      style: TextStyle(fontSize: 12, color: Colors.grey),
-                    ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpacing.md),
                     Row(
                       children: [
                         Expanded(
-                          child: OutlinedButton.icon(
-                            icon: const Icon(Icons.calendar_month),
-                            label: Text(
-                              _selectedDate != null
-                                  ? Formatters.date(_selectedDate!)
-                                  : 'Select Date',
-                            ),
-                            style: OutlinedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12)),
-                            ),
+                          child: SecondaryButton(
+                            icon: Icons.calendar_month_outlined,
+                            label: _selectedDate != null
+                                ? Formatters.date(_selectedDate!)
+                                : 'Select Date',
                             onPressed: _pickDate,
                           ),
                         ),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: AppSpacing.md),
                         Expanded(
-                          child: OutlinedButton.icon(
-                            icon: const Icon(Icons.access_time),
-                            label: Text(
-                              _selectedTime != null
-                                  ? _selectedTime!.format(context)
-                                  : 'Select Time',
-                            ),
-                            style: OutlinedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12)),
-                            ),
+                          child: SecondaryButton(
+                            icon: Icons.access_time,
+                            label: _selectedTime != null
+                                ? _selectedTime!.format(context)
+                                : 'Select Time',
                             onPressed: _pickTime,
                           ),
                         ),
                       ],
                     ),
 
-                    // Schedule Inline Error
                     if (_scheduleError != null) ...[
-                      const SizedBox(height: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: Colors.red.shade50,
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: Colors.red.shade200),
+                      const SizedBox(height: AppSpacing.sm),
+                      AppCard(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
+                          vertical: AppSpacing.sm,
                         ),
+                        backgroundColor: AppColors.errorSurface,
+                        borderColor: AppColors.error.withAlpha(80),
                         child: Row(
                           children: [
-                            const Icon(Icons.error_outline, size: 18, color: Colors.red),
-                            const SizedBox(width: 8),
+                            const Icon(
+                              Icons.error_outline,
+                              size: 18,
+                              color: AppColors.error,
+                            ),
+                            const SizedBox(width: AppSpacing.sm),
                             Expanded(
                               child: Text(
                                 _scheduleError!,
-                                style: const TextStyle(color: Colors.red, fontSize: 13),
+                                style: AppTextStyles.caption.copyWith(
+                                  color: AppColors.error,
+                                ),
                               ),
                             ),
                           ],
@@ -354,143 +315,159 @@ class _PickupDeliveryPageState extends State<PickupDeliveryPage> {
                       ),
                     ],
 
-                    const SizedBox(height: 24),
+                    const SizedBox(height: AppSpacing.xl),
 
-                    // Address Section (Shown when pickupMethod == homePickup OR returnMethod == delivery)
                     if (draft.needsAddress) ...[
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text(
-                            'Address in Tulunan',
-                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                          ),
-                          if (savedAddresses.isNotEmpty)
-                            TextButton.icon(
-                              icon: Icon(_isNewAddress ? Icons.list : Icons.add, size: 16),
-                              label: Text(_isNewAddress ? 'Choose Saved' : 'Add New'),
-                              onPressed: () {
-                                setState(() => _isNewAddress = !_isNewAddress);
-                              },
-                            ),
-                        ],
+                      SectionHeader(
+                        title: 'Address in Tulunan',
+                        trailing: savedAddresses.isNotEmpty
+                            ? TextButton.icon(
+                                icon: Icon(
+                                  _isNewAddress ? Icons.list : Icons.add,
+                                  size: 16,
+                                ),
+                                label: Text(
+                                  _isNewAddress ? 'Choose Saved' : 'Add New',
+                                ),
+                                onPressed: () => setState(
+                                  () => _isNewAddress = !_isNewAddress,
+                                ),
+                              )
+                            : null,
                       ),
-                      const SizedBox(height: 8),
-
+                      const SizedBox(height: AppSpacing.sm),
                       if (!_isNewAddress && savedAddresses.isNotEmpty) ...[
-                        // Saved Addresses List
                         ...savedAddresses.map((addr) {
                           final isSelected = draft.selectedAddress?.id == addr.id;
-                          return Card(
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                              side: BorderSide(
-                                color: isSelected
-                                    ? WashNowTheme.primaryBlue
-                                    : Colors.grey.shade200,
-                                width: isSelected ? 2 : 1,
-                              ),
-                            ),
-                            child: ListTile(
-                              leading: Icon(
-                                Icons.location_on,
-                                color: isSelected
-                                    ? WashNowTheme.primaryBlue
-                                    : Colors.grey,
-                              ),
-                              title: Text(
-                                addr.displayShort,
-                                style: const TextStyle(fontWeight: FontWeight.w600),
-                              ),
-                              subtitle: addr.landmark.isNotEmpty
-                                  ? Text('Landmark: ${addr.landmark}')
-                                  : null,
-                              trailing: Radio<String>(
-                                value: addr.id,
-                                groupValue: draft.selectedAddress?.id,
-                                onChanged: (_) => draft.setAddress(addr),
+                          return Padding(
+                            padding:
+                                const EdgeInsets.only(bottom: AppSpacing.sm),
+                            child: AppCard(
+                              selected: isSelected,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpacing.sm,
+                                vertical: AppSpacing.xs,
                               ),
                               onTap: () => draft.setAddress(addr),
+                              child: ListTile(
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpacing.sm,
+                                ),
+                                leading: Icon(
+                                  Icons.location_on_outlined,
+                                  color: isSelected
+                                      ? AppColors.cobalt
+                                      : AppColors.textMuted,
+                                ),
+                                title: Text(
+                                  addr.displayShort,
+                                  style: AppTextStyles.bodyMedium,
+                                ),
+                                subtitle: addr.landmark.isNotEmpty
+                                    ? Text(
+                                        'Landmark: ${addr.landmark}',
+                                        style: AppTextStyles.label,
+                                      )
+                                    : null,
+                                trailing: Radio<String>(
+                                  value: addr.id,
+                                  groupValue: draft.selectedAddress?.id,
+                                  onChanged: (_) => draft.setAddress(addr),
+                                ),
+                              ),
                             ),
                           );
                         }),
                       ] else ...[
-                        // New Address Form with PSGC
-                        Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  'Enter Address Details',
-                                  style: TextStyle(fontWeight: FontWeight.bold),
+                        AppCard(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              const Text(
+                                'Enter Address Details',
+                                style: AppTextStyles.titleMedium,
+                              ),
+                              const SizedBox(height: AppSpacing.md),
+                              DropdownButtonFormField<PSGCItem>(
+                                isExpanded: true,
+                                initialValue: _selectedProvince,
+                                decoration: const InputDecoration(
+                                  labelText: 'Province',
                                 ),
-                                const SizedBox(height: 12),
-                                DropdownButtonFormField<PSGCItem>(
-                                  isExpanded: true,
-                                  value: _selectedProvince,
-                                  decoration:
-                                      const InputDecoration(labelText: 'Province'),
-                                  items: _provinces
-                                      .map((p) => DropdownMenuItem(
-                                            value: p,
-                                            child: Text(p.name,
-                                                overflow: TextOverflow.ellipsis),
-                                          ))
-                                      .toList(),
-                                  onChanged: _onProvinceChanged,
+                                items: _provinces
+                                    .map(
+                                      (p) => DropdownMenuItem(
+                                        value: p,
+                                        child: Text(
+                                          p.name,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    )
+                                    .toList(),
+                                onChanged: _onProvinceChanged,
+                              ),
+                              const SizedBox(height: AppSpacing.md),
+                              DropdownButtonFormField<PSGCItem>(
+                                isExpanded: true,
+                                initialValue: _selectedMunicipality,
+                                decoration: const InputDecoration(
+                                  labelText: 'Municipality',
                                 ),
-                                const SizedBox(height: 12),
-                                DropdownButtonFormField<PSGCItem>(
-                                  isExpanded: true,
-                                  value: _selectedMunicipality,
-                                  decoration: const InputDecoration(
-                                      labelText: 'Municipality'),
-                                  items: _municipalities
-                                      .map((m) => DropdownMenuItem(
-                                            value: m,
-                                            child: Text(m.name,
-                                                overflow: TextOverflow.ellipsis),
-                                          ))
-                                      .toList(),
-                                  onChanged: _onMunicipalityChanged,
+                                items: _municipalities
+                                    .map(
+                                      (m) => DropdownMenuItem(
+                                        value: m,
+                                        child: Text(
+                                          m.name,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    )
+                                    .toList(),
+                                onChanged: _onMunicipalityChanged,
+                              ),
+                              const SizedBox(height: AppSpacing.md),
+                              DropdownButtonFormField<PSGCItem>(
+                                isExpanded: true,
+                                initialValue: _selectedBarangay,
+                                decoration: const InputDecoration(
+                                  labelText: 'Barangay',
                                 ),
-                                const SizedBox(height: 12),
-                                DropdownButtonFormField<PSGCItem>(
-                                  isExpanded: true,
-                                  value: _selectedBarangay,
-                                  decoration:
-                                      const InputDecoration(labelText: 'Barangay'),
-                                  items: _barangays
-                                      .map((b) => DropdownMenuItem(
-                                            value: b,
-                                            child: Text(b.name,
-                                                overflow: TextOverflow.ellipsis),
-                                          ))
-                                      .toList(),
-                                  onChanged: (b) =>
-                                      setState(() => _selectedBarangay = b),
+                                items: _barangays
+                                    .map(
+                                      (b) => DropdownMenuItem(
+                                        value: b,
+                                        child: Text(
+                                          b.name,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    )
+                                    .toList(),
+                                onChanged: (b) =>
+                                    setState(() => _selectedBarangay = b),
+                              ),
+                              const SizedBox(height: AppSpacing.md),
+                              TextFormField(
+                                controller: _streetController,
+                                decoration: const InputDecoration(
+                                  labelText: 'Street / House No.',
                                 ),
-                                const SizedBox(height: 12),
-                                TextFormField(
-                                  controller: _streetController,
-                                  decoration: const InputDecoration(
-                                      labelText: 'Street / House No.'),
+                              ),
+                              const SizedBox(height: AppSpacing.md),
+                              TextFormField(
+                                controller: _landmarkController,
+                                decoration: const InputDecoration(
+                                  labelText: 'Landmark',
                                 ),
-                                const SizedBox(height: 12),
-                                TextFormField(
-                                  controller: _landmarkController,
-                                  decoration:
-                                      const InputDecoration(labelText: 'Landmark'),
-                                ),
-                                const SizedBox(height: 16),
-                                ElevatedButton(
-                                  onPressed: _saveNewAddressAndSelect,
-                                  child: const Text('Save and Use Address'),
-                                ),
-                              ],
-                            ),
+                              ),
+                              const SizedBox(height: AppSpacing.base),
+                              PrimaryButton(
+                                label: 'Save and Use Address',
+                                onPressed: _saveNewAddressAndSelect,
+                              ),
+                            ],
                           ),
                         ),
                       ],
@@ -500,20 +477,18 @@ class _PickupDeliveryPageState extends State<PickupDeliveryPage> {
               ),
             ),
 
-            // Bottom Bar with Summary & Next
+            // Bottom Bar
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withAlpha(15),
-                    blurRadius: 10,
-                    offset: const Offset(0, -2),
-                  ),
-                ],
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.lg,
+                vertical: AppSpacing.md,
+              ),
+              decoration: const BoxDecoration(
+                color: AppColors.surface,
+                border: Border(top: BorderSide(color: AppColors.border)),
               ),
               child: SafeArea(
+                top: false,
                 child: Row(
                   children: [
                     Expanded(
@@ -523,33 +498,25 @@ class _PickupDeliveryPageState extends State<PickupDeliveryPage> {
                         children: [
                           Text(
                             'Estimated Total (Delivery: ${Formatters.peso(draft.deliveryFee)})',
-                            style: const TextStyle(fontSize: 11, color: Colors.grey),
+                            style: AppTextStyles.label,
                           ),
                           Text(
                             Formatters.peso(draft.total),
-                            style: const TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                              color: WashNowTheme.primaryBlue,
+                            style: AppTextStyles.figureLarge.copyWith(
+                              color: AppColors.cobalt,
                             ),
                           ),
                         ],
                       ),
                     ),
-                    ElevatedButton(
+                    PrimaryButton(
+                      label: 'Next',
+                      icon: Icons.arrow_forward,
+                      isFullWidth: false,
                       onPressed: isNextEnabled
-                          ? () {
-                              Navigator.of(context)
-                                  .pushNamed(Routes.checkoutPayment);
-                            }
+                          ? () => Navigator.of(context)
+                              .pushNamed(Routes.checkoutPayment)
                           : null,
-                      child: const Row(
-                        children: [
-                          Text('Next'),
-                          SizedBox(width: 6),
-                          Icon(Icons.arrow_forward, size: 18),
-                        ],
-                      ),
                     ),
                   ],
                 ),
@@ -557,46 +524,6 @@ class _PickupDeliveryPageState extends State<PickupDeliveryPage> {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildStepIndicator(int step, String label, bool active) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        CircleAvatar(
-          radius: 12,
-          backgroundColor:
-              active ? WashNowTheme.primaryBlue : Colors.grey.shade300,
-          child: Text(
-            '$step',
-            style: TextStyle(
-              fontSize: 12,
-              color: active ? Colors.white : Colors.grey.shade700,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ),
-        const SizedBox(width: 6),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: active ? FontWeight.bold : FontWeight.normal,
-            color: active ? WashNowTheme.primaryBlue : Colors.grey.shade600,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildStepLine(bool done) {
-    return Expanded(
-      child: Container(
-        height: 2,
-        margin: const EdgeInsets.symmetric(horizontal: 8),
-        color: done ? WashNowTheme.primaryBlue : Colors.grey.shade300,
       ),
     );
   }

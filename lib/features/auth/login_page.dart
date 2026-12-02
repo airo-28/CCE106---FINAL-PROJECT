@@ -5,8 +5,7 @@ import '../../core/theme.dart';
 import '../../core/validators.dart';
 import '../../data/services/seed_data.dart';
 import '../../providers/auth_provider.dart';
-import '../shared/washnow_app_bar.dart';
-import '../shared/washnow_logo.dart';
+import '../shared/shared.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -17,8 +16,10 @@ class LoginPage extends StatefulWidget {
 
 class _LoginPageState extends State<LoginPage> {
   final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController(text: SeedData.demoCustomerEmail);
-  final _passwordController = TextEditingController(text: SeedData.demoPassword);
+  final _emailController =
+      TextEditingController(text: SeedData.demoCustomerEmail);
+  final _passwordController =
+      TextEditingController(text: SeedData.demoPassword);
   bool _obscurePassword = true;
 
   @override
@@ -56,7 +57,7 @@ class _LoginPageState extends State<LoginPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(auth.errorMessage ?? 'Login failed'),
-          backgroundColor: Colors.red.shade700,
+          backgroundColor: AppColors.error,
         ),
       );
     }
@@ -70,152 +71,140 @@ class _LoginPageState extends State<LoginPage> {
       appBar: const WashNowAppBar(title: 'WashNow Login'),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.xl,
+            vertical: AppSpacing.lg,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SizedBox(height: 12),
-              // Header brand
               const Center(
                 child: WashNowLogo(
-                  size: 92,
+                  size: 88,
                   padding: 8,
                   heroTag: 'washnow-logo',
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.base),
               const Text(
-                'Welcome Back',
+                'Sign in to WashNow',
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF212121),
-                ),
+                style: AppTextStyles.titleLarge,
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: AppSpacing.xs),
               const Text(
-                'Sign in to book laundry or track your orders',
+                'Book laundry pickups or track your DC Laundry orders',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 14, color: Colors.grey),
+                style: AppTextStyles.caption,
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpacing.xl),
 
-              // Form
-              Form(
-                key: _formKey,
-                child: Column(
-                  children: [
-                    TextFormField(
-                      controller: _emailController,
-                      keyboardType: TextInputType.emailAddress,
-                      decoration: const InputDecoration(
-                        labelText: 'Email Address',
-                        prefixIcon: Icon(Icons.email_outlined),
+              AppCard(
+                padding: const EdgeInsets.all(AppSpacing.base),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      TextFormField(
+                        controller: _emailController,
+                        keyboardType: TextInputType.emailAddress,
+                        decoration: const InputDecoration(
+                          labelText: 'Email Address',
+                          prefixIcon: Icon(Icons.email_outlined),
+                        ),
+                        validator: Validators.email,
                       ),
-                      validator: Validators.email,
-                    ),
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      controller: _passwordController,
-                      obscureText: _obscurePassword,
-                      decoration: InputDecoration(
-                        labelText: 'Password',
-                        prefixIcon: const Icon(Icons.lock_outline),
-                        suffixIcon: IconButton(
-                          icon: Icon(
-                            _obscurePassword
-                                ? Icons.visibility_outlined
-                                : Icons.visibility_off_outlined,
+                      const SizedBox(height: AppSpacing.base),
+                      TextFormField(
+                        controller: _passwordController,
+                        obscureText: _obscurePassword,
+                        decoration: InputDecoration(
+                          labelText: 'Password',
+                          prefixIcon: const Icon(Icons.lock_outline),
+                          suffixIcon: IconButton(
+                            icon: Icon(
+                              _obscurePassword
+                                  ? Icons.visibility_outlined
+                                  : Icons.visibility_off_outlined,
+                            ),
+                            onPressed: () {
+                              setState(
+                                () => _obscurePassword = !_obscurePassword,
+                              );
+                            },
                           ),
-                          onPressed: () {
-                            setState(() => _obscurePassword = !_obscurePassword);
-                          },
                         ),
+                        validator: Validators.password,
                       ),
-                      validator: Validators.password,
-                    ),
-                  ],
+                      const SizedBox(height: AppSpacing.lg),
+                      PrimaryButton(
+                        label: 'Log In',
+                        isLoading: auth.isLoading,
+                        onPressed: _handleLogin,
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpacing.base),
 
-              // Log In button
-              ElevatedButton(
-                onPressed: auth.isLoading ? null : _handleLogin,
-                child: auth.isLoading
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : const Text('Log In'),
-              ),
-              const SizedBox(height: 16),
-
-              // Register Link
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Text("Don't have an account? "),
-                  GestureDetector(
-                    onTap: () => Navigator.of(context).pushNamed(Routes.register),
-                    child: const Text(
-                      'Register',
-                      style: TextStyle(
-                        color: WashNowTheme.primaryBlue,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
+                  const Text(
+                    "Don't have an account?",
+                    style: AppTextStyles.caption,
+                  ),
+                  TextButton(
+                    onPressed: () =>
+                        Navigator.of(context).pushNamed(Routes.register),
+                    child: const Text('Register'),
                   ),
                 ],
               ),
-              const SizedBox(height: 28),
+              const SizedBox(height: AppSpacing.lg),
 
-              // Demo Accounts Tile
-              Card(
-                elevation: 0,
-                color: Colors.blue.shade50,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  side: BorderSide(color: Colors.blue.shade100),
-                ),
-                margin: EdgeInsets.zero,
+              // Demo Accounts Tile (removed in Phase 6)
+              AppCard(
+                backgroundColor: AppColors.cobaltTint,
+                borderColor: AppColors.cobalt.withAlpha(60),
+                padding: EdgeInsets.zero,
                 child: ExpansionTile(
-                  leading: const Icon(Icons.account_circle, color: WashNowTheme.primaryBlue),
+                  leading: const Icon(
+                    Icons.account_circle_outlined,
+                    color: AppColors.cobalt,
+                  ),
                   title: const Text(
                     'Demo accounts',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                    style: AppTextStyles.bodyMedium,
                   ),
                   subtitle: const Text(
                     'Tap to autofill for evaluation',
-                    style: TextStyle(fontSize: 12, color: Colors.grey),
+                    style: AppTextStyles.label,
                   ),
                   initiallyExpanded: true,
-                  childrenPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  childrenPadding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.base,
+                    vertical: AppSpacing.sm,
+                  ),
                   children: [
                     _buildDemoAccountTile(
                       label: 'Maria Santos (Customer with orders)',
                       email: SeedData.demoCustomerEmail,
                       password: SeedData.demoPassword,
-                      role: 'Customer',
                     ),
                     const Divider(height: 1),
                     _buildDemoAccountTile(
                       label: 'Juan Dela Cruz (Empty state demo)',
                       email: SeedData.demoNewUserEmail,
                       password: SeedData.demoPassword,
-                      role: 'New Customer',
                     ),
                     const Divider(height: 1),
                     _buildDemoAccountTile(
                       label: 'Admin (Shop Owner / Staff)',
                       email: SeedData.demoAdminEmail,
                       password: SeedData.demoPassword,
-                      role: 'Admin',
                     ),
                   ],
                 ),
@@ -231,16 +220,18 @@ class _LoginPageState extends State<LoginPage> {
     required String label,
     required String email,
     required String password,
-    required String role,
   }) {
     return ListTile(
       contentPadding: EdgeInsets.zero,
       dense: true,
-      title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
-      subtitle: Text('$email • $password', style: const TextStyle(fontSize: 12)),
-      trailing: ElevatedButton(
-        style: ElevatedButton.styleFrom(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      title: Text(label, style: AppTextStyles.bodyMedium),
+      subtitle: Text('$email • $password', style: AppTextStyles.label),
+      trailing: OutlinedButton(
+        style: OutlinedButton.styleFrom(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.xs,
+          ),
           minimumSize: Size.zero,
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         ),

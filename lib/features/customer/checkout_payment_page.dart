@@ -8,7 +8,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/order_draft_provider.dart';
 import '../../providers/orders_provider.dart';
 import '../shared/mock_gcash_sheet.dart';
-import '../shared/washnow_app_bar.dart';
+import '../shared/shared.dart';
 
 class CheckoutPaymentPage extends StatefulWidget {
   const CheckoutPaymentPage({super.key});
@@ -21,6 +21,7 @@ class _CheckoutPaymentPageState extends State<CheckoutPaymentPage> {
   bool _isSubmitting = false;
 
   Future<void> _handlePlaceOrder() async {
+    if (_isSubmitting) return;
     final draft = context.read<OrderDraftProvider>();
     final user = context.read<AuthProvider>().currentUser;
     final ordersProv = context.read<OrdersProvider>();
@@ -34,7 +35,6 @@ class _CheckoutPaymentPageState extends State<CheckoutPaymentPage> {
 
     bool isPaid = false;
 
-    // Handle Mock GCash Checkout
     if (draft.paymentMethod == PaymentMethod.gcash) {
       final orderNo = await ordersProv.nextOrderNumber();
       if (!mounted) return;
@@ -49,8 +49,10 @@ class _CheckoutPaymentPageState extends State<CheckoutPaymentPage> {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('GCash payment was cancelled. Order has not been placed.'),
-            backgroundColor: Colors.orange,
+            content: Text(
+              'GCash payment was cancelled. Order has not been placed.',
+            ),
+            backgroundColor: AppColors.warning,
           ),
         );
         return;
@@ -81,7 +83,7 @@ class _CheckoutPaymentPageState extends State<CheckoutPaymentPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Failed to place order: $e'),
-          backgroundColor: Colors.red,
+          backgroundColor: AppColors.error,
         ),
       );
     } finally {
@@ -98,210 +100,114 @@ class _CheckoutPaymentPageState extends State<CheckoutPaymentPage> {
       body: SafeArea(
         child: Column(
           children: [
-            // Stepper indicator banner
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-              color: Colors.white,
-              child: Row(
-                children: [
-                  _buildStepIndicator(1, 'Service', true),
-                  _buildStepLine(true),
-                  _buildStepIndicator(2, 'Schedule', true),
-                  _buildStepLine(true),
-                  _buildStepIndicator(3, 'Payment', true),
-                ],
-              ),
-            ),
-            const Divider(height: 1),
-
+            const BookingStepHeader(currentStep: 3),
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.all(16),
+                padding: AppSpacing.page,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // Order Summary Card
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'Order Summary',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
+                    AppCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Order Summary',
+                            style: AppTextStyles.titleMedium,
+                          ),
+                          const LaundryTicketDivider(),
+                          _SummaryRow(
+                            label:
+                                draft.selectedService?.name ?? 'Laundry Service',
+                            value:
+                                '${Formatters.peso(draft.selectedService?.rate ?? 0)} / ${draft.selectedService?.unitLabel ?? "kg"}',
+                            emphasizeLabel: true,
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                          _SummaryRow(
+                            label: 'Estimated Quantity',
+                            value:
+                                '${draft.estimatedQuantity.toStringAsFixed(1)} ${draft.selectedService?.unitLabel ?? "kg"}',
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                          _SummaryRow(
+                            label: 'Subtotal',
+                            value: Formatters.peso(draft.subtotal),
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                          _SummaryRow(
+                            label:
+                                'Delivery Fee (${draft.returnMethod == ReturnMethod.delivery ? "Standard" : "Self-Pickup"})',
+                            value: Formatters.peso(draft.deliveryFee),
+                          ),
+                          const LaundryTicketDivider(),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Text(
+                                'Estimated Total',
+                                style: AppTextStyles.titleMedium,
                               ),
-                            ),
-                            const Divider(height: 20),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  draft.selectedService?.name ?? 'Laundry Service',
-                                  style: const TextStyle(fontWeight: FontWeight.w600),
+                              Text(
+                                Formatters.peso(draft.total),
+                                style: AppTextStyles.figureLarge.copyWith(
+                                  color: AppColors.cobalt,
                                 ),
-                                Text(
-                                  '${Formatters.peso(draft.selectedService?.rate ?? 0)} / ${draft.selectedService?.unitLabel ?? "kg"}',
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  'Estimated Quantity',
-                                  style: TextStyle(color: Colors.grey.shade600),
-                                ),
-                                Text(
-                                  '${draft.estimatedQuantity.toStringAsFixed(1)} ${draft.selectedService?.unitLabel ?? "kg"}',
-                                  style: const TextStyle(fontWeight: FontWeight.w600),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  'Subtotal',
-                                  style: TextStyle(color: Colors.grey.shade600),
-                                ),
-                                Text(
-                                  Formatters.peso(draft.subtotal),
-                                  style: const TextStyle(fontWeight: FontWeight.w600),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  'Delivery Fee (${draft.returnMethod == ReturnMethod.delivery ? "Standard" : "Self-Pickup"})',
-                                  style: TextStyle(color: Colors.grey.shade600),
-                                ),
-                                Text(
-                                  Formatters.peso(draft.deliveryFee),
-                                  style: const TextStyle(fontWeight: FontWeight.w600),
-                                ),
-                              ],
-                            ),
-                            const Divider(height: 24),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                const Text(
-                                  'Estimated Total',
-                                  style: TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                Text(
-                                  Formatters.peso(draft.total),
-                                  style: const TextStyle(
-                                    fontSize: 22,
-                                    fontWeight: FontWeight.bold,
-                                    color: WashNowTheme.primaryBlue,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Schedule & Delivery Recap Card
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'Schedule & Fulfillment',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            Row(
-                              children: [
-                                const Icon(Icons.event, size: 20, color: Colors.grey),
-                                const SizedBox(width: 8),
-                                Text(
-                                  draft.scheduledAt != null
-                                      ? Formatters.dateTime(draft.scheduledAt!)
-                                      : 'Not set',
-                                  style: const TextStyle(fontWeight: FontWeight.w500),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            Row(
-                              children: [
-                                const Icon(Icons.swap_horiz, size: 20, color: Colors.grey),
-                                const SizedBox(width: 8),
-                                Text(
-                                  'Pickup: ${draft.pickupMethod == PickupMethod.homePickup ? "Home Pickup" : "Drop-off at Shop"} • Return: ${draft.returnMethod == ReturnMethod.delivery ? "Delivery" : "Shop Pickup"}',
-                                  style: const TextStyle(fontSize: 13),
-                                ),
-                              ],
-                            ),
-                            if (draft.needsAddress && draft.selectedAddress != null) ...[
-                              const SizedBox(height: 8),
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Icon(Icons.location_on, size: 20, color: Colors.grey),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(
-                                      draft.selectedAddress!.displayFull,
-                                      style: const TextStyle(fontSize: 13),
-                                    ),
-                                  ),
-                                ],
                               ),
                             ],
-                            if (draft.specialInstructions.isNotEmpty) ...[
-                              const SizedBox(height: 8),
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Icon(Icons.notes, size: 20, color: Colors.grey),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(
-                                      'Note: ${draft.specialInstructions}',
-                                      style: const TextStyle(
-                                        fontSize: 13,
-                                        fontStyle: FontStyle.italic,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: AppSpacing.base),
 
-                    // Payment Method Section
-                    const Text(
-                      'Payment Method',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    // Schedule & Fulfillment Card
+                    AppCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Schedule & Fulfillment',
+                            style: AppTextStyles.titleMedium,
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          _RecapRow(
+                            icon: Icons.event_outlined,
+                            text: draft.scheduledAt != null
+                                ? Formatters.dateTime(draft.scheduledAt!)
+                                : 'Not set',
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                          _RecapRow(
+                            icon: Icons.swap_horiz,
+                            text:
+                                'Pickup: ${draft.pickupMethod == PickupMethod.homePickup ? "Home Pickup" : "Drop-off at Shop"} • Return: ${draft.returnMethod == ReturnMethod.delivery ? "Delivery" : "Shop Pickup"}',
+                          ),
+                          if (draft.needsAddress &&
+                              draft.selectedAddress != null) ...[
+                            const SizedBox(height: AppSpacing.sm),
+                            _RecapRow(
+                              icon: Icons.location_on_outlined,
+                              text: draft.selectedAddress!.displayFull,
+                            ),
+                          ],
+                          if (draft.specialInstructions.isNotEmpty) ...[
+                            const SizedBox(height: AppSpacing.sm),
+                            _RecapRow(
+                              icon: Icons.notes_outlined,
+                              text: 'Note: ${draft.specialInstructions}',
+                            ),
+                          ],
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: 8),
-                    Card(
+                    const SizedBox(height: AppSpacing.lg),
+
+                    const SectionHeader(title: 'Payment Method'),
+                    const SizedBox(height: AppSpacing.sm),
+                    AppCard(
+                      padding: EdgeInsets.zero,
                       child: Column(
                         children: [
                           RadioListTile<PaymentMethod>(
@@ -312,21 +218,26 @@ class _CheckoutPaymentPageState extends State<CheckoutPaymentPage> {
                             },
                             title: const Text(
                               'GCash (E-Wallet)',
-                              style: TextStyle(fontWeight: FontWeight.w600),
+                              style: AppTextStyles.bodyMedium,
                             ),
-                            subtitle: const Text('Pay instantly via Mock GCash checkout'),
+                            subtitle: const Text(
+                              'Pay instantly via Mock GCash checkout',
+                              style: AppTextStyles.label,
+                            ),
                             secondary: Container(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 4),
+                                horizontal: AppSpacing.sm,
+                                vertical: AppSpacing.xs,
+                              ),
                               decoration: BoxDecoration(
-                                color: const Color(0xFF005CEE),
-                                borderRadius: BorderRadius.circular(6),
+                                color: AppColors.gcashBlue,
+                                borderRadius: AppRadius.tagAll,
                               ),
                               child: const Text(
                                 'GCash',
                                 style: TextStyle(
                                   color: Colors.white,
-                                  fontWeight: FontWeight.bold,
+                                  fontWeight: FontWeight.w600,
                                   fontSize: 11,
                                 ),
                               ),
@@ -341,35 +252,38 @@ class _CheckoutPaymentPageState extends State<CheckoutPaymentPage> {
                             },
                             title: const Text(
                               'Cash on Pickup / Delivery',
-                              style: TextStyle(fontWeight: FontWeight.w600),
+                              style: AppTextStyles.bodyMedium,
                             ),
-                            subtitle: const Text('Pay cash upon laundry handoff'),
-                            secondary: const Icon(Icons.payments_outlined),
+                            subtitle: const Text(
+                              'Pay cash upon laundry handoff',
+                              style: AppTextStyles.label,
+                            ),
+                            secondary: const Icon(
+                              Icons.payments_outlined,
+                              color: AppColors.textSecondary,
+                            ),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: AppSpacing.base),
 
-                    // Note on weighing
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: Colors.amber.shade50,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.amber.shade300),
-                      ),
-                      child: Row(
+                    AppCard(
+                      padding: const EdgeInsets.all(AppSpacing.md),
+                      backgroundColor: AppColors.warningSurface,
+                      borderColor: AppColors.warning.withAlpha(80),
+                      child: const Row(
                         children: [
-                          Icon(Icons.info_outline, color: Colors.amber.shade900),
-                          const SizedBox(width: 10),
-                          const Expanded(
+                          Icon(
+                            Icons.info_outline,
+                            size: 20,
+                            color: AppColors.warning,
+                          ),
+                          SizedBox(width: AppSpacing.md),
+                          Expanded(
                             child: Text(
                               'Final amount is confirmed after your laundry is weighed.',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w500,
-                              ),
+                              style: AppTextStyles.caption,
                             ),
                           ),
                         ],
@@ -380,43 +294,24 @@ class _CheckoutPaymentPageState extends State<CheckoutPaymentPage> {
               ),
             ),
 
-            // Bottom Place Order Action Bar
+            // Bottom Place Order Bar
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withAlpha(15),
-                    blurRadius: 10,
-                    offset: const Offset(0, -2),
-                  ),
-                ],
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.lg,
+                vertical: AppSpacing.md,
+              ),
+              decoration: const BoxDecoration(
+                color: AppColors.surface,
+                border: Border(top: BorderSide(color: AppColors.border)),
               ),
               child: SafeArea(
-                child: SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: _isSubmitting ? null : _handlePlaceOrder,
-                    style: ElevatedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                    ),
-                    child: _isSubmitting
-                        ? const SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : Text(
-                            draft.paymentMethod == PaymentMethod.gcash
-                                ? 'Proceed to GCash (${Formatters.peso(draft.total)})'
-                                : 'Place Order (${Formatters.peso(draft.total)})',
-                            style: const TextStyle(fontSize: 16),
-                          ),
-                  ),
+                top: false,
+                child: PrimaryButton(
+                  label: draft.paymentMethod == PaymentMethod.gcash
+                      ? 'Proceed to GCash (${Formatters.peso(draft.total)})'
+                      : 'Place Order (${Formatters.peso(draft.total)})',
+                  isLoading: _isSubmitting,
+                  onPressed: _handlePlaceOrder,
                 ),
               ),
             ),
@@ -425,44 +320,56 @@ class _CheckoutPaymentPageState extends State<CheckoutPaymentPage> {
       ),
     );
   }
+}
 
-  Widget _buildStepIndicator(int step, String label, bool active) {
+class _SummaryRow extends StatelessWidget {
+  final String label;
+  final String value;
+  final bool emphasizeLabel;
+
+  const _SummaryRow({
+    required this.label,
+    required this.value,
+    this.emphasizeLabel = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     return Row(
-      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        CircleAvatar(
-          radius: 12,
-          backgroundColor:
-              active ? WashNowTheme.primaryBlue : Colors.grey.shade300,
+        Expanded(
           child: Text(
-            '$step',
-            style: TextStyle(
-              fontSize: 12,
-              color: active ? Colors.white : Colors.grey.shade700,
-              fontWeight: FontWeight.bold,
-            ),
+            label,
+            style: emphasizeLabel
+                ? AppTextStyles.bodyMedium
+                : AppTextStyles.caption,
           ),
         ),
-        const SizedBox(width: 6),
         Text(
-          label,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: active ? FontWeight.bold : FontWeight.normal,
-            color: active ? WashNowTheme.primaryBlue : Colors.grey.shade600,
-          ),
+          value,
+          style: AppTextStyles.figure.copyWith(fontSize: 14),
         ),
       ],
     );
   }
+}
 
-  Widget _buildStepLine(bool done) {
-    return Expanded(
-      child: Container(
-        height: 2,
-        margin: const EdgeInsets.symmetric(horizontal: 8),
-        color: done ? WashNowTheme.primaryBlue : Colors.grey.shade300,
-      ),
+class _RecapRow extends StatelessWidget {
+  final IconData icon;
+  final String text;
+
+  const _RecapRow({required this.icon, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 18, color: AppColors.textMuted),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(child: Text(text, style: AppTextStyles.caption)),
+      ],
     );
   }
 }

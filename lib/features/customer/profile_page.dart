@@ -6,7 +6,7 @@ import '../../core/theme.dart';
 import '../../data/models/models.dart';
 import '../../data/services/psgc_service.dart';
 import '../../providers/auth_provider.dart';
-import '../shared/washnow_app_bar.dart';
+import '../shared/shared.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -52,14 +52,16 @@ class _ProfilePageState extends State<ProfilePage> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Remove Address'),
-        content: Text('Are you sure you want to remove "${address.displayShort}"?'),
+        content: Text(
+          'Are you sure you want to remove "${address.displayShort}"?',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
             child: const Text('Cancel'),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
             onPressed: () {
               context.read<AuthProvider>().removeAddress(address.id);
               Navigator.of(ctx).pop();
@@ -71,21 +73,25 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  void _handleLogout() async {
+  Future<void> _handleLogout() async {
     final auth = context.read<AuthProvider>();
     await auth.logout();
     if (!mounted) return;
-    Navigator.of(context).pushNamedAndRemoveUntil(Routes.login, (route) => false);
+    Navigator.of(context)
+        .pushNamedAndRemoveUntil(Routes.login, (route) => false);
   }
 
   @override
   Widget build(BuildContext context) {
-    final auth = context.watch<AuthProvider>();
-    final user = auth.currentUser;
+    final user = context.watch<AuthProvider>().currentUser;
 
     if (user == null) {
       return const Scaffold(
-        body: Center(child: Text('User not signed in')),
+        body: EmptyState(
+          icon: Icons.person_off_outlined,
+          title: 'Not signed in',
+          message: 'Log in to view your profile and saved addresses.',
+        ),
       );
     }
 
@@ -93,184 +99,145 @@ class _ProfilePageState extends State<ProfilePage> {
       appBar: const WashNowAppBar(title: 'My Profile'),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          padding: AppSpacing.page,
           children: [
-            // User Avatar & Name Card
-            Card(
-              margin: EdgeInsets.zero,
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 32,
-                      backgroundColor: WashNowTheme.primaryBlue.withAlpha(30),
-                      child: Text(
-                        user.firstName.isNotEmpty ? user.firstName[0].toUpperCase() : 'U',
-                        style: const TextStyle(
-                          fontSize: 26,
-                          fontWeight: FontWeight.bold,
-                          color: WashNowTheme.primaryBlue,
-                        ),
+            // User Identity Card
+            AppCard(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 30,
+                    backgroundColor: AppColors.cobaltTint,
+                    child: Text(
+                      user.firstName.isNotEmpty
+                          ? user.firstName[0].toUpperCase()
+                          : 'U',
+                      style: AppTextStyles.titleLarge.copyWith(
+                        color: AppColors.cobalt,
                       ),
                     ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            user.fullName,
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            user.email,
-                            style: const TextStyle(fontSize: 13, color: Colors.grey),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            user.mobile,
-                            style: const TextStyle(fontSize: 13, color: Colors.grey),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-
-            // Saved Addresses Section Header
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'Saved Addresses',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                ),
-                TextButton.icon(
-                  icon: const Icon(Icons.add, size: 18),
-                  label: const Text('Add Address'),
-                  onPressed: () => _showAddressBottomSheet(),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-
-            // Addresses List
-            if (user.savedAddresses.isEmpty)
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Center(
+                  ),
+                  const SizedBox(width: AppSpacing.base),
+                  Expanded(
                     child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.location_off_outlined,
-                            size: 40, color: Colors.grey),
-                        const SizedBox(height: 8),
-                        const Text(
-                          'No saved addresses yet',
-                          style: TextStyle(fontWeight: FontWeight.w500),
-                        ),
-                        const SizedBox(height: 4),
-                        const Text(
-                          'Add an address in Tulunan for quick checkout.',
-                          style: TextStyle(fontSize: 12, color: Colors.grey),
-                        ),
+                        Text(user.fullName, style: AppTextStyles.titleMedium),
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(user.email, style: AppTextStyles.caption),
+                        const SizedBox(height: 2),
+                        Text(user.mobile, style: AppTextStyles.label),
                       ],
                     ),
                   ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+
+            SectionHeader(
+              title: 'Saved Addresses',
+              trailing: TextButton.icon(
+                icon: const Icon(Icons.add, size: 18),
+                label: const Text('Add Address'),
+                onPressed: () => _showAddressBottomSheet(),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+
+            if (user.savedAddresses.isEmpty)
+              const AppCard(
+                padding: EdgeInsets.zero,
+                child: EmptyState(
+                  icon: Icons.location_off_outlined,
+                  title: 'No saved addresses yet',
+                  message: 'Add an address in Tulunan for quick checkout.',
                 ),
               )
             else
               ...user.savedAddresses.map((addr) {
-                return Card(
-                  child: ListTile(
-                    leading: const Icon(
-                      Icons.location_on,
-                      color: WashNowTheme.primaryBlue,
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                  child: AppCard(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.sm,
+                      vertical: AppSpacing.xs,
                     ),
-                    title: Text(
-                      addr.displayShort,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    subtitle: addr.landmark.isNotEmpty
-                      ? Text('Landmark: ${addr.landmark}')
-                      : Text(addr.province),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          icon: const Icon(Icons.edit_outlined, size: 20),
-                          tooltip: 'Edit',
-                          onPressed: () => _showAddressBottomSheet(addr),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.delete_outline,
-                              size: 20, color: Colors.red),
-                          tooltip: 'Delete',
-                          onPressed: () => _confirmDeleteAddress(addr),
-                        ),
-                      ],
+                    child: ListTile(
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.sm,
+                      ),
+                      leading: const Icon(
+                        Icons.location_on_outlined,
+                        color: AppColors.cobalt,
+                      ),
+                      title: Text(
+                        addr.displayShort,
+                        style: AppTextStyles.bodyMedium,
+                      ),
+                      subtitle: Text(
+                        addr.landmark.isNotEmpty
+                            ? 'Landmark: ${addr.landmark}'
+                            : addr.province,
+                        style: AppTextStyles.label,
+                      ),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            icon: const Icon(Icons.edit_outlined, size: 20),
+                            tooltip: 'Edit',
+                            onPressed: () => _showAddressBottomSheet(addr),
+                          ),
+                          IconButton(
+                            icon: const Icon(
+                              Icons.delete_outline,
+                              size: 20,
+                              color: AppColors.error,
+                            ),
+                            tooltip: 'Delete',
+                            onPressed: () => _confirmDeleteAddress(addr),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 );
               }),
 
-            const SizedBox(height: 24),
+            const SizedBox(height: AppSpacing.lg),
 
             // Shop Information Card
-            Card(
-              elevation: 0,
-              color: Colors.blue.shade50,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-                side: BorderSide(color: Colors.blue.shade100),
-              ),
-              child: const Padding(
-                padding: EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'DC Laundry Tulunan',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                        color: WashNowTheme.primaryBlue,
-                      ),
+            AppCard(
+              backgroundColor: AppColors.cobaltTint,
+              borderColor: AppColors.cobalt.withAlpha(50),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'DC Laundry Tulunan',
+                    style: AppTextStyles.titleMedium.copyWith(
+                      color: AppColors.navy,
                     ),
-                    SizedBox(height: 4),
-                    Text(
-                      'Tulunan, Cotabato (North Cotabato), Philippines\nOpen: Monday to Saturday, 7:00 AM – 6:00 PM\nPhone: (0917) 123-4567',
-                      style: TextStyle(fontSize: 12, height: 1.4),
-                    ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  const Text(
+                    'Tulunan, Cotabato (North Cotabato), Philippines\nOpen: Monday to Saturday, 7:00 AM – 6:00 PM\nPhone: (0917) 123-4567',
+                    style: AppTextStyles.caption,
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 32),
+            const SizedBox(height: AppSpacing.xl),
 
-            // Logout Button
-            OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                foregroundColor: Colors.red,
-                side: const BorderSide(color: Colors.red),
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              icon: const Icon(Icons.logout),
-              label: const Text('Log Out', style: TextStyle(fontSize: 16)),
+            SecondaryButton(
+              icon: Icons.logout,
+              label: 'Log Out',
+              foregroundColor: AppColors.error,
               onPressed: _handleLogout,
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: AppSpacing.base),
           ],
         ),
       ),
@@ -346,39 +313,47 @@ class _AddressFormSheetState extends State<_AddressFormSheet> {
     setState(() {
       _provinces = provs;
       _selectedProvince = provs
-              .where((p) =>
-                  widget.existingAddress != null &&
-                  widget.existingAddress!.province.contains(p.name))
+              .where(
+                (p) =>
+                    widget.existingAddress != null &&
+                    widget.existingAddress!.province.contains(p.name),
+              )
               .firstOrNull ??
           provs.where((p) => p.name.contains('Cotabato')).firstOrNull ??
           (provs.isNotEmpty ? provs.first : null);
     });
 
     if (_selectedProvince != null) {
-      final muns = await PSGCService.getCitiesMunicipalities(_selectedProvince!.code);
+      final muns =
+          await PSGCService.getCitiesMunicipalities(_selectedProvince!.code);
       if (!mounted) return;
       setState(() {
         _municipalities = muns;
         _selectedMunicipality = muns
-                .where((m) =>
-                    widget.existingAddress != null &&
-                    widget.existingAddress!.municipality.toLowerCase() ==
-                        m.name.toLowerCase())
+                .where(
+                  (m) =>
+                      widget.existingAddress != null &&
+                      widget.existingAddress!.municipality.toLowerCase() ==
+                          m.name.toLowerCase(),
+                )
                 .firstOrNull ??
             muns.where((m) => m.name.toLowerCase() == 'tulunan').firstOrNull ??
             (muns.isNotEmpty ? muns.first : null);
       });
 
       if (_selectedMunicipality != null) {
-        final brgys = await PSGCService.getBarangays(_selectedMunicipality!.code);
+        final brgys =
+            await PSGCService.getBarangays(_selectedMunicipality!.code);
         if (!mounted) return;
         setState(() {
           _barangays = brgys;
           _selectedBarangay = brgys
-                  .where((b) =>
-                      widget.existingAddress != null &&
-                      widget.existingAddress!.barangay.toLowerCase() ==
-                          b.name.toLowerCase())
+                  .where(
+                    (b) =>
+                        widget.existingAddress != null &&
+                        widget.existingAddress!.barangay.toLowerCase() ==
+                            b.name.toLowerCase(),
+                  )
                   .firstOrNull ??
               (brgys.isNotEmpty ? brgys.first : null);
           _loading = false;
@@ -393,7 +368,9 @@ class _AddressFormSheetState extends State<_AddressFormSheet> {
         _selectedMunicipality == null ||
         _selectedBarangay == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select Province, Municipality, and Barangay')),
+        const SnackBar(
+          content: Text('Please select Province, Municipality, and Barangay'),
+        ),
       );
       return;
     }
@@ -414,14 +391,14 @@ class _AddressFormSheetState extends State<_AddressFormSheet> {
   Widget build(BuildContext context) {
     return Container(
       decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        color: AppColors.surface,
+        borderRadius: AppRadius.sheetTop,
       ),
       padding: EdgeInsets.only(
-        left: 20,
-        right: 20,
-        top: 20,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 20,
+        left: AppSpacing.lg,
+        right: AppSpacing.lg,
+        top: AppSpacing.lg,
+        bottom: MediaQuery.of(context).viewInsets.bottom + AppSpacing.lg,
       ),
       child: SingleChildScrollView(
         child: Form(
@@ -435,64 +412,70 @@ class _AddressFormSheetState extends State<_AddressFormSheet> {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
+                    color: AppColors.border,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.base),
               Text(
-                widget.existingAddress == null ? 'Add New Address' : 'Edit Address',
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                widget.existingAddress == null
+                    ? 'Add New Address'
+                    : 'Edit Address',
+                style: AppTextStyles.titleMedium,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.base),
               if (_loading)
-                const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(24),
-                    child: CircularProgressIndicator(),
-                  ),
+                const LoadingSkeleton(
+                  height: 160,
+                  borderRadius: AppRadius.control,
                 )
               else ...[
                 DropdownButtonFormField<PSGCItem>(
                   isExpanded: true,
-                  value: _selectedProvince,
+                  initialValue: _selectedProvince,
                   decoration: const InputDecoration(labelText: 'Province'),
                   items: _provinces
-                      .map((p) => DropdownMenuItem(
-                            value: p,
-                            child: Text(p.name, overflow: TextOverflow.ellipsis),
-                          ))
+                      .map(
+                        (p) => DropdownMenuItem(
+                          value: p,
+                          child: Text(p.name, overflow: TextOverflow.ellipsis),
+                        ),
+                      )
                       .toList(),
                   onChanged: (p) => setState(() => _selectedProvince = p),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.md),
                 DropdownButtonFormField<PSGCItem>(
                   isExpanded: true,
-                  value: _selectedMunicipality,
+                  initialValue: _selectedMunicipality,
                   decoration: const InputDecoration(labelText: 'Municipality'),
                   items: _municipalities
-                      .map((m) => DropdownMenuItem(
-                            value: m,
-                            child: Text(m.name, overflow: TextOverflow.ellipsis),
-                          ))
+                      .map(
+                        (m) => DropdownMenuItem(
+                          value: m,
+                          child: Text(m.name, overflow: TextOverflow.ellipsis),
+                        ),
+                      )
                       .toList(),
                   onChanged: (m) => setState(() => _selectedMunicipality = m),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.md),
                 DropdownButtonFormField<PSGCItem>(
                   isExpanded: true,
-                  value: _selectedBarangay,
+                  initialValue: _selectedBarangay,
                   decoration: const InputDecoration(labelText: 'Barangay'),
                   items: _barangays
-                      .map((b) => DropdownMenuItem(
-                            value: b,
-                            child: Text(b.name, overflow: TextOverflow.ellipsis),
-                          ))
+                      .map(
+                        (b) => DropdownMenuItem(
+                          value: b,
+                          child: Text(b.name, overflow: TextOverflow.ellipsis),
+                        ),
+                      )
                       .toList(),
                   onChanged: (b) => setState(() => _selectedBarangay = b),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.md),
                 TextFormField(
                   controller: _streetController,
                   decoration: const InputDecoration(
@@ -502,7 +485,7 @@ class _AddressFormSheetState extends State<_AddressFormSheet> {
                       ? 'Please enter street name'
                       : null,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.md),
                 TextFormField(
                   controller: _landmarkController,
                   decoration: const InputDecoration(
@@ -510,10 +493,10 @@ class _AddressFormSheetState extends State<_AddressFormSheet> {
                     hintText: 'e.g. Near plaza or behind bakery',
                   ),
                 ),
-                const SizedBox(height: 20),
-                ElevatedButton(
+                const SizedBox(height: AppSpacing.lg),
+                PrimaryButton(
+                  label: 'Save Address',
                   onPressed: _handleSave,
-                  child: const Text('Save Address'),
                 ),
               ],
             ],

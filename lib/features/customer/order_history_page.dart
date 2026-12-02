@@ -8,8 +8,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/order_draft_provider.dart';
 import '../../providers/orders_provider.dart';
 import '../../providers/services_provider.dart';
-import '../shared/status_chip.dart';
-import '../shared/washnow_app_bar.dart';
+import '../shared/shared.dart';
 
 class OrderHistoryPage extends StatefulWidget {
   const OrderHistoryPage({super.key});
@@ -52,6 +51,14 @@ class _OrderHistoryPageState extends State<OrderHistoryPage>
     Navigator.of(context).pushNamed(Routes.selectService);
   }
 
+  void _startNewBooking() {
+    final draft = context.read<OrderDraftProvider>();
+    draft.reset();
+    final services = context.read<ServicesProvider>().activeServices;
+    if (services.isNotEmpty) draft.setService(services.first);
+    Navigator.of(context).pushNamed(Routes.selectService);
+  }
+
   @override
   Widget build(BuildContext context) {
     final user = context.watch<AuthProvider>().currentUser;
@@ -64,7 +71,8 @@ class _OrderHistoryPageState extends State<OrderHistoryPage>
           controller: _tabController,
           labelColor: Colors.white,
           unselectedLabelColor: Colors.white70,
-          indicatorColor: Colors.white,
+          indicatorColor: AppColors.aqua,
+          indicatorWeight: 3,
           tabs: const [
             Tab(text: 'Active Orders'),
             Tab(text: 'Past Orders'),
@@ -76,8 +84,18 @@ class _OrderHistoryPageState extends State<OrderHistoryPage>
             ? ordersProv.watchCustomerOrders(user.id)
             : const Stream.empty(),
         builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
+          if (snapshot.connectionState == ConnectionState.waiting &&
+              user != null) {
+            return const SkeletonCardList(itemCount: 3);
+          }
+
+          if (snapshot.hasError) {
+            return const EmptyState(
+              isError: true,
+              icon: Icons.error_outline,
+              title: 'Unable to load orders',
+              message: 'Please try again in a moment.',
+            );
           }
 
           final allOrders = snapshot.data ?? [];
@@ -119,174 +137,111 @@ class _OrderHistoryPageState extends State<OrderHistoryPage>
 
   Widget _buildOrdersList(List<LaundryOrder> orders, {required bool isActiveTab}) {
     if (orders.isEmpty) {
-      return _buildEmptyState(isActiveTab);
+      return EmptyState(
+        icon: Icons.local_laundry_service_outlined,
+        title: isActiveTab ? 'No active orders' : 'No orders yet',
+        message: isActiveTab
+            ? 'You do not have any orders in progress right now.'
+            : 'Start by booking a pickup or drop-off for DC Laundry.',
+        actionLabel: 'Book a Pickup',
+        onAction: _startNewBooking,
+      );
     }
 
-    return ListView.builder(
-      padding: const EdgeInsets.symmetric(vertical: 12),
+    return ListView.separated(
+      padding: AppSpacing.page,
       itemCount: orders.length,
+      separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
       itemBuilder: (context, index) {
         final order = orders[index];
-        return Card(
-          child: InkWell(
-            borderRadius: BorderRadius.circular(16),
-            onTap: () {
-              Navigator.of(context).pushNamed(
-                Routes.orderTracking,
-                arguments: order.id,
-              );
-            },
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        return AppCard(
+          onTap: () {
+            Navigator.of(context).pushNamed(
+              Routes.orderTracking,
+              arguments: order.id,
+            );
+          },
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        order.orderNo,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: WashNowTheme.primaryBlue,
-                        ),
-                      ),
-                      StatusChip(status: order.status),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
                   Text(
-                    '${order.serviceName} • ${order.effectiveQuantity.toStringAsFixed(1)} ${order.serviceUnit}',
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
+                    order.orderNo,
+                    style: AppTextStyles.figure.copyWith(
+                      color: AppColors.cobalt,
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      const Icon(Icons.calendar_today, size: 14, color: Colors.grey),
-                      const SizedBox(width: 6),
-                      Text(
-                        Formatters.dateTime(order.createdAt),
-                        style: const TextStyle(fontSize: 12, color: Colors.grey),
-                      ),
-                    ],
+                  StatusChip(status: order.status),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                '${order.serviceName} • ${order.effectiveQuantity.toStringAsFixed(1)} ${order.serviceUnit}',
+                style: AppTextStyles.bodyMedium,
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Row(
+                children: [
+                  const Icon(
+                    Icons.calendar_today_outlined,
+                    size: 14,
+                    color: AppColors.textMuted,
                   ),
-                  const Divider(height: 20),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            order.isEstimated ? 'Estimated' : 'Final Total',
-                            style: const TextStyle(fontSize: 11, color: Colors.grey),
-                          ),
-                          Text(
-                            Formatters.peso(order.total),
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF2E7D32),
-                            ),
-                          ),
-                        ],
-                      ),
-                      Row(
-                        children: [
-                          if (order.status == OrderStatus.completed)
-                            ElevatedButton.icon(
-                              icon: const Icon(Icons.replay_rounded, size: 16),
-                              label: const Text('Reorder'),
-                              style: ElevatedButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 14, vertical: 8),
-                                textStyle: const TextStyle(fontSize: 13),
-                              ),
-                              onPressed: () => _handleReorder(order),
-                            )
-                          else
-                            OutlinedButton.icon(
-                              icon: const Icon(Icons.track_changes, size: 16),
-                              label: const Text('Track'),
-                              style: OutlinedButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 14, vertical: 8),
-                                textStyle: const TextStyle(fontSize: 13),
-                              ),
-                              onPressed: () {
-                                Navigator.of(context).pushNamed(
-                                  Routes.orderTracking,
-                                  arguments: order.id,
-                                );
-                              },
-                            ),
-                        ],
-                      ),
-                    ],
+                  const SizedBox(width: AppSpacing.xs),
+                  Text(
+                    Formatters.dateTime(order.createdAt),
+                    style: AppTextStyles.label,
                   ),
                 ],
               ),
-            ),
+              const LaundryTicketDivider(),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        order.isEstimated ? 'Estimated' : 'Final total',
+                        style: AppTextStyles.label,
+                      ),
+                      Text(
+                        Formatters.peso(order.total),
+                        style: AppTextStyles.figure.copyWith(
+                          color: order.status == OrderStatus.completed
+                              ? AppColors.success
+                              : AppColors.textPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (order.status == OrderStatus.completed)
+                    PrimaryButton(
+                      label: 'Reorder',
+                      icon: Icons.replay_rounded,
+                      isFullWidth: false,
+                      onPressed: () => _handleReorder(order),
+                    )
+                  else
+                    SecondaryButton(
+                      label: 'Track',
+                      icon: Icons.track_changes,
+                      isFullWidth: false,
+                      onPressed: () {
+                        Navigator.of(context).pushNamed(
+                          Routes.orderTracking,
+                          arguments: order.id,
+                        );
+                      },
+                    ),
+                ],
+              ),
+            ],
           ),
         );
       },
-    );
-  }
-
-  Widget _buildEmptyState(bool isActiveTab) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: 100,
-              height: 100,
-              decoration: BoxDecoration(
-                color: WashNowTheme.primaryBlue.withAlpha(20),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.local_laundry_service_outlined,
-                size: 54,
-                color: WashNowTheme.primaryBlue,
-              ),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              isActiveTab ? 'No active orders' : 'No orders yet',
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              isActiveTab
-                  ? 'You do not have any orders in progress right now.'
-                  : 'Start by booking a pickup or drop-off for DC Laundry.',
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 14, color: Colors.grey),
-            ),
-            const SizedBox(height: 24),
-            ElevatedButton.icon(
-              icon: const Icon(Icons.add),
-              label: const Text('Book a Pickup'),
-              onPressed: () {
-                final draft = context.read<OrderDraftProvider>();
-                draft.reset();
-                final services = context.read<ServicesProvider>().activeServices;
-                if (services.isNotEmpty) {
-                  draft.setService(services.first);
-                }
-                Navigator.of(context).pushNamed(Routes.selectService);
-              },
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

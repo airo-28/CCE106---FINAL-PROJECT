@@ -5,12 +5,10 @@ import '../../core/routes.dart';
 import '../../core/theme.dart';
 import '../../data/models/models.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/order_draft_provider.dart';
 import '../../providers/orders_provider.dart';
 import '../../providers/services_provider.dart';
-import '../../providers/order_draft_provider.dart';
-import '../shared/status_chip.dart';
-import '../shared/washnow_app_bar.dart';
-import '../shared/washnow_logo.dart';
+import '../shared/shared.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -43,10 +41,21 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
+  void _startBooking([LaundryService? service]) {
+    final draft = context.read<OrderDraftProvider>();
+    draft.reset();
+    if (service != null) {
+      draft.setService(service);
+    } else {
+      final services = context.read<ServicesProvider>().activeServices;
+      if (services.isNotEmpty) draft.setService(services.first);
+    }
+    Navigator.of(context).pushNamed(Routes.selectService);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final auth = context.watch<AuthProvider>();
-    final user = auth.currentUser;
+    final user = context.watch<AuthProvider>().currentUser;
     final servicesProv = context.watch<ServicesProvider>();
     final ordersProv = context.watch<OrdersProvider>();
 
@@ -72,35 +81,261 @@ class _HomePageState extends State<HomePage> {
             ? ordersProv.watchCustomerOrders(user.id)
             : const Stream.empty(),
         builder: (context, orderSnapshot) {
+          if (orderSnapshot.hasError) {
+            return const EmptyState(
+              isError: true,
+              icon: Icons.error_outline,
+              title: 'Unable to load orders',
+              message: 'Please try again in a moment.',
+            );
+          }
+
           final orders = orderSnapshot.data ?? [];
           final activeOrder = orders.where((o) => o.isActive).firstOrNull;
 
           return ListView(
-            padding: const EdgeInsets.symmetric(vertical: 16),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.base,
+              AppSpacing.base,
+              AppSpacing.base,
+              96,
+            ),
             children: [
-              // Greeting Banner
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+              // Branded Header
+              Row(
+                children: [
+                  const WashNowLogo(
+                    size: 48,
+                    padding: 4,
+                    borderRadius: AppRadius.control,
+                    heroTag: 'washnow-logo',
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Hello, $userName', style: AppTextStyles.titleLarge),
+                        const Text(
+                          'DC Laundry • Tulunan, Cotabato',
+                          style: AppTextStyles.caption,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.lg),
+
+              // Active Order Section
+              if (orderSnapshot.connectionState == ConnectionState.waiting &&
+                  user != null) ...[
+                const SectionHeader(title: 'Active Order'),
+                const SizedBox(height: AppSpacing.sm),
+                const SkeletonCardList(itemCount: 1, padding: EdgeInsets.zero),
+                const SizedBox(height: AppSpacing.lg),
+              ] else if (activeOrder != null) ...[
+                SectionHeader(
+                  title: 'Active Order',
+                  actionLabel: 'View all',
+                  onAction: () =>
+                      Navigator.of(context).pushNamed(Routes.orderHistory),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            activeOrder.orderNo,
+                            style: AppTextStyles.figure.copyWith(
+                              color: AppColors.cobalt,
+                            ),
+                          ),
+                          StatusChip(status: activeOrder.status),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.dry_cleaning_outlined,
+                            size: 18,
+                            color: AppColors.textMuted,
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          Expanded(
+                            child: Text(
+                              '${activeOrder.serviceName} (${activeOrder.effectiveQuantity.toStringAsFixed(1)} ${activeOrder.serviceUnit})',
+                              style: AppTextStyles.bodyMedium,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.access_time,
+                            size: 18,
+                            color: AppColors.textMuted,
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          Text(
+                            'Scheduled: ${Formatters.dateTime(activeOrder.scheduledAt)}',
+                            style: AppTextStyles.caption,
+                          ),
+                        ],
+                      ),
+                      const LaundryTicketDivider(),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                activeOrder.isEstimated
+                                    ? 'Estimated'
+                                    : 'Final total',
+                                style: AppTextStyles.label,
+                              ),
+                              Text(
+                                Formatters.peso(activeOrder.total),
+                                style: AppTextStyles.figure,
+                              ),
+                            ],
+                          ),
+                          PrimaryButton(
+                            label: 'Track Order',
+                            icon: Icons.track_changes,
+                            isFullWidth: false,
+                            onPressed: () {
+                              Navigator.of(context).pushNamed(
+                                Routes.orderTracking,
+                                arguments: activeOrder.id,
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xl),
+              ],
+
+              // Our Services Section
+              SectionHeader(
+                title: 'Our Services',
+                trailing: Text(
+                  '${servicesProv.activeServices.length} available',
+                  style: AppTextStyles.label,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+
+              if (servicesProv.isLoading)
+                const SkeletonCardList(itemCount: 3, padding: EdgeInsets.zero)
+              else if (servicesProv.activeServices.isEmpty)
+                const EmptyState(
+                  icon: Icons.local_laundry_service_outlined,
+                  title: 'No services available',
+                  message: 'Laundry services are currently being updated.',
+                )
+              else
+                ...servicesProv.activeServices.map((service) {
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                    child: AppCard(
+                      onTap: () => _startBooking(service),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              color: AppColors.cobaltTint,
+                              borderRadius: AppRadius.controlAll,
+                            ),
+                            child: Icon(
+                              _getServiceIcon(service.iconKey),
+                              color: AppColors.cobalt,
+                              size: 24,
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.base),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  service.name,
+                                  style: AppTextStyles.titleMedium,
+                                ),
+                                const SizedBox(height: AppSpacing.xs),
+                                Text(
+                                  service.description,
+                                  style: AppTextStyles.caption,
+                                ),
+                                const SizedBox(height: AppSpacing.sm),
+                                Text(
+                                  '${Formatters.peso(service.rate)} / ${service.unitLabel}',
+                                  style: AppTextStyles.figure.copyWith(
+                                    fontSize: 14,
+                                    color: AppColors.cobalt,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Icon(
+                            Icons.chevron_right,
+                            size: 20,
+                            color: AppColors.textMuted,
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }),
+
+              const SizedBox(height: AppSpacing.sm),
+              // Pickup & Delivery Info Card
+              AppCard(
+                backgroundColor: AppColors.aquaTint,
+                borderColor: AppColors.aqua.withAlpha(90),
                 child: Row(
                   children: [
-                    const WashNowLogo(
-                      size: 48,
-                      padding: 4,
-                      borderRadius: AppRadius.control,
-                      heroTag: 'washnow-logo',
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: AppRadius.controlAll,
+                      ),
+                      child: const Icon(
+                        Icons.delivery_dining_rounded,
+                        size: 24,
+                        color: AppColors.cobalt,
+                      ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: AppSpacing.md),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            'Hello, $userName',
-                            style: AppTextStyles.titleLarge,
-                          ),
                           const Text(
-                            'DC Laundry • Tulunan, Cotabato',
-                            style: AppTextStyles.caption,
+                            'Free Home Pickup in Tulunan',
+                            style: AppTextStyles.bodyMedium,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Pickup is free. Standard return delivery fee is ${Formatters.peso(servicesProv.deliveryFee)}.',
+                            style: AppTextStyles.label,
                           ),
                         ],
                       ),
@@ -108,257 +343,6 @@ class _HomePageState extends State<HomePage> {
                   ],
                 ),
               ),
-              const SizedBox(height: 20),
-
-              // Active Order Section
-              if (activeOrder != null) ...[
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'Active Order',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                      ),
-                      TextButton(
-                        onPressed: () =>
-                            Navigator.of(context).pushNamed(Routes.orderHistory),
-                        child: const Text('View All'),
-                      ),
-                    ],
-                  ),
-                ),
-                Card(
-                  elevation: 2,
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              activeOrder.orderNo,
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                                color: WashNowTheme.primaryBlue,
-                              ),
-                            ),
-                            StatusChip(status: activeOrder.status),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        Row(
-                          children: [
-                            const Icon(Icons.dry_cleaning_outlined,
-                                size: 20, color: Colors.grey),
-                            const SizedBox(width: 8),
-                            Text(
-                              '${activeOrder.serviceName} (${activeOrder.effectiveQuantity.toStringAsFixed(1)} ${activeOrder.serviceUnit})',
-                              style: const TextStyle(fontWeight: FontWeight.w500),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Row(
-                          children: [
-                            const Icon(Icons.access_time, size: 20, color: Colors.grey),
-                            const SizedBox(width: 8),
-                            Text(
-                              'Scheduled: ${Formatters.dateTime(activeOrder.scheduledAt)}',
-                              style: const TextStyle(fontSize: 13, color: Colors.grey),
-                            ),
-                          ],
-                        ),
-                        const Divider(height: 20),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  activeOrder.isEstimated ? 'Estimated' : 'Final Total',
-                                  style: const TextStyle(fontSize: 11, color: Colors.grey),
-                                ),
-                                Text(
-                                  Formatters.peso(activeOrder.total),
-                                  style: const TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            ElevatedButton.icon(
-                              icon: const Icon(Icons.track_changes, size: 18),
-                              label: const Text('Track Order'),
-                              style: ElevatedButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 16, vertical: 8),
-                              ),
-                              onPressed: () {
-                                Navigator.of(context).pushNamed(
-                                  Routes.orderTracking,
-                                  arguments: activeOrder.id,
-                                );
-                              },
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-              ],
-
-              // Our Services Section
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text(
-                      'Our Services',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                    ),
-                    Text(
-                      '${servicesProv.activeServices.length} available',
-                      style: const TextStyle(fontSize: 12, color: Colors.grey),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 8),
-
-              // Services List
-              if (servicesProv.isLoading)
-                const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(32),
-                    child: CircularProgressIndicator(),
-                  ),
-                )
-              else
-                ...servicesProv.activeServices.map((service) {
-                  return Card(
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(16),
-                      onTap: () {
-                        context.read<OrderDraftProvider>().reset();
-                        context.read<OrderDraftProvider>().setService(service);
-                        Navigator.of(context).pushNamed(Routes.selectService);
-                      },
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 52,
-                              height: 52,
-                              decoration: BoxDecoration(
-                                color: WashNowTheme.primaryBlue.withAlpha(20),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Icon(
-                                _getServiceIcon(service.iconKey),
-                                color: WashNowTheme.primaryBlue,
-                                size: 28,
-                              ),
-                            ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    service.name,
-                                    style: const TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    service.description,
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      color: Colors.grey.shade600,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    '${Formatters.peso(service.rate)} / ${service.unitLabel}',
-                                    style: const TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.bold,
-                                      color: WashNowTheme.primaryBlue,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const Icon(Icons.arrow_forward_ios,
-                                size: 16, color: Colors.grey),
-                          ],
-                        ),
-                      ),
-                    ),
-                  );
-                }),
-
-              const SizedBox(height: 24),
-              // Promotional Info Card
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: WashNowTheme.accentAqua.withAlpha(25),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: WashNowTheme.accentAqua.withAlpha(80),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.delivery_dining_rounded,
-                        size: 36,
-                        color: WashNowTheme.primaryBlue,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'Free Home Pickup in Tulunan!',
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 14,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'Pickup is free. Standard return delivery fee is ${Formatters.peso(servicesProv.deliveryFee)}.',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.grey.shade700,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 80), // spacing for FAB
             ],
           );
         },
@@ -366,15 +350,7 @@ class _HomePageState extends State<HomePage> {
       floatingActionButton: FloatingActionButton.extended(
         icon: const Icon(Icons.local_shipping_outlined),
         label: const Text('Book a Pickup'),
-        onPressed: () {
-          final draft = context.read<OrderDraftProvider>();
-          draft.reset();
-          final services = context.read<ServicesProvider>().activeServices;
-          if (services.isNotEmpty) {
-            draft.setService(services.first);
-          }
-          Navigator.of(context).pushNamed(Routes.selectService);
-        },
+        onPressed: () => _startBooking(),
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _navIndex,

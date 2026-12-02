@@ -1,5 +1,6 @@
 // Shared UI components barrel export.
 export 'app_card.dart';
+export 'booking_step_header.dart';
 export 'empty_state.dart';
 export 'loading_skeleton.dart';
 export 'primary_button.dart';
