@@ -7,7 +7,7 @@ import '../../core/validators.dart';
 import '../../data/models/models.dart';
 import '../../providers/admin_provider.dart';
 import '../../providers/services_provider.dart';
-import '../shared/status_chip.dart';
+import '../shared/shared.dart';
 
 class OrdersPage extends StatefulWidget {
   const OrdersPage({super.key});
@@ -47,9 +47,9 @@ class _OrdersPageState extends State<OrdersPage> {
           return AlertDialog(
             title: const Row(
               children: [
-                Icon(Icons.person_add_alt_1, color: WashNowTheme.primaryBlue),
-                SizedBox(width: 8),
-                Text('Add Walk-in Order'),
+                Icon(Icons.person_add_alt_1_outlined, color: AppColors.cobalt),
+                SizedBox(width: AppSpacing.sm),
+                Text('Add Walk-in Order', style: AppTextStyles.titleMedium),
               ],
             ),
             content: SingleChildScrollView(
@@ -59,10 +59,10 @@ class _OrdersPageState extends State<OrdersPage> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     const Text(
-                      'Walk-in orders are immediately marked as "Picked Up" at the shop.',
-                      style: TextStyle(fontSize: 12, color: Colors.grey),
+                      'Walk-in orders start as "Picked Up" at the shop.',
+                      style: AppTextStyles.label,
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpacing.md),
                     TextFormField(
                       controller: nameController,
                       decoration: const InputDecoration(
@@ -71,7 +71,7 @@ class _OrdersPageState extends State<OrdersPage> {
                       ),
                       validator: (v) => Validators.required(v, 'Customer name'),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpacing.md),
                     TextFormField(
                       controller: mobileController,
                       keyboardType: TextInputType.phone,
@@ -81,25 +81,29 @@ class _OrdersPageState extends State<OrdersPage> {
                       ),
                       validator: Validators.mobile,
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpacing.md),
                     DropdownButtonFormField<LaundryService>(
                       isExpanded: true,
                       initialValue: selectedService,
                       decoration: const InputDecoration(labelText: 'Service'),
                       items: services
-                          .map((s) => DropdownMenuItem(
-                                value: s,
-                                child: Text(
-                                  '${s.name} (${Formatters.peso(s.rate)}/${s.unitLabel})',
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ))
+                          .map(
+                            (s) => DropdownMenuItem(
+                              value: s,
+                              child: Text(
+                                '${s.name} (${Formatters.peso(s.rate)}/${s.unitLabel})',
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          )
                           .toList(),
                       onChanged: (val) {
-                        if (val != null) setDialogState(() => selectedService = val);
+                        if (val != null) {
+                          setDialogState(() => selectedService = val);
+                        }
                       },
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpacing.md),
                     TextFormField(
                       controller: weightController,
                       keyboardType:
@@ -121,7 +125,9 @@ class _OrdersPageState extends State<OrdersPage> {
                 onPressed: () => Navigator.of(ctx).pop(),
                 child: const Text('Cancel'),
               ),
-              ElevatedButton(
+              PrimaryButton(
+                label: 'Create Order',
+                isFullWidth: false,
                 onPressed: () async {
                   if (!formKey.currentState!.validate()) return;
                   final weight = double.parse(weightController.text);
@@ -136,12 +142,11 @@ class _OrdersPageState extends State<OrdersPage> {
                   if (!mounted) return;
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
-                      content: Text('Walk-in order created successfully!'),
-                      backgroundColor: Colors.green,
+                      content: Text('Walk-in order created'),
+                      backgroundColor: AppColors.success,
                     ),
                   );
                 },
-                child: const Text('Create Order'),
               ),
             ],
           );
@@ -160,14 +165,22 @@ class _OrdersPageState extends State<OrdersPage> {
         children: [
           // Search & Filter Header
           Container(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-            color: Colors.white,
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.base,
+              AppSpacing.md,
+              AppSpacing.base,
+              AppSpacing.sm,
+            ),
+            decoration: const BoxDecoration(
+              color: AppColors.surface,
+              border: Border(bottom: BorderSide(color: AppColors.border)),
+            ),
             child: Column(
               children: [
                 TextField(
                   controller: _searchController,
                   decoration: InputDecoration(
-                    hintText: 'Search by order #, customer, or phone...',
+                    hintText: 'Search by order #, customer, or phone',
                     prefixIcon: const Icon(Icons.search),
                     suffixIcon: _searchController.text.isNotEmpty
                         ? IconButton(
@@ -178,18 +191,18 @@ class _OrdersPageState extends State<OrdersPage> {
                             },
                           )
                         : null,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                    contentPadding:
+                        const EdgeInsets.symmetric(vertical: AppSpacing.md),
                   ),
-                  onChanged: (val) => admin.setOrdersSearchQuery(val),
+                  onChanged: admin.setOrdersSearchQuery,
                 ),
-                const SizedBox(height: 10),
-                // Status Filter Chips
+                const SizedBox(height: AppSpacing.sm),
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(
                     children: [
                       Padding(
-                        padding: const EdgeInsets.only(right: 8),
+                        padding: const EdgeInsets.only(right: AppSpacing.sm),
                         child: ChoiceChip(
                           label: const Text('All'),
                           selected: admin.statusFilter == null,
@@ -200,13 +213,12 @@ class _OrdersPageState extends State<OrdersPage> {
                       ),
                       ...OrderStatus.values.map((status) {
                         return Padding(
-                          padding: const EdgeInsets.only(right: 8),
+                          padding: const EdgeInsets.only(right: AppSpacing.sm),
                           child: ChoiceChip(
                             label: Text(status.label),
                             selected: admin.statusFilter == status,
-                            onSelected: (val) {
-                              admin.setStatusFilter(val ? status : null);
-                            },
+                            onSelected: (val) =>
+                                admin.setStatusFilter(val ? status : null),
                           ),
                         );
                       }),
@@ -216,50 +228,57 @@ class _OrdersPageState extends State<OrdersPage> {
               ],
             ),
           ),
-          const Divider(height: 1),
 
           // Orders List
           Expanded(
-            child: orders.isEmpty
-                ? Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(Icons.search_off, size: 48, color: Colors.grey),
-                        const SizedBox(height: 12),
-                        const Text(
-                          'No orders match your filter.',
-                          style: TextStyle(fontSize: 16, color: Colors.grey),
+            child: admin.isLoading
+                ? const SkeletonCardList(itemCount: 4)
+                : orders.isEmpty
+                    ? EmptyState(
+                        icon: Icons.search_off_outlined,
+                        title: 'No matching orders',
+                        message:
+                            'Try another search term or clear your status filters.',
+                        actionLabel: (admin.statusFilter != null ||
+                                admin.ordersSearchQuery.isNotEmpty)
+                            ? 'Clear Filters'
+                            : null,
+                        onAction: () {
+                          _searchController.clear();
+                          admin.setOrdersSearchQuery('');
+                          admin.setStatusFilter(null);
+                        },
+                      )
+                    : ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.base,
+                          AppSpacing.base,
+                          AppSpacing.base,
+                          96,
                         ),
-                        if (admin.statusFilter != null ||
-                            admin.ordersSearchQuery.isNotEmpty)
-                          TextButton(
-                            onPressed: () {
-                              _searchController.clear();
-                              admin.setOrdersSearchQuery('');
-                              admin.setStatusFilter(null);
+                        itemCount: orders.length,
+                        separatorBuilder: (_, _) =>
+                            const SizedBox(height: AppSpacing.md),
+                        itemBuilder: (context, index) {
+                          final order = orders[index];
+                          final payColor = order.isPaid
+                              ? AppColors.success
+                              : AppColors.warning;
+                          final payBg = order.isPaid
+                              ? AppColors.successSurface
+                              : AppColors.warningSurface;
+                          final payMethodLabel =
+                              order.paymentMethod == PaymentMethod.gcash
+                                  ? 'GCash'
+                                  : 'Cash';
+
+                          return AppCard(
+                            onTap: () {
+                              Navigator.of(context).pushNamed(
+                                Routes.adminOrderDetails,
+                                arguments: order.id,
+                              );
                             },
-                            child: const Text('Clear Filters'),
-                          ),
-                      ],
-                    ),
-                  )
-                : ListView.builder(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    itemCount: orders.length,
-                    itemBuilder: (context, index) {
-                      final order = orders[index];
-                      return Card(
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(16),
-                          onTap: () {
-                            Navigator.of(context).pushNamed(
-                              Routes.adminOrderDetails,
-                              arguments: order.id,
-                            );
-                          },
-                          child: Padding(
-                            padding: const EdgeInsets.all(16),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -271,30 +290,27 @@ class _OrdersPageState extends State<OrdersPage> {
                                       children: [
                                         Text(
                                           order.orderNo,
-                                          style: const TextStyle(
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.bold,
-                                            color: WashNowTheme.primaryBlue,
+                                          style: AppTextStyles.figure.copyWith(
+                                            color: AppColors.cobalt,
                                           ),
                                         ),
                                         if (order.isWalkIn) ...[
-                                          const SizedBox(width: 6),
+                                          const SizedBox(width: AppSpacing.sm),
                                           Container(
                                             padding: const EdgeInsets.symmetric(
-                                                horizontal: 6, vertical: 2),
+                                              horizontal: AppSpacing.sm,
+                                              vertical: 2,
+                                            ),
                                             decoration: BoxDecoration(
-                                              color: Colors.purple.shade50,
-                                              borderRadius:
-                                                  BorderRadius.circular(6),
-                                              border: Border.all(
-                                                  color: Colors.purple.shade200),
+                                              color: AppColors.cobaltTint,
+                                              borderRadius: AppRadius.tagAll,
                                             ),
                                             child: Text(
                                               'Walk-in',
-                                              style: TextStyle(
-                                                fontSize: 10,
-                                                fontWeight: FontWeight.bold,
-                                                color: Colors.purple.shade700,
+                                              style:
+                                                  AppTextStyles.label.copyWith(
+                                                fontSize: 11,
+                                                color: AppColors.cobalt,
                                               ),
                                             ),
                                           ),
@@ -304,99 +320,79 @@ class _OrdersPageState extends State<OrdersPage> {
                                     StatusChip(status: order.status),
                                   ],
                                 ),
-                                const SizedBox(height: 8),
+                                const SizedBox(height: AppSpacing.sm),
                                 Row(
                                   mainAxisAlignment:
                                       MainAxisAlignment.spaceBetween,
                                   children: [
                                     Text(
                                       order.customerName,
-                                      style: const TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w600,
-                                      ),
+                                      style: AppTextStyles.bodyMedium,
                                     ),
                                     Text(
                                       order.customerMobile,
-                                      style: const TextStyle(
-                                        fontSize: 13,
-                                        color: Colors.grey,
-                                      ),
+                                      style: AppTextStyles.label,
                                     ),
                                   ],
                                 ),
-                                const SizedBox(height: 4),
+                                const SizedBox(height: AppSpacing.xs),
                                 Text(
                                   '${order.serviceName} • ${order.effectiveQuantity.toStringAsFixed(1)} ${order.serviceUnit}',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    color: Colors.grey.shade700,
-                                  ),
+                                  style: AppTextStyles.caption,
                                 ),
-                                const SizedBox(height: 6),
+                                const SizedBox(height: AppSpacing.xs),
                                 Row(
                                   children: [
-                                    const Icon(Icons.access_time,
-                                        size: 14, color: Colors.grey),
-                                    const SizedBox(width: 4),
+                                    const Icon(
+                                      Icons.access_time,
+                                      size: 14,
+                                      color: AppColors.textMuted,
+                                    ),
+                                    const SizedBox(width: AppSpacing.xs),
                                     Text(
                                       Formatters.dateTime(order.scheduledAt),
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        color: Colors.grey,
-                                      ),
+                                      style: AppTextStyles.label,
                                     ),
                                   ],
                                 ),
-                                const Divider(height: 20),
+                                const LaundryTicketDivider(),
                                 Row(
                                   mainAxisAlignment:
                                       MainAxisAlignment.spaceBetween,
                                   children: [
-                                    // Payment Status Chip
                                     Container(
                                       padding: const EdgeInsets.symmetric(
-                                          horizontal: 8, vertical: 4),
+                                        horizontal: AppSpacing.sm,
+                                        vertical: AppSpacing.xs,
+                                      ),
                                       decoration: BoxDecoration(
-                                        color: order.isPaid
-                                            ? Colors.green.shade50
-                                            : Colors.orange.shade50,
-                                        borderRadius: BorderRadius.circular(6),
+                                        color: payBg,
+                                        borderRadius: AppRadius.tagAll,
                                         border: Border.all(
-                                          color: order.isPaid
-                                              ? Colors.green.shade300
-                                              : Colors.orange.shade300,
+                                          color: payColor.withAlpha(80),
                                         ),
                                       ),
                                       child: Text(
                                         order.isPaid
-                                            ? 'PAID (${order.paymentMethod == PaymentMethod.gcash ? "GCash" : "Cash"})'
-                                            : 'UNPAID (${order.paymentMethod == PaymentMethod.gcash ? "GCash" : "Cash"})',
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.bold,
-                                          color: order.isPaid
-                                              ? Colors.green.shade800
-                                              : Colors.orange.shade800,
+                                            ? 'Paid ($payMethodLabel)'
+                                            : 'Unpaid ($payMethodLabel)',
+                                        style: AppTextStyles.label.copyWith(
+                                          color: payColor,
+                                          fontWeight: FontWeight.w600,
                                         ),
                                       ),
                                     ),
                                     Text(
                                       Formatters.peso(order.total),
-                                      style: const TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.bold,
-                                      ),
+                                      style: AppTextStyles.figure,
                                     ),
                                   ],
                                 ),
                               ],
                             ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
+                          );
+                        },
+                      ),
           ),
         ],
       ),

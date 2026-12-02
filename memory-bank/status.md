@@ -12,11 +12,10 @@ WashNow is a Flutter mobile app for DC Laundry (Tulunan, Cotabato, Philippines) 
 
 ## Done
 - **Original Phases 0–5**: Core scaffold, models, `BusinessRules`, mock + Firebase repositories, all 20 screens, unit/widget tests, docs.
-- **Polish Phase 0–2**: Brand palette & tokens (`theme.dart`), shared widgets (`features/shared/`), offline `PlusJakartaSans`, `WashNowLogo` + Android adaptive icons + `"WashNow"` label.
-- **Polish Phase 3 (Customer Screens 1–12)**: Added `BookingStepHeader` and subtle 220ms fade/slide route transitions (`routes.dart`); rebuilt Login, Register, Home, Select Service, Pickup & Delivery, Checkout & Payment, Order Confirmation, Order Tracking (with aqua progress bar), Order History (active/past/empty/error states), and Profile using shared design-system widgets, loading skeletons, and `EmptyState`. Verified `flutter analyze` (0 issues) and `flutter test` (20/20 passed).
+- **Polish Phase 0–3**: Design system tokens (`theme.dart`), shared widgets (`features/shared/`), offline `PlusJakartaSans`, `WashNowLogo` + Android adaptive icons, and customer screens 1–12.
+- **Polish Phase 4 (Admin Screens 13–20)**: Rebuilt `AdminShell` (responsive Drawer < 600px / NavigationRail >= 600px), `DashboardPage`, `OrdersPage`, `OrderDetailsPage`, `SchedulePage`, `CustomersPage`, `ServicesPage`, and `SalesReportPage` with `AppCard`, `StatusChip`, `LaundryTicketDivider`, `PrimaryButton`/`SecondaryButton`, `SkeletonCardList`, `EmptyState`, and harmonized `fl_chart` + `DataTable` styling. Verified `flutter analyze` (0 issues) and `flutter test` (20/20 passed).
 
 ## Remaining (Polish Round on `polish-v2`)
-- **Phase 4**: Admin screens 13–20 polish
 - **Phase 5**: Efficiency, correctness, lifecycle/rebuild/validation/PSGC/PDF audit + unit tests
 - **Phase 6**: Remove demo mode (`lib/demo/`, `DEMO_MENU`) & update docs
 - **Phase 7**: Final verification & screenshot retake checklist

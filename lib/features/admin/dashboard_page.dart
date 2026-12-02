@@ -5,7 +5,7 @@ import '../../core/formatters.dart';
 import '../../core/routes.dart';
 import '../../core/theme.dart';
 import '../../providers/admin_provider.dart';
-import '../shared/status_chip.dart';
+import '../shared/shared.dart';
 
 class DashboardPage extends StatelessWidget {
   const DashboardPage({super.key});
@@ -15,28 +15,30 @@ class DashboardPage extends StatelessWidget {
     final admin = context.watch<AdminProvider>();
 
     if (admin.isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return const SkeletonCardList(itemCount: 4);
     }
 
     final recentOrders = admin.allOrders.take(5).toList();
+    final rangeLabel = switch (admin.selectedRange) {
+      AdminDateRange.today => 'Today',
+      AdminDateRange.sevenDays => 'Last 7 Days',
+      AdminDateRange.thirtyDays => 'Last 30 Days',
+    };
 
     return RefreshIndicator(
       onRefresh: () async {
-        await Future.delayed(const Duration(milliseconds: 300));
+        await Future.delayed(const Duration(milliseconds: 250));
       },
       child: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: AppSpacing.page,
         children: [
-          // Filter Chips Header
+          // Overview Header & Date Range Chips
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Overview',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              ),
+              const Text('Overview', style: AppTextStyles.titleMedium),
               Wrap(
-                spacing: 8,
+                spacing: AppSpacing.sm,
                 children: [
                   ChoiceChip(
                     label: const Text('Today'),
@@ -63,295 +65,321 @@ class DashboardPage extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.base),
 
           // Stat Cards Grid
           LayoutBuilder(
             builder: (context, constraints) {
-              final isWide = constraints.maxWidth > 500;
+              final isWide = constraints.maxWidth > 520;
               final crossAxisCount = isWide ? 4 : 2;
 
               return GridView.count(
                 crossAxisCount: crossAxisCount,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
+                crossAxisSpacing: AppSpacing.md,
+                mainAxisSpacing: AppSpacing.md,
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                childAspectRatio: isWide ? 1.4 : 1.3,
+                childAspectRatio: isWide ? 1.45 : 1.35,
                 children: [
-                  _buildStatCard(
+                  _StatCard(
                     title: 'New Orders',
                     value: '${admin.newOrdersCount}',
                     icon: Icons.new_releases_outlined,
-                    color: Colors.blueGrey,
+                    accent: AppColors.textSecondary,
                   ),
-                  _buildStatCard(
+                  _StatCard(
                     title: 'Pickups Today',
                     value: '${admin.pickupsTodayCount}',
                     icon: Icons.local_shipping_outlined,
-                    color: WashNowTheme.primaryBlue,
+                    accent: AppColors.cobalt,
                   ),
-                  _buildStatCard(
+                  _StatCard(
                     title: 'In Progress',
                     value: '${admin.inProgressCount}',
                     icon: Icons.local_laundry_service_outlined,
-                    color: WashNowTheme.accentAqua,
+                    accent: AppColors.statusWashing,
                   ),
-                  _buildStatCard(
+                  _StatCard(
                     title: 'Ready Delivery',
                     value: '${admin.readyForDeliveryCount}',
                     icon: Icons.check_circle_outline,
-                    color: Colors.orange,
+                    accent: AppColors.warning,
                   ),
                 ],
               );
             },
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.md),
 
-          // Total Sales Card
-          Card(
-            margin: EdgeInsets.zero,
-            color: Colors.blue.shade900,
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withAlpha(40),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(Icons.payments, color: Colors.white, size: 30),
+          // Total Sales Highlight Card
+          AppCard(
+            backgroundColor: AppColors.navy,
+            borderColor: AppColors.navy,
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  decoration: BoxDecoration(
+                    color: AppColors.aqua.withAlpha(35),
+                    borderRadius: AppRadius.controlAll,
                   ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Total Sales (${admin.selectedRange == AdminDateRange.today ? "Today" : admin.selectedRange == AdminDateRange.sevenDays ? "Last 7 Days" : "Last 30 Days"})',
-                          style: const TextStyle(color: Colors.white70, fontSize: 13),
+                  child: const Icon(
+                    Icons.payments_outlined,
+                    color: AppColors.aqua,
+                    size: 28,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.base),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Total Sales ($rangeLabel)',
+                        style: AppTextStyles.caption.copyWith(
+                          color: Colors.white70,
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          Formatters.peso(admin.salesInSelectedRange),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        Formatters.peso(admin.salesInSelectedRange),
+                        style: AppTextStyles.display.copyWith(
+                          color: Colors.white,
+                          fontSize: 24,
+                          fontFeatures: AppTextStyles.tabular,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.base),
+
+          // Sales Trend Chart
+          AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SectionHeader(
+                  title: 'Sales Trend (₱)',
+                  trailing: Text('Last 7 days', style: AppTextStyles.label),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                SizedBox(
+                  height: 190,
+                  child: LineChart(
+                    LineChartData(
+                      gridData: FlGridData(
+                        show: true,
+                        drawVerticalLine: false,
+                        getDrawingHorizontalLine: (_) => const FlLine(
+                          color: AppColors.border,
+                          strokeWidth: 1,
+                        ),
+                      ),
+                      titlesData: FlTitlesData(
+                        rightTitles: const AxisTitles(
+                          sideTitles: SideTitles(showTitles: false),
+                        ),
+                        topTitles: const AxisTitles(
+                          sideTitles: SideTitles(showTitles: false),
+                        ),
+                        leftTitles: AxisTitles(
+                          sideTitles: SideTitles(
+                            showTitles: true,
+                            reservedSize: 44,
+                            getTitlesWidget: (val, meta) => Text(
+                              '₱${val.toInt()}',
+                              style: AppTextStyles.label.copyWith(fontSize: 10),
+                            ),
                           ),
+                        ),
+                        bottomTitles: AxisTitles(
+                          sideTitles: SideTitles(
+                            showTitles: true,
+                            interval: 1,
+                            getTitlesWidget: (val, meta) {
+                              const days = [
+                                'Mon',
+                                'Tue',
+                                'Wed',
+                                'Thu',
+                                'Fri',
+                                'Sat',
+                                'Sun',
+                              ];
+                              final idx = val.toInt();
+                              if (idx >= 0 && idx < days.length) {
+                                return Padding(
+                                  padding: const EdgeInsets.only(top: 6),
+                                  child: Text(
+                                    days[idx],
+                                    style: AppTextStyles.label.copyWith(
+                                      fontSize: 11,
+                                    ),
+                                  ),
+                                );
+                              }
+                              return const SizedBox.shrink();
+                            },
+                          ),
+                        ),
+                      ),
+                      borderData: FlBorderData(show: false),
+                      minX: 0,
+                      maxX: 6,
+                      minY: 0,
+                      maxY: 1200,
+                      lineBarsData: [
+                        LineChartBarData(
+                          spots: const [
+                            FlSpot(0, 350),
+                            FlSpot(1, 520),
+                            FlSpot(2, 430),
+                            FlSpot(3, 780),
+                            FlSpot(4, 650),
+                            FlSpot(5, 920),
+                            FlSpot(6, 1100),
+                          ],
+                          isCurved: true,
+                          color: AppColors.cobalt,
+                          barWidth: 2.5,
+                          belowBarData: BarAreaData(
+                            show: true,
+                            color: AppColors.cobalt.withAlpha(24),
+                          ),
+                          dotData: const FlDotData(show: true),
                         ),
                       ],
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: AppSpacing.xl),
 
-          // Sales Trend Line Chart (fl_chart)
-          Card(
-            margin: EdgeInsets.zero,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          // Recent Orders
+          SectionHeader(
+            title: 'Recent Orders',
+            actionLabel: 'View all',
+            onAction: () =>
+                Navigator.of(context).pushReplacementNamed(Routes.adminOrders),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+
+          if (recentOrders.isEmpty)
+            const EmptyState(
+              icon: Icons.receipt_long_outlined,
+              title: 'No orders yet',
+              message: 'New customer and walk-in orders will appear here.',
+            )
+          else
+            ...recentOrders.map((order) {
+              return Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                child: AppCard(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: AppSpacing.sm,
+                  ),
+                  onTap: () {
+                    Navigator.of(context).pushNamed(
+                      Routes.adminOrderDetails,
+                      arguments: order.id,
+                    );
+                  },
+                  child: Row(
                     children: [
-                      const Text(
-                        'Sales Trend (₱)',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Text(
+                                  order.orderNo,
+                                  style: AppTextStyles.figure.copyWith(
+                                    color: AppColors.cobalt,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                                const SizedBox(width: AppSpacing.sm),
+                                StatusChip(status: order.status),
+                              ],
+                            ),
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(
+                              '${order.customerName} • ${order.serviceName} (${order.effectiveQuantity.toStringAsFixed(1)} ${order.serviceUnit})',
+                              style: AppTextStyles.caption,
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              Formatters.dateTime(order.createdAt),
+                              style: AppTextStyles.label,
+                            ),
+                          ],
+                        ),
                       ),
+                      const SizedBox(width: AppSpacing.sm),
                       Text(
-                        'Last 7 Days',
-                        style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                        Formatters.peso(order.total),
+                        style: AppTextStyles.figure,
                       ),
                     ],
                   ),
-                  const SizedBox(height: 20),
-                  SizedBox(
-                    height: 180,
-                    child: LineChart(
-                      LineChartData(
-                        gridData: const FlGridData(show: true, drawVerticalLine: false),
-                        titlesData: FlTitlesData(
-                          rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                          topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                          leftTitles: AxisTitles(
-                            sideTitles: SideTitles(
-                              showTitles: true,
-                              reservedSize: 40,
-                              getTitlesWidget: (val, meta) {
-                                return Text(
-                                  '₱${val.toInt()}',
-                                  style: const TextStyle(fontSize: 10, color: Colors.grey),
-                                );
-                              },
-                            ),
-                          ),
-                          bottomTitles: AxisTitles(
-                            sideTitles: SideTitles(
-                              showTitles: true,
-                              interval: 1,
-                              getTitlesWidget: (val, meta) {
-                                const days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-                                final idx = val.toInt();
-                                if (idx >= 0 && idx < days.length) {
-                                  return Text(
-                                    days[idx],
-                                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
-                                  );
-                                }
-                                return const SizedBox.shrink();
-                              },
-                            ),
-                          ),
-                        ),
-                        borderData: FlBorderData(show: false),
-                        minX: 0,
-                        maxX: 6,
-                        minY: 0,
-                        maxY: 1200,
-                        lineBarsData: [
-                          LineChartBarData(
-                            spots: const [
-                              FlSpot(0, 350),
-                              FlSpot(1, 520),
-                              FlSpot(2, 430),
-                              FlSpot(3, 780),
-                              FlSpot(4, 650),
-                              FlSpot(5, 920),
-                              FlSpot(6, 1100),
-                            ],
-                            isCurved: true,
-                            color: WashNowTheme.primaryBlue,
-                            barWidth: 3,
-                            belowBarData: BarAreaData(
-                              show: true,
-                              color: WashNowTheme.primaryBlue.withAlpha(40),
-                            ),
-                            dotData: const FlDotData(show: true),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 24),
-
-          // Recent Orders Header
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Recent Orders',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              ),
-              TextButton(
-                onPressed: () {
-                  Navigator.of(context).pushReplacementNamed(Routes.adminOrders);
-                },
-                child: const Text('View All'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-
-          // Recent Orders List
-          ...recentOrders.map((order) {
-            return Card(
-              margin: const EdgeInsets.only(bottom: 8),
-              child: ListTile(
-                title: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      order.orderNo,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: WashNowTheme.primaryBlue,
-                      ),
-                    ),
-                    StatusChip(status: order.status),
-                  ],
                 ),
-                subtitle: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 4),
-                    Text(
-                      '${order.customerName} • ${order.serviceName} (${order.effectiveQuantity.toStringAsFixed(1)} ${order.serviceUnit})',
-                    ),
-                    Text(
-                      Formatters.dateTime(order.createdAt),
-                      style: const TextStyle(fontSize: 11, color: Colors.grey),
-                    ),
-                  ],
-                ),
-                trailing: Text(
-                  Formatters.peso(order.total),
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                  ),
-                ),
-                onTap: () {
-                  Navigator.of(context).pushNamed(
-                    Routes.adminOrderDetails,
-                    arguments: order.id,
-                  );
-                },
-              ),
-            );
-          }),
-          const SizedBox(height: 24),
+              );
+            }),
+          const SizedBox(height: AppSpacing.base),
         ],
       ),
     );
   }
+}
 
-  Widget _buildStatCard({
-    required String title,
-    required String value,
-    required IconData icon,
-    required Color color,
-  }) {
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
+class _StatCard extends StatelessWidget {
+  final String title;
+  final String value;
+  final IconData icon;
+  final Color accent;
+
+  const _StatCard({
+    required this.title,
+    required this.value,
+    required this.icon,
+    required this.accent,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Flexible(
+                child: Text(
                   title,
-                  style: const TextStyle(fontSize: 12, color: Colors.grey),
+                  style: AppTextStyles.label,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                Icon(icon, color: color, size: 20),
-              ],
-            ),
-            Text(
-              value,
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: color,
               ),
-            ),
-          ],
-        ),
+              Icon(icon, color: accent, size: 18),
+            ],
+          ),
+          Text(
+            value,
+            style: AppTextStyles.figureLarge.copyWith(color: accent),
+          ),
+        ],
       ),
     );
   }

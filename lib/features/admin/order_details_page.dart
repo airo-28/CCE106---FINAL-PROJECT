@@ -7,7 +7,7 @@ import '../../data/models/models.dart';
 import '../../data/services/business_rules.dart';
 import '../../providers/admin_provider.dart';
 import '../../providers/orders_provider.dart';
-import '../shared/status_chip.dart';
+import '../shared/shared.dart';
 
 class OrderDetailsPage extends StatefulWidget {
   final String orderId;
@@ -42,9 +42,9 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'Weight updated to ${parsed.toStringAsFixed(1)} ${order.serviceUnit}. Total recalculated: ${Formatters.peso(BusinessRules.total(order.serviceRate, parsed, order.returnMethod))}',
+          'Weight updated to ${parsed.toStringAsFixed(1)} ${order.serviceUnit}. Total: ${Formatters.peso(BusinessRules.total(order.serviceRate, parsed, order.returnMethod))}',
         ),
-        backgroundColor: Colors.green,
+        backgroundColor: AppColors.success,
       ),
     );
   }
@@ -58,30 +58,31 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
       return;
     }
 
-    // Completing an unpaid order asks admin for confirmation first
     if (next == OrderStatus.completed && !order.isPaid) {
       final confirm = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
           title: const Row(
             children: [
-              Icon(Icons.warning_amber_rounded, color: Colors.orange),
-              SizedBox(width: 8),
-              Text('Unpaid Order Notice'),
+              Icon(Icons.warning_amber_rounded, color: AppColors.warning),
+              SizedBox(width: AppSpacing.sm),
+              Text('Unpaid Order Notice', style: AppTextStyles.titleMedium),
             ],
           ),
           content: Text(
-            'This order (${order.orderNo}) has NOT been marked as paid (${Formatters.peso(order.total)} due). Do you still want to mark it as Completed?',
+            'This order (${order.orderNo}) has not been marked as paid (${Formatters.peso(order.total)} due). Mark as Completed anyway?',
+            style: AppTextStyles.body,
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(false),
               child: const Text('Cancel'),
             ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: Colors.orange),
+            PrimaryButton(
+              label: 'Complete Anyway',
+              backgroundColor: AppColors.warning,
+              isFullWidth: false,
               onPressed: () => Navigator.of(ctx).pop(true),
-              child: const Text('Complete Anyway'),
             ),
           ],
         ),
@@ -98,7 +99,7 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Status updated to ${next.label}'),
-          backgroundColor: Colors.green,
+          backgroundColor: AppColors.success,
         ),
       );
     } catch (e) {
@@ -106,7 +107,7 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Could not update status: $e'),
-          backgroundColor: Colors.red,
+          backgroundColor: AppColors.error,
         ),
       );
     }
@@ -117,8 +118,8 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('Order marked as PAID'),
-        backgroundColor: Colors.green,
+        content: Text('Order marked as Paid'),
+        backgroundColor: AppColors.success,
       ),
     );
   }
@@ -131,12 +132,25 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
       stream: ordersProv.watchOrder(widget.orderId),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
+          return const SkeletonCardList(itemCount: 3);
+        }
+
+        if (snapshot.hasError) {
+          return const EmptyState(
+            isError: true,
+            icon: Icons.error_outline,
+            title: 'Unable to load order',
+            message: 'Please try again in a moment.',
+          );
         }
 
         final order = snapshot.data;
         if (order == null) {
-          return const Center(child: Text('Order not found'));
+          return const EmptyState(
+            icon: Icons.receipt_long_outlined,
+            title: 'Order not found',
+            message: 'This order may have been removed.',
+          );
         }
 
         if (!_weightInitialized) {
@@ -145,330 +159,291 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
         }
 
         final nextStatus = order.status.next;
+        final payMethodLabel =
+            order.paymentMethod == PaymentMethod.gcash ? 'GCash' : 'Cash';
 
         return Scaffold(
           body: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
+            padding: AppSpacing.page,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Top Header Card
-                Card(
-                  margin: EdgeInsets.zero,
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              order.orderNo,
-                              style: const TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.bold,
-                                color: WashNowTheme.primaryBlue,
-                              ),
+                // Customer & Order Header
+                AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            order.orderNo,
+                            style: AppTextStyles.figureLarge.copyWith(
+                              color: AppColors.cobalt,
                             ),
-                            StatusChip(status: order.status),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        Row(
-                          children: [
-                            const Icon(Icons.person, size: 18, color: Colors.grey),
-                            const SizedBox(width: 8),
-                            Text(
-                              order.customerName,
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        Row(
-                          children: [
-                            const Icon(Icons.phone, size: 18, color: Colors.grey),
-                            const SizedBox(width: 8),
-                            Text(
-                              order.customerMobile,
-                              style: const TextStyle(color: Colors.grey),
-                            ),
-                          ],
-                        ),
-                        if (order.address != null) ...[
-                          const SizedBox(height: 4),
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Icon(Icons.location_on, size: 18, color: Colors.grey),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  order.address!.displayFull,
-                                  style: const TextStyle(fontSize: 13),
-                                ),
-                              ),
-                            ],
+                          ),
+                          StatusChip(status: order.status),
+                        ],
+                      ),
+                      const LaundryTicketDivider(),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.person_outline,
+                            size: 18,
+                            color: AppColors.textMuted,
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          Text(
+                            order.customerName,
+                            style: AppTextStyles.titleMedium,
                           ),
                         ],
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                // Order Details & Final Quantity Weighing Card
-                Card(
-                  margin: EdgeInsets.zero,
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Service & Weight Adjustment',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.phone_outlined,
+                            size: 18,
+                            color: AppColors.textMuted,
                           ),
-                        ),
-                        const Divider(height: 20),
+                          const SizedBox(width: AppSpacing.sm),
+                          Text(
+                            order.customerMobile,
+                            style: AppTextStyles.caption,
+                          ),
+                        ],
+                      ),
+                      if (order.address != null) ...[
+                        const SizedBox(height: AppSpacing.xs),
                         Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              order.serviceName,
-                              style: const TextStyle(fontWeight: FontWeight.w600),
-                            ),
-                            Text(
-                              '${Formatters.peso(order.serviceRate)} / ${order.serviceUnit}',
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-
-                        // Weighed Quantity Field + Save
-                        Row(
-                          children: [
-                            Expanded(
-                              child: TextFormField(
-                                controller: _weightController,
-                                keyboardType: const TextInputType.numberWithOptions(
-                                    decimal: true),
-                                decoration: InputDecoration(
-                                  labelText: 'Final Weighed Quantity',
-                                  suffixText: order.serviceUnit,
-                                  prefixIcon: const Icon(Icons.scale),
-                                ),
-                                validator: (v) =>
-                                    Validators.positiveNumber(v, 'Weight'),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            ElevatedButton(
-                              style: ElevatedButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 16, vertical: 14),
-                              ),
-                              onPressed: () => _handleSaveWeight(order),
-                              child: const Text('Save Weight'),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              'Subtotal (${order.effectiveQuantity.toStringAsFixed(1)} ${order.serviceUnit}):',
-                              style: TextStyle(color: Colors.grey.shade600),
-                            ),
-                            Text(
-                              Formatters.peso(order.subtotal),
-                              style: const TextStyle(fontWeight: FontWeight.w600),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              'Delivery Fee:',
-                              style: TextStyle(color: Colors.grey.shade600),
-                            ),
-                            Text(
-                              Formatters.peso(order.deliveryFee),
-                              style: const TextStyle(fontWeight: FontWeight.w600),
-                            ),
-                          ],
-                        ),
-                        const Divider(height: 20),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              order.isEstimated ? 'Estimated Total' : 'Final Total',
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            Text(
-                              Formatters.peso(order.total),
-                              style: const TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.bold,
-                                color: WashNowTheme.primaryBlue,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                // Payment Status & Mark as Paid Action Card
-                Card(
-                  margin: EdgeInsets.zero,
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'Payment Status',
-                              style: TextStyle(color: Colors.grey, fontSize: 12),
+                            const Icon(
+                              Icons.location_on_outlined,
+                              size: 18,
+                              color: AppColors.textMuted,
                             ),
-                            const SizedBox(height: 4),
-                            Text(
-                              order.isPaid
-                                  ? 'PAID (${order.paymentMethod == PaymentMethod.gcash ? "GCash" : "Cash"})'
-                                  : 'UNPAID (${order.paymentMethod == PaymentMethod.gcash ? "GCash" : "Cash"})',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                                color: order.isPaid ? Colors.green : Colors.red,
+                            const SizedBox(width: AppSpacing.sm),
+                            Expanded(
+                              child: Text(
+                                order.address!.displayFull,
+                                style: AppTextStyles.caption,
                               ),
                             ),
                           ],
                         ),
-                        if (!order.isPaid)
-                          ElevatedButton.icon(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.green,
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 16, vertical: 10),
-                            ),
-                            icon: const Icon(Icons.check_circle_outline, size: 18),
-                            label: const Text('Mark as Paid'),
-                            onPressed: () => _handleMarkAsPaid(order),
-                          ),
                       ],
-                    ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.base),
 
-                // Status Update Stepper & Single Button
-                Card(
-                  margin: EdgeInsets.zero,
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Update Order Status',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
+                // Service & Weight Adjustment
+                AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Service & Weight Adjustment',
+                        style: AppTextStyles.titleMedium,
+                      ),
+                      const LaundryTicketDivider(),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            order.serviceName,
+                            style: AppTextStyles.bodyMedium,
                           ),
-                        ),
-                        const SizedBox(height: 4),
-                        const Text(
-                          'Orders can only advance forward one step at a time.',
-                          style: TextStyle(fontSize: 12, color: Colors.grey),
-                        ),
-                        const SizedBox(height: 16),
-
-                        // Stepper visual
-                        Stepper(
-                          physics: const NeverScrollableScrollPhysics(),
-                          currentStep: order.status.stepIndex,
-                          controlsBuilder: (context, details) =>
-                              const SizedBox.shrink(),
-                          steps: OrderStatus.values.map((s) {
-                            final idx = s.stepIndex;
-                            final isDone = idx < order.status.stepIndex;
-                            final isCurrent = idx == order.status.stepIndex;
-                            return Step(
-                              title: Text(
-                                s.label,
-                                style: TextStyle(
-                                  fontWeight: isCurrent
-                                      ? FontWeight.bold
-                                      : FontWeight.normal,
-                                  color: isCurrent
-                                      ? WashNowTheme.primaryBlue
-                                      : (isDone ? Colors.black87 : Colors.grey),
-                                ),
+                          Text(
+                            '${Formatters.peso(order.serviceRate)} / ${order.serviceUnit}',
+                            style: AppTextStyles.figure.copyWith(fontSize: 14),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextFormField(
+                              controller: _weightController,
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                decimal: true,
                               ),
-                              subtitle: order.statusHistory[s] != null
-                                  ? Text(
-                                      Formatters.dateTime(
-                                          order.statusHistory[s]!),
-                                      style: const TextStyle(fontSize: 11),
-                                    )
-                                  : null,
-                              isActive: idx <= order.status.stepIndex,
-                              state: isDone
-                                  ? StepState.complete
-                                  : (isCurrent
-                                      ? StepState.editing
-                                      : StepState.indexed),
-                              content: const SizedBox.shrink(),
-                            );
-                          }).toList(),
-                        ),
-                        const SizedBox(height: 12),
-
-                        // Single "Move to next status" button
-                        SizedBox(
-                          width: double.infinity,
-                          child: ElevatedButton.icon(
-                            style: ElevatedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              backgroundColor: nextStatus != null
-                                  ? WashNowTheme.primaryBlue
-                                  : Colors.grey,
+                              decoration: InputDecoration(
+                                labelText: 'Final Weighed Quantity',
+                                suffixText: order.serviceUnit,
+                                prefixIcon: const Icon(Icons.scale_outlined),
+                              ),
+                              validator: (v) =>
+                                  Validators.positiveNumber(v, 'Weight'),
                             ),
-                            icon: const Icon(Icons.arrow_forward),
-                            label: Text(
-                              nextStatus != null
-                                  ? 'Move to next status: "${nextStatus.label}"'
-                                  : 'Order Completed (Final Status)',
-                              style: const TextStyle(fontSize: 15),
-                            ),
-                            onPressed: nextStatus != null
-                                ? () => _handleMoveStatus(order)
-                                : null,
                           ),
-                        ),
-                      ],
-                    ),
+                          const SizedBox(width: AppSpacing.md),
+                          PrimaryButton(
+                            label: 'Save Weight',
+                            isFullWidth: false,
+                            onPressed: () => _handleSaveWeight(order),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.base),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Subtotal (${order.effectiveQuantity.toStringAsFixed(1)} ${order.serviceUnit})',
+                            style: AppTextStyles.caption,
+                          ),
+                          Text(
+                            Formatters.peso(order.subtotal),
+                            style: AppTextStyles.figure.copyWith(fontSize: 14),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'Delivery Fee',
+                            style: AppTextStyles.caption,
+                          ),
+                          Text(
+                            Formatters.peso(order.deliveryFee),
+                            style: AppTextStyles.figure.copyWith(fontSize: 14),
+                          ),
+                        ],
+                      ),
+                      const LaundryTicketDivider(),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            order.isEstimated
+                                ? 'Estimated Total'
+                                : 'Final Total',
+                            style: AppTextStyles.titleMedium,
+                          ),
+                          Text(
+                            Formatters.peso(order.total),
+                            style: AppTextStyles.figureLarge.copyWith(
+                              color: AppColors.cobalt,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: AppSpacing.base),
+
+                // Payment Status
+                AppCard(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Payment Status',
+                            style: AppTextStyles.label,
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          Text(
+                            order.isPaid
+                                ? 'Paid ($payMethodLabel)'
+                                : 'Unpaid ($payMethodLabel)',
+                            style: AppTextStyles.titleMedium.copyWith(
+                              color: order.isPaid
+                                  ? AppColors.success
+                                  : AppColors.error,
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (!order.isPaid)
+                        PrimaryButton(
+                          label: 'Mark as Paid',
+                          icon: Icons.check_circle_outline,
+                          backgroundColor: AppColors.success,
+                          isFullWidth: false,
+                          onPressed: () => _handleMarkAsPaid(order),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.base),
+
+                // Update Order Status Stepper
+                AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SectionHeader(
+                        title: 'Update Order Status',
+                        subtitle:
+                            'Orders advance forward one step at a time.',
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      Stepper(
+                        physics: const NeverScrollableScrollPhysics(),
+                        currentStep: order.status.stepIndex,
+                        controlsBuilder: (_, _) => const SizedBox.shrink(),
+                        steps: OrderStatus.values.map((s) {
+                          final idx = s.stepIndex;
+                          final isDone = idx < order.status.stepIndex;
+                          final isCurrent = idx == order.status.stepIndex;
+                          return Step(
+                            title: Text(
+                              s.label,
+                              style: AppTextStyles.bodyMedium.copyWith(
+                                fontWeight: isCurrent
+                                    ? FontWeight.w600
+                                    : FontWeight.w500,
+                                color: isCurrent
+                                    ? AppColors.cobalt
+                                    : (isDone
+                                        ? AppColors.textPrimary
+                                        : AppColors.textMuted),
+                              ),
+                            ),
+                            subtitle: order.statusHistory[s] != null
+                                ? Text(
+                                    Formatters.dateTime(
+                                      order.statusHistory[s]!,
+                                    ),
+                                    style: AppTextStyles.label,
+                                  )
+                                : null,
+                            isActive: idx <= order.status.stepIndex,
+                            state: isDone
+                                ? StepState.complete
+                                : (isCurrent
+                                    ? StepState.editing
+                                    : StepState.indexed),
+                            content: const SizedBox.shrink(),
+                          );
+                        }).toList(),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      PrimaryButton(
+                        icon: Icons.arrow_forward,
+                        label: nextStatus != null
+                            ? 'Move to next status: "${nextStatus.label}"'
+                            : 'Order Completed (Final Status)',
+                        onPressed: nextStatus != null
+                            ? () => _handleMoveStatus(order)
+                            : null,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.base),
               ],
             ),
           ),

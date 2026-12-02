@@ -3,8 +3,7 @@ import 'package:provider/provider.dart';
 import '../../core/routes.dart';
 import '../../core/theme.dart';
 import '../../providers/auth_provider.dart';
-import '../shared/washnow_app_bar.dart';
-import '../shared/washnow_logo.dart';
+import '../shared/shared.dart';
 
 class AdminShell extends StatefulWidget {
   final Widget child;
@@ -22,6 +21,39 @@ class AdminShell extends StatefulWidget {
 
 class _AdminShellState extends State<AdminShell> {
   bool _railExtended = false;
+
+  static const _navItems = [
+    (
+      label: 'Dashboard',
+      icon: Icons.dashboard_outlined,
+      selectedIcon: Icons.dashboard,
+    ),
+    (
+      label: 'Orders',
+      icon: Icons.receipt_long_outlined,
+      selectedIcon: Icons.receipt_long,
+    ),
+    (
+      label: 'Schedule',
+      icon: Icons.calendar_month_outlined,
+      selectedIcon: Icons.calendar_month,
+    ),
+    (
+      label: 'Customers',
+      icon: Icons.people_outline,
+      selectedIcon: Icons.people,
+    ),
+    (
+      label: 'Services',
+      icon: Icons.local_laundry_service_outlined,
+      selectedIcon: Icons.local_laundry_service,
+    ),
+    (
+      label: 'Sales Reports',
+      icon: Icons.bar_chart_outlined,
+      selectedIcon: Icons.bar_chart,
+    ),
+  ];
 
   int _getSelectedIndex(String? currentRoute) {
     if (currentRoute == Routes.adminDashboard) return 0;
@@ -57,7 +89,6 @@ class _AdminShellState extends State<AdminShell> {
         Navigator.of(context).pushReplacementNamed(Routes.adminSalesReport);
         break;
       case 6:
-        // Log out
         context.read<AuthProvider>().logout();
         Navigator.of(context)
             .pushNamedAndRemoveUntil(Routes.login, (route) => false);
@@ -90,6 +121,7 @@ class _AdminShellState extends State<AdminShell> {
           actions: [
             IconButton(
               icon: Icon(_railExtended ? Icons.menu_open : Icons.menu),
+              tooltip: _railExtended ? 'Collapse sidebar' : 'Expand sidebar',
               onPressed: () => setState(() => _railExtended = !_railExtended),
             ),
           ],
@@ -97,11 +129,21 @@ class _AdminShellState extends State<AdminShell> {
         body: Row(
           children: [
             NavigationRail(
+              backgroundColor: AppColors.surface,
+              indicatorColor: AppColors.cobaltTint,
+              selectedIconTheme: const IconThemeData(color: AppColors.cobalt),
+              unselectedIconTheme:
+                  const IconThemeData(color: AppColors.textMuted),
+              selectedLabelTextStyle: AppTextStyles.label.copyWith(
+                color: AppColors.cobalt,
+                fontWeight: FontWeight.w600,
+              ),
+              unselectedLabelTextStyle: AppTextStyles.label,
               extended: _railExtended,
               selectedIndex: selectedIndex,
               onDestinationSelected: (idx) => _onNavigate(idx, context),
               leading: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 16),
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.base),
                 child: Column(
                   children: [
                     WashNowLogo(
@@ -110,9 +152,9 @@ class _AdminShellState extends State<AdminShell> {
                       borderRadius: AppRadius.control,
                     ),
                     if (_railExtended) ...[
-                      const SizedBox(height: 8),
+                      const SizedBox(height: AppSpacing.sm),
                       const Text(
-                        'Hello, Admin',
+                        'WashNow Admin',
                         style: AppTextStyles.bodyMedium,
                       ),
                       const Text(
@@ -123,45 +165,22 @@ class _AdminShellState extends State<AdminShell> {
                   ],
                 ),
               ),
-              destinations: const [
-                NavigationRailDestination(
-                  icon: Icon(Icons.dashboard_outlined),
-                  selectedIcon: Icon(Icons.dashboard),
-                  label: Text('Dashboard'),
-                ),
-                NavigationRailDestination(
-                  icon: Icon(Icons.receipt_long_outlined),
-                  selectedIcon: Icon(Icons.receipt_long),
-                  label: Text('Orders'),
-                ),
-                NavigationRailDestination(
-                  icon: Icon(Icons.calendar_month_outlined),
-                  selectedIcon: Icon(Icons.calendar_month),
-                  label: Text('Schedule'),
-                ),
-                NavigationRailDestination(
-                  icon: Icon(Icons.people_outline),
-                  selectedIcon: Icon(Icons.people),
-                  label: Text('Customers'),
-                ),
-                NavigationRailDestination(
-                  icon: Icon(Icons.local_laundry_service_outlined),
-                  selectedIcon: Icon(Icons.local_laundry_service),
-                  label: Text('Services'),
-                ),
-                NavigationRailDestination(
-                  icon: Icon(Icons.bar_chart_outlined),
-                  selectedIcon: Icon(Icons.bar_chart),
-                  label: Text('Sales Reports'),
-                ),
-              ],
+              destinations: _navItems
+                  .map(
+                    (item) => NavigationRailDestination(
+                      icon: Icon(item.icon),
+                      selectedIcon: Icon(item.selectedIcon),
+                      label: Text(item.label),
+                    ),
+                  )
+                  .toList(),
               trailing: Expanded(
                 child: Align(
                   alignment: Alignment.bottomCenter,
                   child: Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
+                    padding: const EdgeInsets.only(bottom: AppSpacing.base),
                     child: IconButton(
-                      icon: const Icon(Icons.logout, color: Colors.red),
+                      icon: const Icon(Icons.logout, color: AppColors.error),
                       tooltip: 'Log Out',
                       onPressed: () => _onNavigate(6, context),
                     ),
@@ -176,10 +195,10 @@ class _AdminShellState extends State<AdminShell> {
       );
     }
 
-    // Phone layout with Drawer
     return Scaffold(
       appBar: WashNowAppBar(title: pageTitle),
       drawer: Drawer(
+        backgroundColor: AppColors.surface,
         child: Column(
           children: [
             UserAccountsDrawerHeader(
@@ -195,71 +214,68 @@ class _AdminShellState extends State<AdminShell> {
               ),
               accountEmail: const Text('DC Laundry • Tulunan, Cotabato'),
             ),
-            ListTile(
-              leading: const Icon(Icons.dashboard_outlined),
-              title: const Text('Dashboard'),
-              selected: selectedIndex == 0,
-              onTap: () {
-                Navigator.of(context).pop();
-                _onNavigate(0, context);
-              },
+            Expanded(
+              child: ListView.separated(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: AppSpacing.sm,
+                ),
+                itemCount: _navItems.length,
+                separatorBuilder: (_, _) =>
+                    const SizedBox(height: AppSpacing.xs),
+                itemBuilder: (context, index) {
+                  final item = _navItems[index];
+                  final isSelected = selectedIndex == index;
+                  return ListTile(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: AppRadius.controlAll,
+                    ),
+                    selected: isSelected,
+                    selectedTileColor: AppColors.cobaltTint,
+                    leading: Icon(
+                      isSelected ? item.selectedIcon : item.icon,
+                      color: isSelected
+                          ? AppColors.cobalt
+                          : AppColors.textSecondary,
+                    ),
+                    title: Text(
+                      item.label,
+                      style: AppTextStyles.bodyMedium.copyWith(
+                        color: isSelected
+                            ? AppColors.cobalt
+                            : AppColors.textPrimary,
+                        fontWeight:
+                            isSelected ? FontWeight.w600 : FontWeight.w500,
+                      ),
+                    ),
+                    onTap: () {
+                      Navigator.of(context).pop();
+                      _onNavigate(index, context);
+                    },
+                  );
+                },
+              ),
             ),
-            ListTile(
-              leading: const Icon(Icons.receipt_long_outlined),
-              title: const Text('Orders'),
-              selected: selectedIndex == 1,
-              onTap: () {
-                Navigator.of(context).pop();
-                _onNavigate(1, context);
-              },
+            const Divider(height: 1),
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: ListTile(
+                shape: RoundedRectangleBorder(
+                  borderRadius: AppRadius.controlAll,
+                ),
+                leading: const Icon(Icons.logout, color: AppColors.error),
+                title: Text(
+                  'Log Out',
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    color: AppColors.error,
+                  ),
+                ),
+                onTap: () {
+                  Navigator.of(context).pop();
+                  _onNavigate(6, context);
+                },
+              ),
             ),
-            ListTile(
-              leading: const Icon(Icons.calendar_month_outlined),
-              title: const Text('Schedule'),
-              selected: selectedIndex == 2,
-              onTap: () {
-                Navigator.of(context).pop();
-                _onNavigate(2, context);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.people_outline),
-              title: const Text('Customers'),
-              selected: selectedIndex == 3,
-              onTap: () {
-                Navigator.of(context).pop();
-                _onNavigate(3, context);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.local_laundry_service_outlined),
-              title: const Text('Services'),
-              selected: selectedIndex == 4,
-              onTap: () {
-                Navigator.of(context).pop();
-                _onNavigate(4, context);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.bar_chart_outlined),
-              title: const Text('Sales Reports'),
-              selected: selectedIndex == 5,
-              onTap: () {
-                Navigator.of(context).pop();
-                _onNavigate(5, context);
-              },
-            ),
-            const Spacer(),
-            const Divider(),
-            ListTile(
-              leading: const Icon(Icons.logout, color: Colors.red),
-              title: const Text('Log Out', style: TextStyle(color: Colors.red)),
-              onTap: () {
-                Navigator.of(context).pop();
-                _onNavigate(6, context);
-              },
-            ),
-            const SizedBox(height: 12),
           ],
         ),
       ),

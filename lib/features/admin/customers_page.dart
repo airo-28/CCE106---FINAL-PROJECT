@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../core/theme.dart';
 import '../../data/models/models.dart';
 import '../../providers/admin_provider.dart';
+import '../shared/shared.dart';
 
 class CustomersPage extends StatefulWidget {
   const CustomersPage({super.key});
@@ -27,10 +28,10 @@ class _CustomersPageState extends State<CustomersPage> {
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
         decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          color: AppColors.surface,
+          borderRadius: AppRadius.sheetTop,
         ),
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(AppSpacing.xl),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -40,102 +41,95 @@ class _CustomersPageState extends State<CustomersPage> {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Colors.grey.shade300,
+                  color: AppColors.border,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.base),
             Row(
               children: [
                 CircleAvatar(
-                  radius: 28,
-                  backgroundColor: WashNowTheme.primaryBlue.withAlpha(25),
+                  radius: 26,
+                  backgroundColor: AppColors.cobaltTint,
                   child: Text(
-                    customer.firstName.isNotEmpty ? customer.firstName[0] : 'C',
-                    style: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                      color: WashNowTheme.primaryBlue,
+                    customer.firstName.isNotEmpty
+                        ? customer.firstName[0].toUpperCase()
+                        : 'C',
+                    style: AppTextStyles.titleLarge.copyWith(
+                      color: AppColors.cobalt,
                     ),
                   ),
                 ),
-                const SizedBox(width: 16),
+                const SizedBox(width: AppSpacing.base),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         customer.fullName,
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                        ),
+                        style: AppTextStyles.titleMedium,
                       ),
-                      Text(
-                        customer.email,
-                        style: const TextStyle(color: Colors.grey),
-                      ),
-                      Text(
-                        customer.mobile,
-                        style: const TextStyle(color: Colors.grey),
-                      ),
+                      Text(customer.email, style: AppTextStyles.caption),
+                      Text(customer.mobile, style: AppTextStyles.label),
                     ],
                   ),
                 ),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.sm,
+                    vertical: AppSpacing.xs,
+                  ),
                   decoration: BoxDecoration(
-                    color: Colors.blue.shade50,
-                    borderRadius: BorderRadius.circular(12),
+                    color: AppColors.cobaltTint,
+                    borderRadius: AppRadius.tagAll,
                   ),
                   child: Text(
                     '$orderCount orders',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: WashNowTheme.primaryBlue,
+                    style: AppTextStyles.label.copyWith(
+                      color: AppColors.cobalt,
+                      fontWeight: FontWeight.w600,
+                      fontFeatures: AppTextStyles.tabular,
                     ),
                   ),
                 ),
               ],
             ),
-            const Divider(height: 28),
+            const LaundryTicketDivider(),
             const Text(
               'Saved Addresses in Tulunan',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+              style: AppTextStyles.titleMedium,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.sm),
             if (customer.savedAddresses.isEmpty)
-              const Text('No saved addresses',
-                  style: TextStyle(color: Colors.grey))
+              const Text('No saved addresses', style: AppTextStyles.caption)
             else
               ...customer.savedAddresses.map((a) {
                 return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Icons.location_on,
-                          size: 18, color: WashNowTheme.primaryBlue),
-                      const SizedBox(width: 8),
+                      const Icon(
+                        Icons.location_on_outlined,
+                        size: 18,
+                        color: AppColors.cobalt,
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
                       Expanded(
                         child: Text(
                           a.displayFull,
-                          style: const TextStyle(fontSize: 13),
+                          style: AppTextStyles.caption,
                         ),
                       ),
                     ],
                   ),
                 );
               }),
-            const SizedBox(height: 24),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () => Navigator.of(ctx).pop(),
-                child: const Text('Close'),
-              ),
+            const SizedBox(height: AppSpacing.xl),
+            PrimaryButton(
+              label: 'Close',
+              onPressed: () => Navigator.of(ctx).pop(),
             ),
           ],
         ),
@@ -151,14 +145,16 @@ class _CustomersPageState extends State<CustomersPage> {
     return Scaffold(
       body: Column(
         children: [
-          // Search Header
           Container(
-            padding: const EdgeInsets.all(16),
-            color: Colors.white,
+            padding: AppSpacing.page,
+            decoration: const BoxDecoration(
+              color: AppColors.surface,
+              border: Border(bottom: BorderSide(color: AppColors.border)),
+            ),
             child: TextField(
               controller: _searchController,
               decoration: InputDecoration(
-                hintText: 'Search customer name, phone, or barangay...',
+                hintText: 'Search customer name, phone, or barangay',
                 prefixIcon: const Icon(Icons.search),
                 suffixIcon: _searchController.text.isNotEmpty
                     ? IconButton(
@@ -169,115 +165,125 @@ class _CustomersPageState extends State<CustomersPage> {
                         },
                       )
                     : null,
-                contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                contentPadding:
+                    const EdgeInsets.symmetric(vertical: AppSpacing.md),
               ),
-              onChanged: (val) => admin.setCustomerSearchQuery(val),
+              onChanged: admin.setCustomerSearchQuery,
             ),
           ),
-          const Divider(height: 1),
 
-          // Total Customer Count Bar
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            color: Colors.grey.shade100,
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.base,
+              vertical: AppSpacing.sm,
+            ),
+            decoration: const BoxDecoration(
+              color: AppColors.surfaceRaised,
+              border: Border(bottom: BorderSide(color: AppColors.border)),
+            ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
                   '${customers.length} Registered Customers',
-                  style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                  style: AppTextStyles.bodyMedium,
                 ),
-                const Text(
-                  'Tulunan, Cotabato',
-                  style: TextStyle(color: Colors.grey, fontSize: 12),
-                ),
+                const Text('Tulunan, Cotabato', style: AppTextStyles.label),
               ],
             ),
           ),
 
-          // Customer List
           Expanded(
-            child: customers.isEmpty
-                ? const Center(
-                    child: Text('No customers found matching search.'),
-                  )
-                : ListView.builder(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    itemCount: customers.length,
-                    itemBuilder: (context, index) {
-                      final customer = customers[index];
-                      final primaryAddress =
-                          customer.savedAddresses.firstOrNull;
+            child: admin.isLoading
+                ? const SkeletonCardList(itemCount: 4)
+                : customers.isEmpty
+                    ? const EmptyState(
+                        icon: Icons.people_outline,
+                        title: 'No customers found',
+                        message: 'Try adjusting your search query.',
+                      )
+                    : ListView.separated(
+                        padding: AppSpacing.page,
+                        itemCount: customers.length,
+                        separatorBuilder: (_, _) =>
+                            const SizedBox(height: AppSpacing.sm),
+                        itemBuilder: (context, index) {
+                          final customer = customers[index];
+                          final primaryAddress =
+                              customer.savedAddresses.firstOrNull;
 
-                      return Card(
-                        child: FutureBuilder<int>(
-                          future: admin.getCustomerOrderCount(customer.id),
-                          builder: (context, snapshot) {
-                            final orderCount = snapshot.data ?? 0;
+                          return FutureBuilder<int>(
+                            future: admin.getCustomerOrderCount(customer.id),
+                            builder: (context, snapshot) {
+                              final orderCount = snapshot.data ?? 0;
 
-                            return ListTile(
-                              leading: CircleAvatar(
-                                backgroundColor:
-                                    WashNowTheme.primaryBlue.withAlpha(20),
-                                child: Text(
-                                  customer.firstName.isNotEmpty
-                                      ? customer.firstName[0]
-                                      : 'C',
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    color: WashNowTheme.primaryBlue,
-                                  ),
+                              return AppCard(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpacing.sm,
+                                  vertical: AppSpacing.xs,
                                 ),
-                              ),
-                              title: Text(
-                                customer.fullName,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 15,
-                                ),
-                              ),
-                              subtitle: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    '${customer.mobile} • ${customer.email}',
-                                    style: const TextStyle(fontSize: 12),
+                                onTap: () =>
+                                    _showCustomerDetails(customer, orderCount),
+                                child: ListTile(
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: AppSpacing.sm,
                                   ),
-                                  if (primaryAddress != null)
-                                    Text(
-                                      'Brgy. ${primaryAddress.barangay}, Tulunan',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: Colors.grey.shade600,
+                                  leading: CircleAvatar(
+                                    backgroundColor: AppColors.cobaltTint,
+                                    child: Text(
+                                      customer.firstName.isNotEmpty
+                                          ? customer.firstName[0].toUpperCase()
+                                          : 'C',
+                                      style: AppTextStyles.bodyMedium.copyWith(
+                                        color: AppColors.cobalt,
+                                        fontWeight: FontWeight.w600,
                                       ),
                                     ),
-                                ],
-                              ),
-                              trailing: Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 8, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: Colors.blue.shade50,
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Text(
-                                  '$orderCount orders',
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                    color: WashNowTheme.primaryBlue,
+                                  ),
+                                  title: Text(
+                                    customer.fullName,
+                                    style: AppTextStyles.bodyMedium,
+                                  ),
+                                  subtitle: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        '${customer.mobile} • ${customer.email}',
+                                        style: AppTextStyles.label,
+                                      ),
+                                      if (primaryAddress != null)
+                                        Text(
+                                          'Brgy. ${primaryAddress.barangay}, Tulunan',
+                                          style: AppTextStyles.label,
+                                        ),
+                                    ],
+                                  ),
+                                  trailing: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: AppSpacing.sm,
+                                      vertical: AppSpacing.xs,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.cobaltTint,
+                                      borderRadius: AppRadius.tagAll,
+                                    ),
+                                    child: Text(
+                                      '$orderCount orders',
+                                      style: AppTextStyles.label.copyWith(
+                                        color: AppColors.cobalt,
+                                        fontWeight: FontWeight.w600,
+                                        fontFeatures: AppTextStyles.tabular,
+                                      ),
+                                    ),
                                   ),
                                 ),
-                              ),
-                              onTap: () =>
-                                  _showCustomerDetails(customer, orderCount),
-                            );
-                          },
-                        ),
-                      );
-                    },
-                  ),
+                              );
+                            },
+                          );
+                        },
+                      ),
           ),
         ],
       ),

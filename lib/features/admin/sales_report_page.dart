@@ -8,6 +8,7 @@ import '../../core/formatters.dart';
 import '../../core/theme.dart';
 import '../../data/models/models.dart';
 import '../../providers/admin_provider.dart';
+import '../shared/shared.dart';
 
 class SalesReportPage extends StatefulWidget {
   const SalesReportPage({super.key});
@@ -95,8 +96,6 @@ class _SalesReportPageState extends State<SalesReportPage> {
               style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 12),
             ),
             pw.SizedBox(height: 16),
-
-            // Summary Totals Table
             pw.Container(
               padding: const pw.EdgeInsets.all(12),
               decoration: pw.BoxDecoration(
@@ -108,35 +107,55 @@ class _SalesReportPageState extends State<SalesReportPage> {
                 children: [
                   pw.Column(
                     children: [
-                      pw.Text('Total Paid Orders',
-                          style: const pw.TextStyle(fontSize: 10)),
-                      pw.Text('${paidOrders.length}',
-                          style: pw.TextStyle(
-                              fontSize: 14, fontWeight: pw.FontWeight.bold)),
+                      pw.Text(
+                        'Total Paid Orders',
+                        style: const pw.TextStyle(fontSize: 10),
+                      ),
+                      pw.Text(
+                        '${paidOrders.length}',
+                        style: pw.TextStyle(
+                          fontSize: 14,
+                          fontWeight: pw.FontWeight.bold,
+                        ),
+                      ),
                     ],
                   ),
                   pw.Column(
                     children: [
-                      pw.Text('GCash Revenue',
-                          style: const pw.TextStyle(fontSize: 10)),
-                      pw.Text(Formatters.peso(totalGcash),
-                          style: pw.TextStyle(
-                              fontSize: 14, fontWeight: pw.FontWeight.bold)),
+                      pw.Text(
+                        'GCash Revenue',
+                        style: const pw.TextStyle(fontSize: 10),
+                      ),
+                      pw.Text(
+                        Formatters.peso(totalGcash),
+                        style: pw.TextStyle(
+                          fontSize: 14,
+                          fontWeight: pw.FontWeight.bold,
+                        ),
+                      ),
                     ],
                   ),
                   pw.Column(
                     children: [
-                      pw.Text('Cash Revenue',
-                          style: const pw.TextStyle(fontSize: 10)),
-                      pw.Text(Formatters.peso(totalCash),
-                          style: pw.TextStyle(
-                              fontSize: 14, fontWeight: pw.FontWeight.bold)),
+                      pw.Text(
+                        'Cash Revenue',
+                        style: const pw.TextStyle(fontSize: 10),
+                      ),
+                      pw.Text(
+                        Formatters.peso(totalCash),
+                        style: pw.TextStyle(
+                          fontSize: 14,
+                          fontWeight: pw.FontWeight.bold,
+                        ),
+                      ),
                     ],
                   ),
                   pw.Column(
                     children: [
-                      pw.Text('Grand Total Sales',
-                          style: const pw.TextStyle(fontSize: 10)),
+                      pw.Text(
+                        'Grand Total Sales',
+                        style: const pw.TextStyle(fontSize: 10),
+                      ),
                       pw.Text(
                         Formatters.peso(grandTotal),
                         style: pw.TextStyle(
@@ -151,11 +170,10 @@ class _SalesReportPageState extends State<SalesReportPage> {
               ),
             ),
             pw.SizedBox(height: 20),
-
-            // Services Breakdown Table
-            pw.Text('Revenue by Service',
-                style:
-                    pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
+            pw.Text(
+              'Revenue by Service',
+              style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
+            ),
             pw.SizedBox(height: 8),
             pw.TableHelper.fromTextArray(
               headers: ['Service Name', 'Total Sales (PHP)'],
@@ -168,14 +186,20 @@ class _SalesReportPageState extends State<SalesReportPage> {
               cellAlignment: pw.Alignment.centerLeft,
             ),
             pw.SizedBox(height: 20),
-
-            // Paid Orders Table
-            pw.Text('Paid Orders Transaction Details',
-                style:
-                    pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
+            pw.Text(
+              'Paid Orders Transaction Details',
+              style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
+            ),
             pw.SizedBox(height: 8),
             pw.TableHelper.fromTextArray(
-              headers: ['Order #', 'Customer', 'Service', 'Date', 'Payment', 'Amount'],
+              headers: [
+                'Order #',
+                'Customer',
+                'Service',
+                'Date',
+                'Payment',
+                'Amount',
+              ],
               data: paidOrders.map((o) {
                 return [
                   o.orderNo,
@@ -196,7 +220,8 @@ class _SalesReportPageState extends State<SalesReportPage> {
               alignment: pw.Alignment.centerRight,
               child: pw.Text(
                 'Generated via WashNow App • DC Laundry Tulunan',
-                style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey600),
+                style:
+                    const pw.TextStyle(fontSize: 9, color: PdfColors.grey600),
               ),
             ),
           ];
@@ -206,7 +231,8 @@ class _SalesReportPageState extends State<SalesReportPage> {
 
     await Printing.layoutPdf(
       onLayout: (PdfPageFormat format) async => pdf.save(),
-      name: 'WashNow_Sales_Report_${DateTime.now().millisecondsSinceEpoch}.pdf',
+      name:
+          'WashNow_Sales_Report_${DateTime.now().millisecondsSinceEpoch}.pdf',
     );
   }
 
@@ -214,7 +240,10 @@ class _SalesReportPageState extends State<SalesReportPage> {
   Widget build(BuildContext context) {
     final admin = context.watch<AdminProvider>();
 
-    // Filter paid orders within date range
+    if (admin.isLoading) {
+      return const SkeletonCardList(itemCount: 4);
+    }
+
     final paidOrders = admin.allOrders.where((o) {
       if (!o.isPaid) return false;
       if (_dateRange == null) return true;
@@ -234,7 +263,6 @@ class _SalesReportPageState extends State<SalesReportPage> {
       return !o.createdAt.isBefore(start) && !o.createdAt.isAfter(end);
     }).toList();
 
-    // Group sales by service
     final Map<String, double> serviceTotals = {};
     double totalGcash = 0;
     double totalCash = 0;
@@ -253,287 +281,280 @@ class _SalesReportPageState extends State<SalesReportPage> {
 
     return Scaffold(
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: AppSpacing.page,
         children: [
-          // Date Range Filter Card + Export Button
-          Card(
-            margin: EdgeInsets.zero,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      icon: const Icon(Icons.date_range),
-                      label: Text(
-                        _dateRange != null
-                            ? '${Formatters.date(_dateRange!.start)} – ${Formatters.date(_dateRange!.end)}'
-                            : 'Select Date Range',
-                      ),
-                      onPressed: _pickDateRange,
-                    ),
+          // Date Range & Export Bar
+          AppCard(
+            child: Row(
+              children: [
+                Expanded(
+                  child: SecondaryButton(
+                    icon: Icons.date_range_outlined,
+                    label: _dateRange != null
+                        ? '${Formatters.date(_dateRange!.start)} – ${Formatters.date(_dateRange!.end)}'
+                        : 'Select Date Range',
+                    onPressed: _pickDateRange,
                   ),
-                  const SizedBox(width: 12),
-                  ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.green.shade700,
-                    ),
-                    icon: const Icon(Icons.picture_as_pdf, size: 18),
-                    label: const Text('Export PDF'),
-                    onPressed: () => _exportPdfReport(
-                      paidOrders,
-                      serviceTotals,
-                      totalGcash,
-                      totalCash,
-                      grandTotal,
-                    ),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                PrimaryButton(
+                  icon: Icons.picture_as_pdf_outlined,
+                  label: 'Export PDF',
+                  backgroundColor: AppColors.success,
+                  isFullWidth: false,
+                  onPressed: () => _exportPdfReport(
+                    paidOrders,
+                    serviceTotals,
+                    totalGcash,
+                    totalCash,
+                    grandTotal,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.base),
 
-          // Total Sales Summary Cards
+          // GCash & Cash Breakdown Cards
           Row(
             children: [
               Expanded(
-                child: _buildSummaryCard(
+                child: _SummaryCard(
                   title: 'GCash Revenue',
                   value: Formatters.peso(totalGcash),
-                  subtitle: '${paidOrders.where((o) => o.paymentMethod == PaymentMethod.gcash).length} orders',
-                  color: const Color(0xFF005CEE),
+                  subtitle:
+                      '${paidOrders.where((o) => o.paymentMethod == PaymentMethod.gcash).length} orders',
+                  color: AppColors.gcashBlue,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.md),
               Expanded(
-                child: _buildSummaryCard(
+                child: _SummaryCard(
                   title: 'Cash Revenue',
                   value: Formatters.peso(totalCash),
-                  subtitle: '${paidOrders.where((o) => o.paymentMethod == PaymentMethod.cash).length} orders',
-                  color: Colors.green.shade700,
+                  subtitle:
+                      '${paidOrders.where((o) => o.paymentMethod == PaymentMethod.cash).length} orders',
+                  color: AppColors.success,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.md),
 
-          Card(
-            margin: EdgeInsets.zero,
-            color: Colors.blue.shade900,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Total Sales (Selected Range)',
-                        style: TextStyle(color: Colors.white70, fontSize: 13),
+          // Grand Total Card
+          AppCard(
+            backgroundColor: AppColors.navy,
+            borderColor: AppColors.navy,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Total Sales (Selected Range)',
+                      style: AppTextStyles.caption.copyWith(
+                        color: Colors.white70,
                       ),
-                      Text(
-                        'All verified paid transactions',
-                        style: TextStyle(color: Colors.white54, fontSize: 11),
-                      ),
-                    ],
-                  ),
-                  Text(
-                    Formatters.peso(grandTotal),
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
                     ),
+                    Text(
+                      'Verified paid transactions',
+                      style: AppTextStyles.label.copyWith(
+                        color: Colors.white54,
+                      ),
+                    ),
+                  ],
+                ),
+                Text(
+                  Formatters.peso(grandTotal),
+                  style: AppTextStyles.figureLarge.copyWith(
+                    color: Colors.white,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: AppSpacing.base),
 
-          // Bar Chart: Sales by Service (fl_chart)
-          Card(
-            margin: EdgeInsets.zero,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Revenue by Service',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 4),
-                  const Text(
-                    'Breakdown across laundry service types',
-                    style: TextStyle(fontSize: 12, color: Colors.grey),
-                  ),
-                  const SizedBox(height: 24),
-                  SizedBox(
-                    height: 180,
-                    child: serviceTotals.isEmpty
-                        ? const Center(
-                            child: Text('No paid orders in this date range.'))
-                        : BarChart(
-                            BarChartData(
-                              alignment: BarChartAlignment.spaceAround,
-                              maxY: (serviceTotals.values.fold<double>(
-                                          0, (max, v) => v > max ? v : max) *
-                                      1.3)
-                                  .clamp(500.0, 10000.0),
-                              barTouchData: BarTouchData(enabled: true),
-                              titlesData: FlTitlesData(
-                                show: true,
-                                bottomTitles: AxisTitles(
-                                  sideTitles: SideTitles(
-                                    showTitles: true,
-                                    getTitlesWidget: (val, meta) {
-                                      final index = val.toInt();
-                                      if (index >= 0 &&
-                                          index < serviceTotals.length) {
-                                        final name = serviceTotals.keys
-                                            .elementAt(index);
-                                        return Padding(
-                                          padding:
-                                              const EdgeInsets.only(top: 8),
-                                          child: Text(
-                                            name.split(' ').first,
-                                            style: const TextStyle(
-                                                fontSize: 11,
-                                                fontWeight: FontWeight.w600),
-                                          ),
-                                        );
-                                      }
-                                      return const SizedBox.shrink();
-                                    },
-                                  ),
-                                ),
-                                leftTitles: AxisTitles(
-                                  sideTitles: SideTitles(
-                                    showTitles: true,
-                                    reservedSize: 46,
-                                    getTitlesWidget: (val, meta) {
-                                      return Text(
-                                        '₱${val.toInt()}',
-                                        style: const TextStyle(
-                                            fontSize: 10, color: Colors.grey),
+          // Revenue by Service Bar Chart
+          AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SectionHeader(
+                  title: 'Revenue by Service',
+                  subtitle: 'Breakdown across laundry service types',
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                SizedBox(
+                  height: 190,
+                  child: serviceTotals.isEmpty
+                      ? const EmptyState(
+                          icon: Icons.bar_chart_outlined,
+                          title: 'No paid orders',
+                          message: 'No paid orders found in this date range.',
+                        )
+                      : BarChart(
+                          BarChartData(
+                            alignment: BarChartAlignment.spaceAround,
+                            maxY: (serviceTotals.values.fold<double>(
+                                        0, (max, v) => v > max ? v : max) *
+                                    1.3)
+                                .clamp(500.0, 10000.0),
+                            barTouchData: BarTouchData(enabled: true),
+                            titlesData: FlTitlesData(
+                              show: true,
+                              bottomTitles: AxisTitles(
+                                sideTitles: SideTitles(
+                                  showTitles: true,
+                                  getTitlesWidget: (val, meta) {
+                                    final index = val.toInt();
+                                    if (index >= 0 &&
+                                        index < serviceTotals.length) {
+                                      final name =
+                                          serviceTotals.keys.elementAt(index);
+                                      return Padding(
+                                        padding: const EdgeInsets.only(top: 8),
+                                        child: Text(
+                                          name.split(' ').first,
+                                          style: AppTextStyles.label,
+                                        ),
                                       );
-                                    },
+                                    }
+                                    return const SizedBox.shrink();
+                                  },
+                                ),
+                              ),
+                              leftTitles: AxisTitles(
+                                sideTitles: SideTitles(
+                                  showTitles: true,
+                                  reservedSize: 48,
+                                  getTitlesWidget: (val, meta) => Text(
+                                    '₱${val.toInt()}',
+                                    style: AppTextStyles.label
+                                        .copyWith(fontSize: 10),
                                   ),
                                 ),
-                                topTitles: const AxisTitles(
-                                    sideTitles: SideTitles(showTitles: false)),
-                                rightTitles: const AxisTitles(
-                                    sideTitles: SideTitles(showTitles: false)),
                               ),
-                              gridData: const FlGridData(
-                                  show: true, drawVerticalLine: false),
-                              borderData: FlBorderData(show: false),
-                              barGroups: serviceTotals.entries
-                                  .toList()
-                                  .asMap()
-                                  .entries
-                                  .map((entry) {
-                                final idx = entry.key;
-                                final val = entry.value.value;
-                                return BarChartGroupData(
-                                  x: idx,
-                                  barRods: [
-                                    BarChartRodData(
-                                      toY: val,
-                                      color: WashNowTheme.primaryBlue,
-                                      width: 22,
-                                      borderRadius: const BorderRadius.vertical(
-                                          top: Radius.circular(6)),
-                                    ),
-                                  ],
-                                );
-                              }).toList(),
+                              topTitles: const AxisTitles(
+                                sideTitles: SideTitles(showTitles: false),
+                              ),
+                              rightTitles: const AxisTitles(
+                                sideTitles: SideTitles(showTitles: false),
+                              ),
                             ),
+                            gridData: FlGridData(
+                              show: true,
+                              drawVerticalLine: false,
+                              getDrawingHorizontalLine: (_) => const FlLine(
+                                color: AppColors.border,
+                                strokeWidth: 1,
+                              ),
+                            ),
+                            borderData: FlBorderData(show: false),
+                            barGroups: serviceTotals.entries
+                                .toList()
+                                .asMap()
+                                .entries
+                                .map((entry) {
+                              return BarChartGroupData(
+                                x: entry.key,
+                                barRods: [
+                                  BarChartRodData(
+                                    toY: entry.value.value,
+                                    color: AppColors.cobalt,
+                                    width: 24,
+                                    borderRadius: const BorderRadius.vertical(
+                                      top: Radius.circular(6),
+                                    ),
+                                  ),
+                                ],
+                              );
+                            }).toList(),
                           ),
-                  ),
-                ],
-              ),
+                        ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: AppSpacing.xl),
 
-          // Paid Orders Table Header
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Paid Orders (${paidOrders.length})',
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-              ),
-              Text(
-                'DC Laundry Tulunan',
-                style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
-              ),
-            ],
+          // Paid Orders Table
+          SectionHeader(
+            title: 'Paid Orders (${paidOrders.length})',
+            trailing: const Text(
+              'DC Laundry Tulunan',
+              style: AppTextStyles.label,
+            ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.sm),
 
-          // Paid Orders Table Card
-          Card(
-            margin: EdgeInsets.zero,
+          AppCard(
+            padding: EdgeInsets.zero,
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: DataTable(
-                columnSpacing: 16,
+                headingRowColor:
+                    WidgetStateProperty.all(AppColors.surfaceRaised),
+                columnSpacing: AppSpacing.base,
                 columns: const [
                   DataColumn(label: Text('Order #')),
                   DataColumn(label: Text('Customer')),
                   DataColumn(label: Text('Service')),
                   DataColumn(label: Text('Payment')),
                   DataColumn(label: Text('Date')),
-                  DataColumn(label: Text('Amount', textAlign: TextAlign.right)),
+                  DataColumn(label: Text('Amount'), numeric: true),
                 ],
                 rows: paidOrders.map((order) {
+                  final isGcash = order.paymentMethod == PaymentMethod.gcash;
                   return DataRow(
                     cells: [
                       DataCell(
                         Text(
                           order.orderNo,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: WashNowTheme.primaryBlue,
+                          style: AppTextStyles.figure.copyWith(
+                            fontSize: 13,
+                            color: AppColors.cobalt,
                           ),
                         ),
                       ),
-                      DataCell(Text(order.customerName)),
-                      DataCell(Text(order.serviceName)),
+                      DataCell(Text(order.customerName,
+                          style: AppTextStyles.body)),
+                      DataCell(
+                          Text(order.serviceName, style: AppTextStyles.caption)),
                       DataCell(
                         Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 6, vertical: 2),
+                            horizontal: AppSpacing.sm,
+                            vertical: 2,
+                          ),
                           decoration: BoxDecoration(
-                            color: order.paymentMethod == PaymentMethod.gcash
-                                ? Colors.blue.shade50
-                                : Colors.green.shade50,
-                            borderRadius: BorderRadius.circular(4),
+                            color: isGcash
+                                ? AppColors.cobaltTint
+                                : AppColors.successSurface,
+                            borderRadius: AppRadius.tagAll,
                           ),
                           child: Text(
-                            order.paymentMethod == PaymentMethod.gcash
-                                ? 'GCash'
-                                : 'Cash',
-                            style: TextStyle(
+                            isGcash ? 'GCash' : 'Cash',
+                            style: AppTextStyles.label.copyWith(
                               fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              color: order.paymentMethod == PaymentMethod.gcash
-                                  ? Colors.blue.shade800
-                                  : Colors.green.shade800,
+                              color: isGcash
+                                  ? AppColors.cobalt
+                                  : AppColors.success,
                             ),
                           ),
                         ),
                       ),
-                      DataCell(Text(Formatters.date(order.createdAt))),
+                      DataCell(
+                        Text(
+                          Formatters.date(order.createdAt),
+                          style: AppTextStyles.label,
+                        ),
+                      ),
                       DataCell(
                         Text(
                           Formatters.peso(order.total),
-                          style: const TextStyle(fontWeight: FontWeight.bold),
+                          style: AppTextStyles.figure.copyWith(fontSize: 13),
                         ),
                       ),
                     ],
@@ -542,39 +563,44 @@ class _SalesReportPageState extends State<SalesReportPage> {
               ),
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: AppSpacing.base),
         ],
       ),
     );
   }
+}
 
-  Widget _buildSummaryCard({
-    required String title,
-    required String value,
-    required String subtitle,
-    required Color color,
-  }) {
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title, style: const TextStyle(fontSize: 12, color: Colors.grey)),
-            const SizedBox(height: 4),
-            Text(
-              value,
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: color,
-              ),
+class _SummaryCard extends StatelessWidget {
+  final String title;
+  final String value;
+  final String subtitle;
+  final Color color;
+
+  const _SummaryCard({
+    required this.title,
+    required this.value,
+    required this.subtitle,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: AppTextStyles.label),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            value,
+            style: AppTextStyles.figureLarge.copyWith(
+              fontSize: 18,
+              color: color,
             ),
-            const SizedBox(height: 2),
-            Text(subtitle, style: const TextStyle(fontSize: 11, color: Colors.grey)),
-          ],
-        ),
+          ),
+          const SizedBox(height: 2),
+          Text(subtitle, style: AppTextStyles.label),
+        ],
       ),
     );
   }

@@ -6,7 +6,7 @@ import '../../core/routes.dart';
 import '../../core/theme.dart';
 import '../../data/models/models.dart';
 import '../../providers/admin_provider.dart';
-import '../shared/status_chip.dart';
+import '../shared/shared.dart';
 
 class SchedulePage extends StatefulWidget {
   const SchedulePage({super.key});
@@ -24,7 +24,6 @@ class _SchedulePageState extends State<SchedulePage> {
     super.initState();
     final now = DateTime.now();
     _selectedDay = DateTime(now.year, now.month, now.day);
-    // Generate 14 days around today (-3 days to +10 days)
     for (int i = -3; i <= 10; i++) {
       _days.add(DateTime(now.year, now.month, now.day + i));
     }
@@ -38,21 +37,19 @@ class _SchedulePageState extends State<SchedulePage> {
   Widget build(BuildContext context) {
     final admin = context.watch<AdminProvider>();
 
-    // Filter orders scheduled on the selected day
-    final dayOrders = admin.allOrders.where((o) {
-      return _isSameDay(o.scheduledAt, _selectedDay);
-    }).toList();
-
-    // Group by time (hour) and barangay
-    // Sort by scheduledAt
-    dayOrders.sort((a, b) => a.scheduledAt.compareTo(b.scheduledAt));
+    final dayOrders = admin.allOrders
+        .where((o) => _isSameDay(o.scheduledAt, _selectedDay))
+        .toList()
+      ..sort((a, b) => a.scheduledAt.compareTo(b.scheduledAt));
 
     final Map<String, List<LaundryOrder>> grouped = {};
     for (final order in dayOrders) {
       final timeStr = DateFormat('h:00 a').format(order.scheduledAt);
       final brgyStr = order.address?.barangay.isNotEmpty == true
           ? 'Brgy. ${order.address!.barangay}'
-          : (order.pickupMethod == PickupMethod.dropOffAtShop ? 'At DC Laundry Shop' : 'Tulunan Area');
+          : (order.pickupMethod == PickupMethod.dropOffAtShop
+              ? 'At DC Laundry Shop'
+              : 'Tulunan Area');
       final groupKey = '$timeStr • $brgyStr';
       grouped.putIfAbsent(groupKey, () => []).add(order);
     }
@@ -62,69 +59,79 @@ class _SchedulePageState extends State<SchedulePage> {
         children: [
           // Horizontal Date Selector
           Container(
-            color: Colors.white,
-            padding: const EdgeInsets.symmetric(vertical: 12),
+            decoration: const BoxDecoration(
+              color: AppColors.surface,
+              border: Border(bottom: BorderSide(color: AppColors.border)),
+            ),
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
             child: SizedBox(
               height: 72,
               child: ListView.builder(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: AppSpacing.base),
                 itemCount: _days.length,
                 itemBuilder: (context, index) {
                   final day = _days[index];
                   final isSelected = _isSameDay(day, _selectedDay);
                   final isToday = _isSameDay(day, DateTime.now());
 
-                  return GestureDetector(
-                    onTap: () => setState(() => _selectedDay = day),
-                    child: Container(
-                      width: 58,
-                      margin: const EdgeInsets.symmetric(horizontal: 4),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? WashNowTheme.primaryBlue
-                            : (isToday ? Colors.blue.shade50 : Colors.white),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
+                  return Padding(
+                    padding: const EdgeInsets.only(right: AppSpacing.sm),
+                    child: InkWell(
+                      borderRadius: AppRadius.controlAll,
+                      onTap: () => setState(() => _selectedDay = day),
+                      child: Container(
+                        width: 58,
+                        decoration: BoxDecoration(
                           color: isSelected
-                              ? WashNowTheme.primaryBlue
+                              ? AppColors.cobalt
                               : (isToday
-                                  ? WashNowTheme.primaryBlue
-                                  : Colors.grey.shade300),
-                          width: isToday || isSelected ? 1.5 : 1,
+                                  ? AppColors.cobaltTint
+                                  : AppColors.surface),
+                          borderRadius: AppRadius.controlAll,
+                          border: Border.all(
+                            color: isSelected || isToday
+                                ? AppColors.cobalt
+                                : AppColors.border,
+                            width: isToday || isSelected ? 1.5 : 1.0,
+                          ),
                         ),
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            DateFormat('EEE').format(day),
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: isSelected ? Colors.white : Colors.grey.shade600,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '${day.day}',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              color: isSelected ? Colors.white : Colors.black87,
-                            ),
-                          ),
-                          if (isToday)
-                            Container(
-                              margin: const EdgeInsets.only(top: 2),
-                              width: 4,
-                              height: 4,
-                              decoration: BoxDecoration(
-                                color: isSelected ? Colors.white : WashNowTheme.primaryBlue,
-                                shape: BoxShape.circle,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              DateFormat('EEE').format(day),
+                              style: AppTextStyles.label.copyWith(
+                                color: isSelected
+                                    ? Colors.white70
+                                    : AppColors.textMuted,
                               ),
                             ),
-                        ],
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(
+                              '${day.day}',
+                              style: AppTextStyles.figure.copyWith(
+                                fontSize: 18,
+                                color: isSelected
+                                    ? Colors.white
+                                    : AppColors.textPrimary,
+                              ),
+                            ),
+                            if (isToday)
+                              Container(
+                                margin: const EdgeInsets.only(top: 2),
+                                width: 4,
+                                height: 4,
+                                decoration: BoxDecoration(
+                                  color: isSelected
+                                      ? Colors.white
+                                      : AppColors.cobalt,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
                     ),
                   );
@@ -132,141 +139,152 @@ class _SchedulePageState extends State<SchedulePage> {
               ),
             ),
           ),
-          const Divider(height: 1),
 
-          // Header summary for chosen day
+          // Day Summary Bar
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            color: Colors.grey.shade100,
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.base,
+              vertical: AppSpacing.sm,
+            ),
+            decoration: const BoxDecoration(
+              color: AppColors.surfaceRaised,
+              border: Border(bottom: BorderSide(color: AppColors.border)),
+            ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
                   DateFormat('EEEE, MMMM d, y').format(_selectedDay),
-                  style: const TextStyle(fontWeight: FontWeight.bold),
+                  style: AppTextStyles.bodyMedium,
                 ),
                 Text(
                   '${dayOrders.length} scheduled task${dayOrders.length == 1 ? "" : "s"}',
-                  style: const TextStyle(color: Colors.grey, fontSize: 13),
+                  style: AppTextStyles.label,
                 ),
               ],
             ),
           ),
 
-          // Schedule List Grouped by Time & Barangay
+          // Grouped Tasks List
           Expanded(
-            child: grouped.isEmpty
-                ? Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(Icons.event_available,
-                            size: 54, color: Colors.grey),
-                        const SizedBox(height: 12),
-                        Text(
-                          'No pickups or deliveries for ${DateFormat('MMM d').format(_selectedDay)}',
-                          style: const TextStyle(
-                            fontSize: 16,
-                            color: Colors.grey,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                    ),
-                  )
-                : ListView.builder(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    itemCount: grouped.length,
-                    itemBuilder: (context, index) {
-                      final groupKey = grouped.keys.elementAt(index);
-                      final ordersInGroup = grouped[groupKey]!;
+            child: admin.isLoading
+                ? const SkeletonCardList(itemCount: 3)
+                : grouped.isEmpty
+                    ? EmptyState(
+                        icon: Icons.event_available_outlined,
+                        title: 'No tasks scheduled',
+                        message:
+                            'No pickups or deliveries for ${DateFormat('MMM d').format(_selectedDay)}.',
+                      )
+                    : ListView.separated(
+                        padding: AppSpacing.page,
+                        itemCount: grouped.length,
+                        separatorBuilder: (_, _) =>
+                            const SizedBox(height: AppSpacing.base),
+                        itemBuilder: (context, index) {
+                          final groupKey = grouped.keys.elementAt(index);
+                          final ordersInGroup = grouped[groupKey]!;
 
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
-                            child: Row(
-                              children: [
-                                const Icon(Icons.access_time_filled,
-                                    size: 16, color: WashNowTheme.primaryBlue),
-                                const SizedBox(width: 8),
-                                Text(
-                                  groupKey,
-                                  style: const TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.bold,
-                                    color: WashNowTheme.primaryBlue,
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  const Icon(
+                                    Icons.access_time_filled,
+                                    size: 16,
+                                    color: AppColors.cobalt,
                                   ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          ...ordersInGroup.map((order) {
-                            final isDelivery =
-                                order.returnMethod == ReturnMethod.delivery;
-                            return Card(
-                              child: ListTile(
-                                leading: CircleAvatar(
-                                  backgroundColor: isDelivery
-                                      ? Colors.orange.shade50
-                                      : Colors.blue.shade50,
-                                  child: Icon(
-                                    isDelivery
-                                        ? Icons.delivery_dining_rounded
-                                        : Icons.home_work_outlined,
-                                    color: isDelivery
-                                        ? Colors.orange.shade800
-                                        : WashNowTheme.primaryBlue,
+                                  const SizedBox(width: AppSpacing.sm),
+                                  Text(
+                                    groupKey,
+                                    style: AppTextStyles.bodyMedium.copyWith(
+                                      color: AppColors.cobalt,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
-                                ),
-                                title: Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Text(
-                                      order.orderNo,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
+                                ],
+                              ),
+                              const SizedBox(height: AppSpacing.sm),
+                              ...ordersInGroup.map((order) {
+                                final isDelivery =
+                                    order.returnMethod == ReturnMethod.delivery;
+                                return Padding(
+                                  padding: const EdgeInsets.only(
+                                    bottom: AppSpacing.sm,
+                                  ),
+                                  child: AppCard(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: AppSpacing.sm,
+                                      vertical: AppSpacing.xs,
+                                    ),
+                                    onTap: () {
+                                      Navigator.of(context).pushNamed(
+                                        Routes.adminOrderDetails,
+                                        arguments: order.id,
+                                      );
+                                    },
+                                    child: ListTile(
+                                      contentPadding:
+                                          const EdgeInsets.symmetric(
+                                        horizontal: AppSpacing.sm,
+                                      ),
+                                      leading: CircleAvatar(
+                                        backgroundColor: isDelivery
+                                            ? AppColors.warningSurface
+                                            : AppColors.cobaltTint,
+                                        child: Icon(
+                                          isDelivery
+                                              ? Icons.delivery_dining_rounded
+                                              : Icons.home_work_outlined,
+                                          color: isDelivery
+                                              ? AppColors.warning
+                                              : AppColors.cobalt,
+                                        ),
+                                      ),
+                                      title: Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Text(
+                                            order.orderNo,
+                                            style: AppTextStyles.figure
+                                                .copyWith(fontSize: 14),
+                                          ),
+                                          StatusChip(status: order.status),
+                                        ],
+                                      ),
+                                      subtitle: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          const SizedBox(height: AppSpacing.xs),
+                                          Text(
+                                            '${order.customerName} (${order.customerMobile})',
+                                            style: AppTextStyles.bodyMedium,
+                                          ),
+                                          Text(
+                                            '${isDelivery ? "Deliver to: " : "Pickup at: "}${order.address?.street ?? "Shop"}${order.address?.landmark.isNotEmpty == true ? " (${order.address!.landmark})" : ""}',
+                                            style: AppTextStyles.caption,
+                                          ),
+                                          Text(
+                                            '${order.serviceName} • ${Formatters.time(order.scheduledAt)}',
+                                            style: AppTextStyles.label,
+                                          ),
+                                        ],
+                                      ),
+                                      trailing: const Icon(
+                                        Icons.chevron_right,
+                                        color: AppColors.textMuted,
                                       ),
                                     ),
-                                    StatusChip(status: order.status),
-                                  ],
-                                ),
-                                subtitle: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      '${order.customerName} (${order.customerMobile})',
-                                      style: const TextStyle(
-                                          fontWeight: FontWeight.w500),
-                                    ),
-                                    Text(
-                                      '${isDelivery ? "Deliver to: " : "Pickup at: "}${order.address?.street ?? "Shop"} ${order.address?.landmark.isNotEmpty == true ? "(${order.address!.landmark})" : ""}',
-                                      style: const TextStyle(fontSize: 12),
-                                    ),
-                                    Text(
-                                      '${order.serviceName} • ${Formatters.time(order.scheduledAt)}',
-                                      style: const TextStyle(
-                                          fontSize: 11, color: Colors.grey),
-                                    ),
-                                  ],
-                                ),
-                                trailing: const Icon(Icons.chevron_right),
-                                onTap: () {
-                                  Navigator.of(context).pushNamed(
-                                    Routes.adminOrderDetails,
-                                    arguments: order.id,
-                                  );
-                                },
-                              ),
-                            );
-                          }),
-                        ],
-                      );
-                    },
-                  ),
+                                  ),
+                                );
+                              }),
+                            ],
+                          );
+                        },
+                      ),
           ),
         ],
       ),
