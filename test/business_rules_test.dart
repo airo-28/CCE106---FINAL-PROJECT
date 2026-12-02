@@ -125,8 +125,9 @@ void main() {
     });
 
     test('Past time today is rejected', () {
-      // Today, but 2 hours ago
-      final pastTimeToday = DateTime.now().subtract(const Duration(hours: 2));
+      // Today at 00:00 (still today, even right after midnight)
+      final now = DateTime.now();
+      final pastTimeToday = DateTime(now.year, now.month, now.day);
       expect(BusinessRules.isScheduleValid(pastTimeToday), isFalse);
       expect(BusinessRules.validateSchedule(pastTimeToday), contains('already passed'));
     });

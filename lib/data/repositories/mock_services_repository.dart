@@ -19,11 +19,15 @@ class MockServicesRepository implements ServicesRepository {
   }
 
   @override
-  Stream<List<LaundryService>> watchServices() => _controller.stream;
+  Stream<List<LaundryService>> watchServices() async* {
+    yield List.unmodifiable(_services);
+    yield* _controller.stream;
+  }
 
   @override
-  Stream<List<LaundryService>> watchActiveServices() {
-    return _controller.stream
+  Stream<List<LaundryService>> watchActiveServices() async* {
+    yield List.unmodifiable(_services.where((s) => s.isActive));
+    yield* _controller.stream
         .map((list) => list.where((s) => s.isActive).toList());
   }
 

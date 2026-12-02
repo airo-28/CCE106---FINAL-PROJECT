@@ -13,13 +13,16 @@ class MockCustomersRepository implements CustomersRepository {
   MockCustomersRepository(this._authRepo, this._ordersRepo);
 
   @override
-  Stream<List<AppUser>> watchCustomers() {
-    // Return a stream that emits the current customer list periodically
-    return Stream.periodic(const Duration(seconds: 1), (_) {
-      return _authRepo.allUsers.values
-          .where((u) => u.role == UserRole.customer)
-          .toList();
-    });
+  Stream<List<AppUser>> watchCustomers() async* {
+    List<AppUser> currentCustomers() => _authRepo.allUsers.values
+        .where((u) => u.role == UserRole.customer)
+        .toList();
+
+    yield currentCustomers();
+    yield* Stream.periodic(
+      const Duration(seconds: 1),
+      (_) => currentCustomers(),
+    );
   }
 
   @override

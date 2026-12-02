@@ -11,6 +11,7 @@ import 'package:washnow/data/services/psgc_service.dart';
 import 'package:washnow/features/admin/orders_page.dart';
 import 'package:washnow/features/customer/checkout_payment_page.dart';
 import 'package:washnow/features/customer/order_history_page.dart';
+import 'package:washnow/features/shared/shared.dart';
 import 'package:washnow/providers/admin_provider.dart';
 import 'package:washnow/providers/auth_provider.dart';
 import 'package:washnow/providers/order_draft_provider.dart';
@@ -183,11 +184,12 @@ void main() {
     });
 
     final auth = AuthProvider(authRepository: authRepo);
-    await auth.login('customer@washnow.demo', 'Demo1234');
-
-    final services = await servicesRepo.watchActiveServices().first;
+    final services = await tester.runAsync(() async {
+      await auth.login('customer@washnow.demo', 'Demo1234');
+      return servicesRepo.watchActiveServices().first;
+    });
     final draft = OrderDraftProvider()
-      ..setService(services.first)
+      ..setService(services!.first)
       ..setQuantity(2.0)
       ..setScheduledAt(DateTime.now().add(const Duration(hours: 2)))
       ..setAddress(auth.currentUser!.savedAddresses.first)
@@ -209,13 +211,13 @@ void main() {
       ),
     );
 
-    final button = find.textContaining('Place Order');
+    final button = find.byType(PrimaryButton);
     expect(button, findsOneWidget);
 
     await tester.tap(button);
     await tester.pump(const Duration(milliseconds: 10));
-    await tester.tap(button);
-    await tester.pumpAndSettle();
+    await tester.tap(button, warnIfMissed: false);
+    await tester.pump(const Duration(milliseconds: 300));
 
     expect(ordersRepo.placeCount, 1);
   });
