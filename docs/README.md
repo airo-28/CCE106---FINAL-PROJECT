@@ -15,7 +15,7 @@ The application fulfills all requirements outlined in Chapters 1 and 2 of the st
 - **Target Device**: Android Emulator — **Pixel 4 (API 34)**
 
 ### Launching on Pixel 4 (API 34)
-To start the emulator and launch the app in mock mode with the floating Demo Menu:
+To start the emulator and launch the app in offline mock mode:
 
 ```bash
 # 1. Start the Pixel 4 API 34 emulator
@@ -24,8 +24,8 @@ emulator -avd Pixel_4_API34 &
 # 2. Verify emulator is recognized
 flutter devices
 
-# 3. Run WashNow in mock mode with Demo Menu enabled
-flutter run --dart-define=DEMO_MENU=true
+# 3. Run WashNow
+flutter run
 ```
 
 To run all unit and widget tests:
@@ -40,9 +40,9 @@ flutter analyze
 
 ---
 
-## 2. Demo Accounts
+## 2. Seeded Test Accounts (Mock Mode)
 
-The app seeds realistic sample data on first run. Quick-fill credentials appear directly on the Login page in the expandable **Demo accounts** tile:
+When `AppConfig.useMockData = true`, the app seeds realistic sample data on first run. Sign in manually on the Login page using any of these accounts:
 
 | Role | Email | Password | Seeded State / Purpose |
 | :--- | :--- | :--- | :--- |
@@ -83,9 +83,7 @@ lib/
 │   ├── auth/                  # Loading splash, Login, Register (with PSGC)
 │   ├── customer/              # Dashboard, 3-step booking, Tracking, History, Profile
 │   ├── admin/                 # Shell with responsive sidebar, Dashboard, Orders, Schedule, Reports
-│   └── shared/                # App bar, status chips, Mock GCash checkout sheet
-└── demo/
-    └── demo_menu.dart         # Floating Demo Menu with 1-tap navigation to all 20 screens
+│   └── shared/                # AppBar, WashNowLogo, cards, status chips, Mock GCash checkout sheet
 ```
 
 ---

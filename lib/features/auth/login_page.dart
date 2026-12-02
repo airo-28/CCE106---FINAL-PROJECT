@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 import '../../core/routes.dart';
 import '../../core/theme.dart';
 import '../../core/validators.dart';
-import '../../data/services/seed_data.dart';
 import '../../providers/auth_provider.dart';
 import '../shared/shared.dart';
 
@@ -16,10 +15,8 @@ class LoginPage extends StatefulWidget {
 
 class _LoginPageState extends State<LoginPage> {
   final _formKey = GlobalKey<FormState>();
-  final _emailController =
-      TextEditingController(text: SeedData.demoCustomerEmail);
-  final _passwordController =
-      TextEditingController(text: SeedData.demoPassword);
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
   bool _obscurePassword = true;
 
   @override
@@ -27,13 +24,6 @@ class _LoginPageState extends State<LoginPage> {
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
-  }
-
-  void _fillDemo(String email, String password) {
-    setState(() {
-      _emailController.text = email;
-      _passwordController.text = password;
-    });
   }
 
   Future<void> _handleLogin() async {
@@ -163,80 +153,9 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                 ],
               ),
-              const SizedBox(height: AppSpacing.lg),
-
-              // Demo Accounts Tile (removed in Phase 6)
-              AppCard(
-                backgroundColor: AppColors.cobaltTint,
-                borderColor: AppColors.cobalt.withAlpha(60),
-                padding: EdgeInsets.zero,
-                child: ExpansionTile(
-                  leading: const Icon(
-                    Icons.account_circle_outlined,
-                    color: AppColors.cobalt,
-                  ),
-                  title: const Text(
-                    'Demo accounts',
-                    style: AppTextStyles.bodyMedium,
-                  ),
-                  subtitle: const Text(
-                    'Tap to autofill for evaluation',
-                    style: AppTextStyles.label,
-                  ),
-                  initiallyExpanded: true,
-                  childrenPadding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.base,
-                    vertical: AppSpacing.sm,
-                  ),
-                  children: [
-                    _buildDemoAccountTile(
-                      label: 'Maria Santos (Customer with orders)',
-                      email: SeedData.demoCustomerEmail,
-                      password: SeedData.demoPassword,
-                    ),
-                    const Divider(height: 1),
-                    _buildDemoAccountTile(
-                      label: 'Juan Dela Cruz (Empty state demo)',
-                      email: SeedData.demoNewUserEmail,
-                      password: SeedData.demoPassword,
-                    ),
-                    const Divider(height: 1),
-                    _buildDemoAccountTile(
-                      label: 'Admin (Shop Owner / Staff)',
-                      email: SeedData.demoAdminEmail,
-                      password: SeedData.demoPassword,
-                    ),
-                  ],
-                ),
-              ),
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildDemoAccountTile({
-    required String label,
-    required String email,
-    required String password,
-  }) {
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      dense: true,
-      title: Text(label, style: AppTextStyles.bodyMedium),
-      subtitle: Text('$email • $password', style: AppTextStyles.label),
-      trailing: OutlinedButton(
-        style: OutlinedButton.styleFrom(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.xs,
-          ),
-          minimumSize: Size.zero,
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        ),
-        onPressed: () => _fillDemo(email, password),
-        child: const Text('Use', style: TextStyle(fontSize: 12)),
       ),
     );
   }

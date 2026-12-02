@@ -13,9 +13,4 @@ class AppConfig {
 
   /// Student name shown when [showStudentTag] is true.
   static const String studentName = 'Airo S. Parondo';
-
-  /// Whether the demo menu is enabled. Enabled by default for easy demo/screen jumping,
-  /// and supports --dart-define=DEMO_MENU=true.
-  static const bool demoMenuEnabled =
-      bool.fromEnvironment('DEMO_MENU', defaultValue: true);
 }

@@ -14,6 +14,7 @@ void main() {
     // Verify it reaches the Login page
     expect(find.byType(LoginPage), findsOneWidget);
     expect(find.text('WashNow Login'), findsOneWidget);
-    expect(find.text('Demo accounts'), findsOneWidget);
+    expect(find.text('Log In'), findsOneWidget);
+    expect(find.text('Demo accounts'), findsNothing);
   });
 }
