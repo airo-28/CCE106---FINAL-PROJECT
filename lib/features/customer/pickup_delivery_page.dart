@@ -4,11 +4,13 @@ import 'package:uuid/uuid.dart';
 import '../../core/formatters.dart';
 import '../../core/routes.dart';
 import '../../core/theme.dart';
+import '../../core/validators.dart';
 import '../../data/models/models.dart';
 import '../../data/services/business_rules.dart';
 import '../../data/services/psgc_service.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/order_draft_provider.dart';
+import '../../providers/services_provider.dart';
 import '../shared/shared.dart';
 
 class PickupDeliveryPage extends StatefulWidget {
@@ -24,6 +26,7 @@ class _PickupDeliveryPageState extends State<PickupDeliveryPage> {
   String? _scheduleError;
 
   bool _isNewAddress = false;
+  final _addressFormKey = GlobalKey<FormState>();
   final _streetController = TextEditingController();
   final _landmarkController = TextEditingController();
 
@@ -157,6 +160,7 @@ class _PickupDeliveryPageState extends State<PickupDeliveryPage> {
   }
 
   void _saveNewAddressAndSelect() {
+    if (!(_addressFormKey.currentState?.validate() ?? false)) return;
     if (_selectedProvince == null ||
         _selectedMunicipality == null ||
         _selectedBarangay == null) {
@@ -164,12 +168,6 @@ class _PickupDeliveryPageState extends State<PickupDeliveryPage> {
         const SnackBar(
           content: Text('Please select province, municipality, and barangay'),
         ),
-      );
-      return;
-    }
-    if (_streetController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter street address')),
       );
       return;
     }
@@ -191,8 +189,11 @@ class _PickupDeliveryPageState extends State<PickupDeliveryPage> {
   @override
   Widget build(BuildContext context) {
     final draft = context.watch<OrderDraftProvider>();
-    final user = context.watch<AuthProvider>().currentUser;
-    final savedAddresses = user?.savedAddresses ?? [];
+    final savedAddresses = context.select<AuthProvider, List<Address>>(
+      (a) => a.currentUser?.savedAddresses ?? const [],
+    );
+    final deliveryFee =
+        context.select<ServicesProvider, double>((s) => s.deliveryFee);
 
     final isNextEnabled = draft.isStep2Valid && _scheduleError == null;
 
@@ -237,13 +238,15 @@ class _PickupDeliveryPageState extends State<PickupDeliveryPage> {
                     SizedBox(
                       width: double.infinity,
                       child: SegmentedButton<ReturnMethod>(
-                        segments: const [
+                        segments: [
                           ButtonSegment(
                             value: ReturnMethod.delivery,
-                            label: Text('Delivery (+₱30)'),
-                            icon: Icon(Icons.delivery_dining_outlined),
+                            label: Text(
+                              'Delivery (+${Formatters.peso(deliveryFee)})',
+                            ),
+                            icon: const Icon(Icons.delivery_dining_outlined),
                           ),
-                          ButtonSegment(
+                          const ButtonSegment(
                             value: ReturnMethod.shopPickup,
                             label: Text('Pickup at Shop (₱0)'),
                             icon: Icon(Icons.storefront_outlined),
@@ -380,94 +383,101 @@ class _PickupDeliveryPageState extends State<PickupDeliveryPage> {
                         }),
                       ] else ...[
                         AppCard(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              const Text(
-                                'Enter Address Details',
-                                style: AppTextStyles.titleMedium,
-                              ),
-                              const SizedBox(height: AppSpacing.md),
-                              DropdownButtonFormField<PSGCItem>(
-                                isExpanded: true,
-                                initialValue: _selectedProvince,
-                                decoration: const InputDecoration(
-                                  labelText: 'Province',
+                          child: Form(
+                            key: _addressFormKey,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                const Text(
+                                  'Enter Address Details',
+                                  style: AppTextStyles.titleMedium,
                                 ),
-                                items: _provinces
-                                    .map(
-                                      (p) => DropdownMenuItem(
-                                        value: p,
-                                        child: Text(
-                                          p.name,
-                                          overflow: TextOverflow.ellipsis,
+                                const SizedBox(height: AppSpacing.md),
+                                DropdownButtonFormField<PSGCItem>(
+                                  isExpanded: true,
+                                  initialValue: _selectedProvince,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Province',
+                                  ),
+                                  items: _provinces
+                                      .map(
+                                        (p) => DropdownMenuItem(
+                                          value: p,
+                                          child: Text(
+                                            p.name,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
                                         ),
-                                      ),
-                                    )
-                                    .toList(),
-                                onChanged: _onProvinceChanged,
-                              ),
-                              const SizedBox(height: AppSpacing.md),
-                              DropdownButtonFormField<PSGCItem>(
-                                isExpanded: true,
-                                initialValue: _selectedMunicipality,
-                                decoration: const InputDecoration(
-                                  labelText: 'Municipality',
+                                      )
+                                      .toList(),
+                                  onChanged: _onProvinceChanged,
                                 ),
-                                items: _municipalities
-                                    .map(
-                                      (m) => DropdownMenuItem(
-                                        value: m,
-                                        child: Text(
-                                          m.name,
-                                          overflow: TextOverflow.ellipsis,
+                                const SizedBox(height: AppSpacing.md),
+                                DropdownButtonFormField<PSGCItem>(
+                                  isExpanded: true,
+                                  initialValue: _selectedMunicipality,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Municipality',
+                                  ),
+                                  items: _municipalities
+                                      .map(
+                                        (m) => DropdownMenuItem(
+                                          value: m,
+                                          child: Text(
+                                            m.name,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
                                         ),
-                                      ),
-                                    )
-                                    .toList(),
-                                onChanged: _onMunicipalityChanged,
-                              ),
-                              const SizedBox(height: AppSpacing.md),
-                              DropdownButtonFormField<PSGCItem>(
-                                isExpanded: true,
-                                initialValue: _selectedBarangay,
-                                decoration: const InputDecoration(
-                                  labelText: 'Barangay',
+                                      )
+                                      .toList(),
+                                  onChanged: _onMunicipalityChanged,
                                 ),
-                                items: _barangays
-                                    .map(
-                                      (b) => DropdownMenuItem(
-                                        value: b,
-                                        child: Text(
-                                          b.name,
-                                          overflow: TextOverflow.ellipsis,
+                                const SizedBox(height: AppSpacing.md),
+                                DropdownButtonFormField<PSGCItem>(
+                                  isExpanded: true,
+                                  initialValue: _selectedBarangay,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Barangay',
+                                  ),
+                                  items: _barangays
+                                      .map(
+                                        (b) => DropdownMenuItem(
+                                          value: b,
+                                          child: Text(
+                                            b.name,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
                                         ),
-                                      ),
-                                    )
-                                    .toList(),
-                                onChanged: (b) =>
-                                    setState(() => _selectedBarangay = b),
-                              ),
-                              const SizedBox(height: AppSpacing.md),
-                              TextFormField(
-                                controller: _streetController,
-                                decoration: const InputDecoration(
-                                  labelText: 'Street / House No.',
+                                      )
+                                      .toList(),
+                                  onChanged: (b) =>
+                                      setState(() => _selectedBarangay = b),
                                 ),
-                              ),
-                              const SizedBox(height: AppSpacing.md),
-                              TextFormField(
-                                controller: _landmarkController,
-                                decoration: const InputDecoration(
-                                  labelText: 'Landmark',
+                                const SizedBox(height: AppSpacing.md),
+                                TextFormField(
+                                  controller: _streetController,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Street / House No.',
+                                  ),
+                                  validator: (v) =>
+                                      Validators.required(v, 'Street'),
                                 ),
-                              ),
-                              const SizedBox(height: AppSpacing.base),
-                              PrimaryButton(
-                                label: 'Save and Use Address',
-                                onPressed: _saveNewAddressAndSelect,
-                              ),
-                            ],
+                                const SizedBox(height: AppSpacing.md),
+                                TextFormField(
+                                  controller: _landmarkController,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Landmark',
+                                  ),
+                                  validator: (v) =>
+                                      Validators.required(v, 'Landmark'),
+                                ),
+                                const SizedBox(height: AppSpacing.base),
+                                PrimaryButton(
+                                  label: 'Save and Use Address',
+                                  onPressed: _saveNewAddressAndSelect,
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ],

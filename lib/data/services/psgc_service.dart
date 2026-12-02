@@ -36,6 +36,38 @@ class PSGCService {
   // In-memory cache
   static final Map<String, List<PSGCItem>> _memoryCache = {};
 
+  /// Clears the in-memory PSGC cache (useful in tests).
+  static void clearCache() => _memoryCache.clear();
+
+  static Future<List<PSGCItem>?> _readCachedPrefs(String cacheKey) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final cachedJson = prefs.getString(cacheKey);
+      if (cachedJson == null) return null;
+      final List<dynamic> list = jsonDecode(cachedJson);
+      final items = list.map((e) => PSGCItem.fromJson(e)).toList();
+      if (items.isEmpty) return null;
+      _memoryCache[cacheKey] = items;
+      return items;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<void> _writeCachedPrefs(
+    String cacheKey,
+    List<PSGCItem> items,
+  ) async {
+    if (items.isEmpty) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        cacheKey,
+        jsonEncode(items.map((e) => e.toJson()).toList()),
+      );
+    } catch (_) {}
+  }
+
   /// Fetch provinces (or Cotabato fallback).
   static Future<List<PSGCItem>> getProvinces() async {
     const cacheKey = 'psgc_provinces';
@@ -43,16 +75,8 @@ class PSGCService {
       return _memoryCache[cacheKey]!;
     }
 
-    final prefs = await SharedPreferences.getInstance();
-    final cachedJson = prefs.getString(cacheKey);
-    if (cachedJson != null) {
-      try {
-        final List<dynamic> list = jsonDecode(cachedJson);
-        final items = list.map((e) => PSGCItem.fromJson(e)).toList();
-        _memoryCache[cacheKey] = items;
-        return items;
-      } catch (_) {}
-    }
+    final cached = await _readCachedPrefs(cacheKey);
+    if (cached != null) return cached;
 
     try {
       final response = await http
@@ -61,15 +85,16 @@ class PSGCService {
       if (response.statusCode == 200) {
         final List<dynamic> list = jsonDecode(response.body);
         final items = list.map((e) => PSGCItem.fromJson(e)).toList();
-        // Sort Cotabato to top if present, else alphabetical
         items.sort((a, b) {
           if (a.name.contains('Cotabato')) return -1;
           if (b.name.contains('Cotabato')) return 1;
           return a.name.compareTo(b.name);
         });
-        _memoryCache[cacheKey] = items;
-        await prefs.setString(cacheKey, jsonEncode(items.map((e) => e.toJson()).toList()));
-        return items;
+        if (items.isNotEmpty) {
+          _memoryCache[cacheKey] = items;
+          await _writeCachedPrefs(cacheKey, items);
+          return items;
+        }
       }
     } catch (_) {
       // Fallback to local snapshot
@@ -88,16 +113,8 @@ class PSGCService {
       return _memoryCache[cacheKey]!;
     }
 
-    final prefs = await SharedPreferences.getInstance();
-    final cachedJson = prefs.getString(cacheKey);
-    if (cachedJson != null) {
-      try {
-        final List<dynamic> list = jsonDecode(cachedJson);
-        final items = list.map((e) => PSGCItem.fromJson(e)).toList();
-        _memoryCache[cacheKey] = items;
-        return items;
-      } catch (_) {}
-    }
+    final cached = await _readCachedPrefs(cacheKey);
+    if (cached != null) return cached;
 
     try {
       final response = await http
@@ -107,9 +124,11 @@ class PSGCService {
         final List<dynamic> list = jsonDecode(response.body);
         final items = list.map((e) => PSGCItem.fromJson(e)).toList();
         items.sort((a, b) => a.name.compareTo(b.name));
-        _memoryCache[cacheKey] = items;
-        await prefs.setString(cacheKey, jsonEncode(items.map((e) => e.toJson()).toList()));
-        return items;
+        if (items.isNotEmpty) {
+          _memoryCache[cacheKey] = items;
+          await _writeCachedPrefs(cacheKey, items);
+          return items;
+        }
       }
     } catch (_) {
       // Fallback to local snapshot
@@ -128,16 +147,8 @@ class PSGCService {
       return _memoryCache[cacheKey]!;
     }
 
-    final prefs = await SharedPreferences.getInstance();
-    final cachedJson = prefs.getString(cacheKey);
-    if (cachedJson != null) {
-      try {
-        final List<dynamic> list = jsonDecode(cachedJson);
-        final items = list.map((e) => PSGCItem.fromJson(e)).toList();
-        _memoryCache[cacheKey] = items;
-        return items;
-      } catch (_) {}
-    }
+    final cached = await _readCachedPrefs(cacheKey);
+    if (cached != null) return cached;
 
     try {
       final response = await http
@@ -147,9 +158,11 @@ class PSGCService {
         final List<dynamic> list = jsonDecode(response.body);
         final items = list.map((e) => PSGCItem.fromJson(e)).toList();
         items.sort((a, b) => a.name.compareTo(b.name));
-        _memoryCache[cacheKey] = items;
-        await prefs.setString(cacheKey, jsonEncode(items.map((e) => e.toJson()).toList()));
-        return items;
+        if (items.isNotEmpty) {
+          _memoryCache[cacheKey] = items;
+          await _writeCachedPrefs(cacheKey, items);
+          return items;
+        }
       }
     } catch (_) {
       // Fallback

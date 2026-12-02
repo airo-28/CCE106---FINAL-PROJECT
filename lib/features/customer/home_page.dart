@@ -55,9 +55,9 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    final user = context.watch<AuthProvider>().currentUser;
+    final user = context.select<AuthProvider, AppUser?>((a) => a.currentUser);
     final servicesProv = context.watch<ServicesProvider>();
-    final ordersProv = context.watch<OrdersProvider>();
+    final ordersProv = context.read<OrdersProvider>();
 
     final userName = user?.firstName ?? 'Customer';
 

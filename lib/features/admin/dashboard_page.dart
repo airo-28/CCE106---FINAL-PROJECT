@@ -1,5 +1,6 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../core/formatters.dart';
 import '../../core/routes.dart';
@@ -19,6 +20,10 @@ class DashboardPage extends StatelessWidget {
     }
 
     final recentOrders = admin.allOrders.take(5).toList();
+    final dailySales = admin.last7DaysSales;
+    final peakSales = dailySales.fold<double>(0, (m, v) => v > m ? v : m);
+    final chartMaxY = (peakSales * 1.25).clamp(500.0, 100000.0);
+    final today = DateTime.now();
     final rangeLabel = switch (admin.selectedRange) {
       AdminDateRange.today => 'Today',
       AdminDateRange.sevenDays => 'Last 7 Days',
@@ -202,21 +207,14 @@ class DashboardPage extends StatelessWidget {
                             showTitles: true,
                             interval: 1,
                             getTitlesWidget: (val, meta) {
-                              const days = [
-                                'Mon',
-                                'Tue',
-                                'Wed',
-                                'Thu',
-                                'Fri',
-                                'Sat',
-                                'Sun',
-                              ];
                               final idx = val.toInt();
-                              if (idx >= 0 && idx < days.length) {
+                              if (idx >= 0 && idx < 7) {
+                                final day =
+                                    today.subtract(Duration(days: 6 - idx));
                                 return Padding(
                                   padding: const EdgeInsets.only(top: 6),
                                   child: Text(
-                                    days[idx],
+                                    DateFormat('E').format(day),
                                     style: AppTextStyles.label.copyWith(
                                       fontSize: 11,
                                     ),
@@ -232,18 +230,13 @@ class DashboardPage extends StatelessWidget {
                       minX: 0,
                       maxX: 6,
                       minY: 0,
-                      maxY: 1200,
+                      maxY: chartMaxY,
                       lineBarsData: [
                         LineChartBarData(
-                          spots: const [
-                            FlSpot(0, 350),
-                            FlSpot(1, 520),
-                            FlSpot(2, 430),
-                            FlSpot(3, 780),
-                            FlSpot(4, 650),
-                            FlSpot(5, 920),
-                            FlSpot(6, 1100),
-                          ],
+                          spots: List.generate(
+                            7,
+                            (i) => FlSpot(i.toDouble(), dailySales[i]),
+                          ),
                           isCurved: true,
                           color: AppColors.cobalt,
                           barWidth: 2.5,

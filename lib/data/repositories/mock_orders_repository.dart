@@ -26,14 +26,17 @@ class MockOrdersRepository implements OrdersRepository {
   }
 
   @override
-  Stream<List<LaundryOrder>> watchAllOrders() {
-    // Emit current state immediately, then continue with stream
-    return _allController.stream;
+  Stream<List<LaundryOrder>> watchAllOrders() async* {
+    yield List.unmodifiable(_orders);
+    yield* _allController.stream;
   }
 
   @override
-  Stream<List<LaundryOrder>> watchCustomerOrders(String customerId) {
-    return _allController.stream.map(
+  Stream<List<LaundryOrder>> watchCustomerOrders(String customerId) async* {
+    yield List.unmodifiable(
+      _orders.where((o) => o.customerId == customerId),
+    );
+    yield* _allController.stream.map(
       (orders) => orders.where((o) => o.customerId == customerId).toList(),
     );
   }

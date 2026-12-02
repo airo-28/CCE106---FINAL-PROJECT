@@ -11,12 +11,10 @@ WashNow is a Flutter mobile app for DC Laundry (Tulunan, Cotabato, Philippines) 
 - **Backend (Prepared)**: `firebase_core`, `firebase_auth`, `cloud_firestore`, `firebase_messaging`, `firestore.rules` (disabled while `useMockData = true`)
 
 ## Done
-- **Original Phases 0–5**: Core scaffold, models, `BusinessRules`, mock + Firebase repositories, all 20 screens, unit/widget tests, docs.
-- **Polish Phase 0–3**: Design system tokens (`theme.dart`), shared widgets (`features/shared/`), offline `PlusJakartaSans`, `WashNowLogo` + Android adaptive icons, and customer screens 1–12.
-- **Polish Phase 4 (Admin Screens 13–20)**: Rebuilt `AdminShell` (responsive Drawer < 600px / NavigationRail >= 600px), `DashboardPage`, `OrdersPage`, `OrderDetailsPage`, `SchedulePage`, `CustomersPage`, `ServicesPage`, and `SalesReportPage` with `AppCard`, `StatusChip`, `LaundryTicketDivider`, `PrimaryButton`/`SecondaryButton`, `SkeletonCardList`, `EmptyState`, and harmonized `fl_chart` + `DataTable` styling. Verified `flutter analyze` (0 issues) and `flutter test` (20/20 passed).
+- **Original Phases 0–5 & Polish Phases 0–4**: Design system (`theme.dart`), shared widgets, `WashNowLogo` + Android icons, customer screens 1–12, admin screens 13–20.
+- **Polish Phase 5 (Efficiency & Correctness)**: Fixed `CheckoutPaymentPage` double-tap & duplicate GCash order number bug; extracted `_WalkInOrderDialog` & `_ServiceFormDialog` with proper `dispose()` and submit guards; fixed `MockOrdersRepository` late-subscriber streams; synced `ServicesProvider` delivery fee with `BusinessRules`/`PickupDeliveryPage`; wired `AdminProvider.last7DaysSales` into Dashboard `LineChart`; fixed `ProfilePage` PSGC cascading; added `Form` validation to `PickupDeliveryPage`, `OrderDetailsPage`, and `ServicesPage`; guarded `PSGCService` offline/empty cache and `SalesReportPage` PDF date range; switched `HomePage`, `OrderHistoryPage`, `ProfilePage` to `context.select`. Added `test/phase5_correctness_test.dart`.
 
 ## Remaining (Polish Round on `polish-v2`)
-- **Phase 5**: Efficiency, correctness, lifecycle/rebuild/validation/PSGC/PDF audit + unit tests
 - **Phase 6**: Remove demo mode (`lib/demo/`, `DEMO_MENU`) & update docs
 - **Phase 7**: Final verification & screenshot retake checklist
 

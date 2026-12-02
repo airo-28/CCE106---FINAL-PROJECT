@@ -33,39 +33,37 @@ class _CheckoutPaymentPageState extends State<CheckoutPaymentPage> {
       return;
     }
 
-    bool isPaid = false;
-
-    if (draft.paymentMethod == PaymentMethod.gcash) {
-      final orderNo = await ordersProv.nextOrderNumber();
-      if (!mounted) return;
-
-      final paidSuccess = await MockGCashSheet.show(
-        context,
-        amount: draft.total,
-        orderNo: orderNo,
-      );
-
-      if (paidSuccess != true) {
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'GCash payment was cancelled. Order has not been placed.',
-            ),
-            backgroundColor: AppColors.warning,
-          ),
-        );
-        return;
-      }
-      isPaid = true;
-    }
-
     setState(() => _isSubmitting = true);
 
     try {
-      final nextNo = await ordersProv.nextOrderNumber();
+      final orderNo = await ordersProv.nextOrderNumber();
+      if (!mounted) return;
+
+      bool isPaid = false;
+      if (draft.paymentMethod == PaymentMethod.gcash) {
+        final paidSuccess = await MockGCashSheet.show(
+          context,
+          amount: draft.total,
+          orderNo: orderNo,
+        );
+
+        if (paidSuccess != true) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'GCash payment was cancelled. Order has not been placed.',
+              ),
+              backgroundColor: AppColors.warning,
+            ),
+          );
+          return;
+        }
+        isPaid = true;
+      }
+
       final order = draft.buildOrder(
-        orderNo: nextNo,
+        orderNo: orderNo,
         user: user,
         isPaid: isPaid,
       );

@@ -83,7 +83,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
   @override
   Widget build(BuildContext context) {
-    final user = context.watch<AuthProvider>().currentUser;
+    final user = context.select<AuthProvider, AppUser?>((a) => a.currentUser);
 
     if (user == null) {
       return const Scaffold(
@@ -362,6 +362,42 @@ class _AddressFormSheetState extends State<_AddressFormSheet> {
     }
   }
 
+  Future<void> _onProvinceChanged(PSGCItem? prov) async {
+    if (prov == null) return;
+    setState(() {
+      _selectedProvince = prov;
+      _selectedMunicipality = null;
+      _selectedBarangay = null;
+      _municipalities = [];
+      _barangays = [];
+    });
+    final muns = await PSGCService.getCitiesMunicipalities(prov.code);
+    if (!mounted) return;
+    setState(() {
+      _municipalities = muns;
+      if (muns.isNotEmpty) {
+        _onMunicipalityChanged(muns.first);
+      }
+    });
+  }
+
+  Future<void> _onMunicipalityChanged(PSGCItem? mun) async {
+    if (mun == null) return;
+    setState(() {
+      _selectedMunicipality = mun;
+      _selectedBarangay = null;
+      _barangays = [];
+    });
+    final brgys = await PSGCService.getBarangays(mun.code);
+    if (!mounted) return;
+    setState(() {
+      _barangays = brgys;
+      if (brgys.isNotEmpty) {
+        _selectedBarangay = brgys.first;
+      }
+    });
+  }
+
   void _handleSave() {
     if (!_formKey.currentState!.validate()) return;
     if (_selectedProvince == null ||
@@ -443,7 +479,7 @@ class _AddressFormSheetState extends State<_AddressFormSheet> {
                         ),
                       )
                       .toList(),
-                  onChanged: (p) => setState(() => _selectedProvince = p),
+                  onChanged: _onProvinceChanged,
                 ),
                 const SizedBox(height: AppSpacing.md),
                 DropdownButtonFormField<PSGCItem>(
@@ -458,7 +494,7 @@ class _AddressFormSheetState extends State<_AddressFormSheet> {
                         ),
                       )
                       .toList(),
-                  onChanged: (m) => setState(() => _selectedMunicipality = m),
+                  onChanged: _onMunicipalityChanged,
                 ),
                 const SizedBox(height: AppSpacing.md),
                 DropdownButtonFormField<PSGCItem>(

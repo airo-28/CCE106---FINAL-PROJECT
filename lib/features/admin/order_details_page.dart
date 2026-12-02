@@ -19,8 +19,10 @@ class OrderDetailsPage extends StatefulWidget {
 }
 
 class _OrderDetailsPageState extends State<OrderDetailsPage> {
+  final _weightFormKey = GlobalKey<FormState>();
   final _weightController = TextEditingController();
   bool _weightInitialized = false;
+  bool _isUpdating = false;
 
   @override
   void dispose() {
@@ -29,13 +31,9 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
   }
 
   Future<void> _handleSaveWeight(LaundryOrder order) async {
+    if (!(_weightFormKey.currentState?.validate() ?? false)) return;
     final parsed = double.tryParse(_weightController.text);
-    if (parsed == null || parsed <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter a valid weight')),
-      );
-      return;
-    }
+    if (parsed == null || parsed <= 0) return;
 
     await context.read<AdminProvider>().updateOrderWeight(order.id, parsed);
     if (!mounted) return;
@@ -50,6 +48,7 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
   }
 
   Future<void> _handleMoveStatus(LaundryOrder order) async {
+    if (_isUpdating) return;
     final next = order.status.next;
     if (next == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -92,6 +91,7 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
     }
 
     if (!mounted) return;
+    setState(() => _isUpdating = true);
 
     try {
       await context.read<AdminProvider>().updateOrderStatus(order.id, next);
@@ -110,18 +110,26 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
           backgroundColor: AppColors.error,
         ),
       );
+    } finally {
+      if (mounted) setState(() => _isUpdating = false);
     }
   }
 
   Future<void> _handleMarkAsPaid(LaundryOrder order) async {
-    await context.read<AdminProvider>().markOrderPaid(order.id);
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Order marked as Paid'),
-        backgroundColor: AppColors.success,
-      ),
-    );
+    if (_isUpdating) return;
+    setState(() => _isUpdating = true);
+    try {
+      await context.read<AdminProvider>().markOrderPaid(order.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Order marked as Paid'),
+          backgroundColor: AppColors.success,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isUpdating = false);
+    }
   }
 
   @override
@@ -267,19 +275,22 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
                       Row(
                         children: [
                           Expanded(
-                            child: TextFormField(
-                              controller: _weightController,
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                decimal: true,
+                            child: Form(
+                              key: _weightFormKey,
+                              child: TextFormField(
+                                controller: _weightController,
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                  decimal: true,
+                                ),
+                                decoration: InputDecoration(
+                                  labelText: 'Final Weighed Quantity',
+                                  suffixText: order.serviceUnit,
+                                  prefixIcon: const Icon(Icons.scale_outlined),
+                                ),
+                                validator: (v) =>
+                                    Validators.positiveNumber(v, 'Weight'),
                               ),
-                              decoration: InputDecoration(
-                                labelText: 'Final Weighed Quantity',
-                                suffixText: order.serviceUnit,
-                                prefixIcon: const Icon(Icons.scale_outlined),
-                              ),
-                              validator: (v) =>
-                                  Validators.positiveNumber(v, 'Weight'),
                             ),
                           ),
                           const SizedBox(width: AppSpacing.md),
@@ -372,6 +383,7 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
                           icon: Icons.check_circle_outline,
                           backgroundColor: AppColors.success,
                           isFullWidth: false,
+                          isLoading: _isUpdating,
                           onPressed: () => _handleMarkAsPaid(order),
                         ),
                     ],
@@ -436,6 +448,7 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
                         label: nextStatus != null
                             ? 'Move to next status: "${nextStatus.label}"'
                             : 'Order Completed (Final Status)',
+                        isLoading: _isUpdating,
                         onPressed: nextStatus != null
                             ? () => _handleMoveStatus(order)
                             : null,

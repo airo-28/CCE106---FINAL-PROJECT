@@ -1,6 +1,7 @@
 // ignore_for_file: prefer_initializing_formals
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import '../core/config.dart';
 import '../data/models/laundry_service.dart';
 import '../data/repositories/services_repository.dart';
 
@@ -29,6 +30,7 @@ class ServicesProvider extends ChangeNotifier {
 
   void _init() async {
     _deliveryFee = await _servicesRepository.getDeliveryFee();
+    AppConfig.defaultDeliveryFee = _deliveryFee;
     _sub = _servicesRepository.watchServices().listen((list) {
       _services = list;
       _isLoading = false;
@@ -50,6 +52,7 @@ class ServicesProvider extends ChangeNotifier {
 
   Future<void> updateDeliveryFee(double fee) async {
     _deliveryFee = fee;
+    AppConfig.defaultDeliveryFee = fee;
     await _servicesRepository.updateDeliveryFee(fee);
     notifyListeners();
   }

@@ -61,8 +61,8 @@ class _OrderHistoryPageState extends State<OrderHistoryPage>
 
   @override
   Widget build(BuildContext context) {
-    final user = context.watch<AuthProvider>().currentUser;
-    final ordersProv = context.watch<OrdersProvider>();
+    final user = context.select<AuthProvider, AppUser?>((a) => a.currentUser);
+    final ordersProv = context.read<OrdersProvider>();
 
     return Scaffold(
       appBar: WashNowAppBar(

@@ -17,6 +17,7 @@ class ServicesPage extends StatefulWidget {
 }
 
 class _ServicesPageState extends State<ServicesPage> {
+  final _feeFormKey = GlobalKey<FormState>();
   final _feeController = TextEditingController();
 
   @override
@@ -33,133 +34,9 @@ class _ServicesPageState extends State<ServicesPage> {
   }
 
   void _showAddEditServiceDialog([LaundryService? existing]) {
-    final formKey = GlobalKey<FormState>();
-    final nameController = TextEditingController(text: existing?.name ?? '');
-    final descController =
-        TextEditingController(text: existing?.description ?? '');
-    final rateController =
-        TextEditingController(text: existing?.rate.toStringAsFixed(2) ?? '');
-    ServiceUnit unit = existing?.unit ?? ServiceUnit.kg;
-
     showDialog(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) {
-          return AlertDialog(
-            title: Text(
-              existing == null ? 'Add Service' : 'Edit Service',
-              style: AppTextStyles.titleMedium,
-            ),
-            content: SingleChildScrollView(
-              child: Form(
-                key: formKey,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextFormField(
-                      controller: nameController,
-                      decoration:
-                          const InputDecoration(labelText: 'Service Name'),
-                      validator: (v) => Validators.required(v, 'Service name'),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    TextFormField(
-                      controller: descController,
-                      maxLines: 2,
-                      decoration:
-                          const InputDecoration(labelText: 'Description'),
-                      validator: (v) => Validators.required(v, 'Description'),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextFormField(
-                            controller: rateController,
-                            keyboardType:
-                                const TextInputType.numberWithOptions(
-                              decimal: true,
-                            ),
-                            decoration: const InputDecoration(
-                              labelText: 'Rate (₱)',
-                              prefixText: '₱',
-                            ),
-                            validator: (v) =>
-                                Validators.positiveNumber(v, 'Rate'),
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.md),
-                        Expanded(
-                          child: DropdownButtonFormField<ServiceUnit>(
-                            isExpanded: true,
-                            initialValue: unit,
-                            decoration:
-                                const InputDecoration(labelText: 'Unit'),
-                            items: const [
-                              DropdownMenuItem(
-                                value: ServiceUnit.kg,
-                                child: Text('per Kilogram (kg)'),
-                              ),
-                              DropdownMenuItem(
-                                value: ServiceUnit.piece,
-                                child: Text('per Piece (pc)'),
-                              ),
-                            ],
-                            onChanged: (val) {
-                              if (val != null) setDialogState(() => unit = val);
-                            },
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(),
-                child: const Text('Cancel'),
-              ),
-              PrimaryButton(
-                label: 'Save',
-                isFullWidth: false,
-                onPressed: () async {
-                  if (!formKey.currentState!.validate()) return;
-                  final rate = double.parse(rateController.text);
-                  final admin = context.read<AdminProvider>();
-
-                  if (existing == null) {
-                    final newService = LaundryService(
-                      id: const Uuid().v4(),
-                      name: nameController.text.trim(),
-                      description: descController.text.trim(),
-                      rate: rate,
-                      unit: unit,
-                      iconKey: unit == ServiceUnit.piece
-                          ? 'dry_cleaning'
-                          : 'local_laundry_service',
-                      isActive: true,
-                    );
-                    await admin.addService(newService);
-                  } else {
-                    final updated = existing.copyWith(
-                      name: nameController.text.trim(),
-                      description: descController.text.trim(),
-                      rate: rate,
-                      unit: unit,
-                    );
-                    await admin.updateService(updated);
-                  }
-
-                  if (!ctx.mounted) return;
-                  Navigator.of(ctx).pop();
-                },
-              ),
-            ],
-          );
-        },
-      ),
+      builder: (_) => _ServiceFormDialog(existing: existing),
     );
   }
 
@@ -193,13 +70,9 @@ class _ServicesPageState extends State<ServicesPage> {
   }
 
   Future<void> _updateDeliveryFee() async {
+    if (!(_feeFormKey.currentState?.validate() ?? false)) return;
     final parsed = double.tryParse(_feeController.text);
-    if (parsed == null || parsed < 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter a valid delivery fee')),
-      );
-      return;
-    }
+    if (parsed == null || parsed < 0) return;
 
     final admin = context.read<AdminProvider>();
     final services = context.read<ServicesProvider>();
@@ -250,14 +123,27 @@ class _ServicesPageState extends State<ServicesPage> {
                 Row(
                   children: [
                     Expanded(
-                      child: TextFormField(
-                        controller: _feeController,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        decoration: const InputDecoration(
-                          labelText: 'Standard Delivery Fee (₱)',
-                          prefixText: '₱ ',
+                      child: Form(
+                        key: _feeFormKey,
+                        child: TextFormField(
+                          controller: _feeController,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          decoration: const InputDecoration(
+                            labelText: 'Standard Delivery Fee (₱)',
+                            prefixText: '₱ ',
+                          ),
+                          validator: (v) {
+                            if (v == null || v.trim().isEmpty) {
+                              return 'Delivery fee is required';
+                            }
+                            final numVal = double.tryParse(v.trim());
+                            if (numVal == null || numVal < 0) {
+                              return 'Enter 0 or a positive amount';
+                            }
+                            return null;
+                          },
                         ),
                       ),
                     ),
@@ -406,6 +292,163 @@ class _ServicesPageState extends State<ServicesPage> {
             }),
         ],
       ),
+    );
+  }
+}
+
+class _ServiceFormDialog extends StatefulWidget {
+  final LaundryService? existing;
+
+  const _ServiceFormDialog({this.existing});
+
+  @override
+  State<_ServiceFormDialog> createState() => _ServiceFormDialogState();
+}
+
+class _ServiceFormDialogState extends State<_ServiceFormDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _nameController;
+  late final TextEditingController _descController;
+  late final TextEditingController _rateController;
+  late ServiceUnit _unit;
+  bool _isSubmitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController(text: widget.existing?.name ?? '');
+    _descController =
+        TextEditingController(text: widget.existing?.description ?? '');
+    _rateController = TextEditingController(
+      text: widget.existing?.rate.toStringAsFixed(2) ?? '',
+    );
+    _unit = widget.existing?.unit ?? ServiceUnit.kg;
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _descController.dispose();
+    _rateController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_isSubmitting || !(_formKey.currentState?.validate() ?? false)) return;
+    setState(() => _isSubmitting = true);
+    try {
+      final rate = double.parse(_rateController.text);
+      final admin = context.read<AdminProvider>();
+
+      if (widget.existing == null) {
+        final newService = LaundryService(
+          id: const Uuid().v4(),
+          name: _nameController.text.trim(),
+          description: _descController.text.trim(),
+          rate: rate,
+          unit: _unit,
+          iconKey: _unit == ServiceUnit.piece
+              ? 'dry_cleaning'
+              : 'local_laundry_service',
+          isActive: true,
+        );
+        await admin.addService(newService);
+      } else {
+        final updated = widget.existing!.copyWith(
+          name: _nameController.text.trim(),
+          description: _descController.text.trim(),
+          rate: rate,
+          unit: _unit,
+        );
+        await admin.updateService(updated);
+      }
+
+      if (!mounted) return;
+      Navigator.of(context).pop();
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(
+        widget.existing == null ? 'Add Service' : 'Edit Service',
+        style: AppTextStyles.titleMedium,
+      ),
+      content: SingleChildScrollView(
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: _nameController,
+                decoration: const InputDecoration(labelText: 'Service Name'),
+                validator: (v) => Validators.required(v, 'Service name'),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              TextFormField(
+                controller: _descController,
+                maxLines: 2,
+                decoration: const InputDecoration(labelText: 'Description'),
+                validator: (v) => Validators.required(v, 'Description'),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: _rateController,
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      decoration: const InputDecoration(
+                        labelText: 'Rate (₱)',
+                        prefixText: '₱',
+                      ),
+                      validator: (v) => Validators.positiveNumber(v, 'Rate'),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: DropdownButtonFormField<ServiceUnit>(
+                      isExpanded: true,
+                      initialValue: _unit,
+                      decoration: const InputDecoration(labelText: 'Unit'),
+                      items: const [
+                        DropdownMenuItem(
+                          value: ServiceUnit.kg,
+                          child: Text('per Kilogram (kg)'),
+                        ),
+                        DropdownMenuItem(
+                          value: ServiceUnit.piece,
+                          child: Text('per Piece (pc)'),
+                        ),
+                      ],
+                      onChanged: (val) {
+                        if (val != null) setState(() => _unit = val);
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        PrimaryButton(
+          label: 'Save',
+          isFullWidth: false,
+          isLoading: _isSubmitting,
+          onPressed: _submit,
+        ),
+      ],
     );
   }
 }

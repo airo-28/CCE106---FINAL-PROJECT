@@ -50,6 +50,8 @@ class _SalesReportPageState extends State<SalesReportPage> {
     double totalCash,
     double grandTotal,
   ) async {
+    final range = _dateRange;
+    if (range == null) return;
     final pdf = pw.Document();
 
     pdf.addPage(
@@ -92,7 +94,7 @@ class _SalesReportPageState extends State<SalesReportPage> {
             ),
             pw.SizedBox(height: 12),
             pw.Text(
-              'Date Range: ${Formatters.date(_dateRange!.start)} to ${Formatters.date(_dateRange!.end)}',
+              'Date Range: ${Formatters.date(range.start)} to ${Formatters.date(range.end)}',
               style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 12),
             ),
             pw.SizedBox(height: 16),

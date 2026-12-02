@@ -34,124 +34,9 @@ class _OrdersPageState extends State<OrdersPage> {
       return;
     }
 
-    final formKey = GlobalKey<FormState>();
-    final nameController = TextEditingController();
-    final mobileController = TextEditingController(text: '09');
-    final weightController = TextEditingController(text: '3.0');
-    LaundryService selectedService = services.first;
-
     showDialog(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) {
-          return AlertDialog(
-            title: const Row(
-              children: [
-                Icon(Icons.person_add_alt_1_outlined, color: AppColors.cobalt),
-                SizedBox(width: AppSpacing.sm),
-                Text('Add Walk-in Order', style: AppTextStyles.titleMedium),
-              ],
-            ),
-            content: SingleChildScrollView(
-              child: Form(
-                key: formKey,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Text(
-                      'Walk-in orders start as "Picked Up" at the shop.',
-                      style: AppTextStyles.label,
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    TextFormField(
-                      controller: nameController,
-                      decoration: const InputDecoration(
-                        labelText: 'Customer Name',
-                        prefixIcon: Icon(Icons.person_outline),
-                      ),
-                      validator: (v) => Validators.required(v, 'Customer name'),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    TextFormField(
-                      controller: mobileController,
-                      keyboardType: TextInputType.phone,
-                      decoration: const InputDecoration(
-                        labelText: 'Mobile Number',
-                        prefixIcon: Icon(Icons.phone_outlined),
-                      ),
-                      validator: Validators.mobile,
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    DropdownButtonFormField<LaundryService>(
-                      isExpanded: true,
-                      initialValue: selectedService,
-                      decoration: const InputDecoration(labelText: 'Service'),
-                      items: services
-                          .map(
-                            (s) => DropdownMenuItem(
-                              value: s,
-                              child: Text(
-                                '${s.name} (${Formatters.peso(s.rate)}/${s.unitLabel})',
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: (val) {
-                        if (val != null) {
-                          setDialogState(() => selectedService = val);
-                        }
-                      },
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    TextFormField(
-                      controller: weightController,
-                      keyboardType:
-                          const TextInputType.numberWithOptions(decimal: true),
-                      decoration: InputDecoration(
-                        labelText: 'Initial Weighed Quantity',
-                        suffixText: selectedService.unitLabel,
-                        prefixIcon: const Icon(Icons.scale_outlined),
-                      ),
-                      validator: (v) =>
-                          Validators.positiveNumber(v, 'Quantity/Weight'),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(),
-                child: const Text('Cancel'),
-              ),
-              PrimaryButton(
-                label: 'Create Order',
-                isFullWidth: false,
-                onPressed: () async {
-                  if (!formKey.currentState!.validate()) return;
-                  final weight = double.parse(weightController.text);
-                  await context.read<AdminProvider>().createWalkInOrder(
-                        customerName: nameController.text,
-                        mobile: mobileController.text,
-                        service: selectedService,
-                        weight: weight,
-                      );
-                  if (!ctx.mounted) return;
-                  Navigator.of(ctx).pop();
-                  if (!mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Walk-in order created'),
-                      backgroundColor: AppColors.success,
-                    ),
-                  );
-                },
-              ),
-            ],
-          );
-        },
-      ),
+      builder: (_) => _WalkInOrderDialog(services: services),
     );
   }
 
@@ -401,6 +286,153 @@ class _OrdersPageState extends State<OrdersPage> {
         label: const Text('Add Walk-in Order'),
         onPressed: _showAddWalkInDialog,
       ),
+    );
+  }
+}
+
+class _WalkInOrderDialog extends StatefulWidget {
+  final List<LaundryService> services;
+
+  const _WalkInOrderDialog({required this.services});
+
+  @override
+  State<_WalkInOrderDialog> createState() => _WalkInOrderDialogState();
+}
+
+class _WalkInOrderDialogState extends State<_WalkInOrderDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _nameController = TextEditingController();
+  final _mobileController = TextEditingController(text: '09');
+  final _weightController = TextEditingController(text: '3.0');
+  late LaundryService _selectedService;
+  bool _isSubmitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedService = widget.services.first;
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _mobileController.dispose();
+    _weightController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_isSubmitting || !(_formKey.currentState?.validate() ?? false)) return;
+    setState(() => _isSubmitting = true);
+    try {
+      final weight = double.parse(_weightController.text);
+      await context.read<AdminProvider>().createWalkInOrder(
+            customerName: _nameController.text,
+            mobile: _mobileController.text,
+            service: _selectedService,
+            weight: weight,
+          );
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Walk-in order created'),
+          backgroundColor: AppColors.success,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Row(
+        children: [
+          Icon(Icons.person_add_alt_1_outlined, color: AppColors.cobalt),
+          SizedBox(width: AppSpacing.sm),
+          Text('Add Walk-in Order', style: AppTextStyles.titleMedium),
+        ],
+      ),
+      content: SingleChildScrollView(
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Walk-in orders start as "Picked Up" at the shop.',
+                style: AppTextStyles.label,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              TextFormField(
+                controller: _nameController,
+                decoration: const InputDecoration(
+                  labelText: 'Customer Name',
+                  prefixIcon: Icon(Icons.person_outline),
+                ),
+                validator: (v) => Validators.required(v, 'Customer name'),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              TextFormField(
+                controller: _mobileController,
+                keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(
+                  labelText: 'Mobile Number',
+                  prefixIcon: Icon(Icons.phone_outlined),
+                ),
+                validator: Validators.mobile,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              DropdownButtonFormField<LaundryService>(
+                isExpanded: true,
+                initialValue: _selectedService,
+                decoration: const InputDecoration(labelText: 'Service'),
+                items: widget.services
+                    .map(
+                      (s) => DropdownMenuItem(
+                        value: s,
+                        child: Text(
+                          '${s.name} (${Formatters.peso(s.rate)}/${s.unitLabel})',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (val) {
+                  if (val != null) setState(() => _selectedService = val);
+                },
+              ),
+              const SizedBox(height: AppSpacing.md),
+              TextFormField(
+                controller: _weightController,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(
+                  labelText: 'Initial Weighed Quantity',
+                  suffixText: _selectedService.unitLabel,
+                  prefixIcon: const Icon(Icons.scale_outlined),
+                ),
+                validator: (v) =>
+                    Validators.positiveNumber(v, 'Quantity/Weight'),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        PrimaryButton(
+          label: 'Create Order',
+          isFullWidth: false,
+          isLoading: _isSubmitting,
+          onPressed: _submit,
+        ),
+      ],
     );
   }
 }

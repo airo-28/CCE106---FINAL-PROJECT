@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
+import '../core/config.dart';
 import '../data/models/models.dart';
 import '../data/repositories/repositories.dart';
 
@@ -124,6 +125,24 @@ class AdminProvider extends ChangeNotifier {
         .fold(0.0, (sum, o) => sum + o.total);
   }
 
+  /// Daily paid sales totals for the last 7 days (oldest to today).
+  List<double> get last7DaysSales {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    return List.generate(7, (index) {
+      final day = today.subtract(Duration(days: 6 - index));
+      return _allOrders
+          .where(
+            (o) =>
+                o.isPaid &&
+                o.createdAt.year == day.year &&
+                o.createdAt.month == day.month &&
+                o.createdAt.day == day.day,
+          )
+          .fold(0.0, (sum, o) => sum + o.total);
+    });
+  }
+
   // Filtered orders for Admin Orders Page
   List<LaundryOrder> get ordersListFiltered {
     return _allOrders.where((order) {
@@ -213,8 +232,10 @@ class AdminProvider extends ChangeNotifier {
   Future<double> getDeliveryFee() =>
       _servicesRepository.getDeliveryFee();
 
-  Future<void> updateDeliveryFee(double fee) =>
-      _servicesRepository.updateDeliveryFee(fee);
+  Future<void> updateDeliveryFee(double fee) {
+    AppConfig.defaultDeliveryFee = fee;
+    return _servicesRepository.updateDeliveryFee(fee);
+  }
 
   @override
   void dispose() {
