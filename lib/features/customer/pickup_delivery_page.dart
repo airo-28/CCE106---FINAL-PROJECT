@@ -50,14 +50,19 @@ class _PickupDeliveryPageState extends State<PickupDeliveryPage> {
       final now = DateTime.now().add(const Duration(hours: 2));
       _selectedDate = DateTime(now.year, now.month, now.day);
       _selectedTime = TimeOfDay(hour: now.hour, minute: now.minute);
-      _updateScheduleTime();
     }
 
-    if (draft.selectedAddress == null &&
-        user != null &&
-        user.savedAddresses.isNotEmpty) {
-      draft.setAddress(user.savedAddresses.first);
-    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (draft.scheduledAt == null) {
+        _updateScheduleTime();
+      }
+      if (draft.selectedAddress == null &&
+          user != null &&
+          user.savedAddresses.isNotEmpty) {
+        draft.setAddress(user.savedAddresses.first);
+      }
+    });
 
     _loadPSGC();
   }
@@ -192,6 +197,13 @@ class _PickupDeliveryPageState extends State<PickupDeliveryPage> {
     final savedAddresses = context.select<AuthProvider, List<Address>>(
       (a) => a.currentUser?.savedAddresses ?? const [],
     );
+    if (draft.selectedAddress == null && savedAddresses.length == 1) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && draft.selectedAddress == null) {
+          draft.setAddress(savedAddresses.first);
+        }
+      });
+    }
     final deliveryFee =
         context.select<ServicesProvider, double>((s) => s.deliveryFee);
 

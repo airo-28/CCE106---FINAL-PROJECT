@@ -134,4 +134,66 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(HomePage), findsOneWidget);
   });
+
+  testWidgets('PickupDeliveryPage preselects single saved address so Next is enabled',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final authRepo = MockAuthRepository(
+      initialUsers: const [
+        AppUser(
+          id: 'u1',
+          firstName: 'Maria',
+          lastName: 'Santos',
+          mobile: '09171234567',
+          email: 'maria@example.com',
+          role: UserRole.customer,
+          savedAddresses: [
+            Address(
+              id: 'a1',
+              province: 'Cotabato',
+              municipality: 'Tulunan',
+              barangay: 'Poblacion',
+              street: '10 Rizal St',
+            ),
+          ],
+        ),
+      ],
+      initialPasswords: const {'maria@example.com': 'Password123'},
+    );
+    final servicesRepo = MockServicesRepository();
+    addTearDown(servicesRepo.dispose);
+
+    final auth = AuthProvider(authRepository: authRepo);
+    await tester.runAsync(() => auth.login('maria@example.com', 'Password123'));
+
+    final draft = OrderDraftProvider()
+      ..setService(
+        const LaundryService(
+          id: 'svc-1',
+          name: 'Wash & Fold',
+          description: 'Everyday wash',
+          rate: 50,
+          unit: ServiceUnit.kg,
+        ),
+      );
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: auth),
+          ChangeNotifierProvider(
+            create: (_) => ServicesProvider(servicesRepository: servicesRepo),
+          ),
+          ChangeNotifierProvider.value(value: draft),
+        ],
+        child: const MaterialApp(home: PickupDeliveryPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(draft.selectedAddress?.id, 'a1');
+    expect(draft.isStep2Valid, isTrue);
+    final nextButton = tester.widget<ElevatedButton>(find.byType(ElevatedButton));
+    expect(nextButton.onPressed, isNotNull);
+  });
 }
