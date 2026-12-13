@@ -9,6 +9,7 @@ import 'providers/services_provider.dart';
 import 'providers/order_draft_provider.dart';
 import 'providers/orders_provider.dart';
 import 'providers/admin_provider.dart';
+import 'providers/inventory_provider.dart';
 
 class WashNowApp extends StatefulWidget {
   const WashNowApp({super.key});
@@ -22,6 +23,7 @@ class _WashNowAppState extends State<WashNowApp> {
   late final ServicesRepository _servicesRepo;
   late final OrdersRepository _ordersRepo;
   late final CustomersRepository _customersRepo;
+  late final InventoryRepository _inventoryRepo;
 
   @override
   void initState() {
@@ -33,11 +35,13 @@ class _WashNowAppState extends State<WashNowApp> {
       _servicesRepo = MockServicesRepository();
       _ordersRepo = mockOrders;
       _customersRepo = MockCustomersRepository(mockAuth, mockOrders);
+      _inventoryRepo = FakeInventoryRepository();
     } else {
       _authRepo = FirebaseAuthRepository();
       _servicesRepo = FirebaseServicesRepository();
       _ordersRepo = FirebaseOrdersRepository();
       _customersRepo = FirebaseCustomersRepository();
+      _inventoryRepo = FirebaseInventoryRepository();
     }
   }
 
@@ -50,6 +54,10 @@ class _WashNowAppState extends State<WashNowApp> {
     final orders = _ordersRepo;
     if (orders is MockOrdersRepository) {
       orders.dispose();
+    }
+    final inventory = _inventoryRepo;
+    if (inventory is FakeInventoryRepository) {
+      inventory.dispose();
     }
     super.dispose();
   }
@@ -76,6 +84,9 @@ class _WashNowAppState extends State<WashNowApp> {
             customersRepository: _customersRepo,
             servicesRepository: _servicesRepo,
           ),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => InventoryProvider(inventoryRepository: _inventoryRepo),
         ),
       ],
       child: MaterialApp(

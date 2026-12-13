@@ -25,6 +25,7 @@ Laundry services offered by DC Laundry.
 | `unit` | `string` | `'kg' \| 'piece'` |
 | `iconKey` | `string` | Icon key identifier |
 | `isActive` | `boolean` | Archived services have `isActive: false` |
+| `consumables` | `array<map>` | Each item: `{ itemId, quantity, basis ('perServiceUnit' \| 'perOrder') }` |
 
 ### 3. `orders/{orderId}`
 Customer and walk-in laundry orders.
@@ -64,3 +65,27 @@ Customer and walk-in laundry orders.
 | Field | Type | Notes |
 | :--- | :--- | :--- |
 | `lastNumber` | `number` | Monotonically incremented by `+1` in a transaction to generate `WN-0001` |
+
+### 6. `inventoryItems/{itemId}`
+| Field | Type | Notes |
+| :--- | :--- | :--- |
+| `name` | `string` | Supply item name |
+| `category` | `string` | `'detergent' \| 'fabricConditioner' \| 'fragrance' \| 'bleachStain' \| 'packaging' \| 'other'` |
+| `unit` | `string` | `'g' \| 'kg' \| 'ml' \| 'L' \| 'pcs'` |
+| `currentStock` | `number` | Current stock in item's own unit (may go negative on usage) |
+| `reorderLevel` | `number` | Low-stock threshold |
+| `unitCost` | `number?` | Optional cost per unit in PHP (`₱`) |
+| `isActive` | `boolean` | Active flag |
+| `createdAt` | `timestamp` | Creation timestamp |
+
+### 7. `stockMovements/{movementId}` (append-only ledger)
+| Field | Type | Notes |
+| :--- | :--- | :--- |
+| `itemId` | `string` | Target `inventoryItems` document ID |
+| `type` | `string` | `'restock' \| 'usage' \| 'adjustment' \| 'waste'` |
+| `quantityChange` | `number` | Signed change (`+` restock, `-` usage/waste) |
+| `note` | `string` | Reason or description |
+| `orderId` | `string?` | Optional linked order ID |
+| `orderNo` | `string?` | Optional linked order number |
+| `createdBy` | `string` | Staff `uid` |
+| `createdAt` | `timestamp` | Movement timestamp |

@@ -70,6 +70,16 @@ class FirebaseServicesRepository implements ServicesRepository {
 
   LaundryService _mapDocToService(DocumentSnapshot<Map<String, dynamic>> doc) {
     final data = doc.data()!;
+    final consumablesRaw = data['consumables'] as List<dynamic>? ?? [];
+    final consumables = consumablesRaw.map((c) {
+      final map = c as Map<String, dynamic>;
+      return ServiceConsumable(
+        itemId: map['itemId'] as String? ?? '',
+        quantity: (map['quantity'] as num?)?.toDouble() ?? 0.0,
+        basis: ConsumableBasis.fromString(map['basis'] as String?),
+      );
+    }).where((c) => c.itemId.isNotEmpty).toList();
+
     return LaundryService(
       id: doc.id,
       name: data['name'] ?? '',
@@ -78,6 +88,7 @@ class FirebaseServicesRepository implements ServicesRepository {
       unit: data['unit'] == 'piece' ? ServiceUnit.piece : ServiceUnit.kg,
       iconKey: data['iconKey'] ?? 'local_laundry_service',
       isActive: data['isActive'] ?? true,
+      consumables: consumables,
     );
   }
 
@@ -89,6 +100,13 @@ class FirebaseServicesRepository implements ServicesRepository {
       'unit': service.unit == ServiceUnit.piece ? 'piece' : 'kg',
       'iconKey': service.iconKey,
       'isActive': service.isActive,
+      'consumables': service.consumables
+          .map((c) => {
+                'itemId': c.itemId,
+                'quantity': c.quantity,
+                'basis': c.basis.name,
+              })
+          .toList(),
     };
   }
 }

@@ -99,6 +99,19 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Inventory items: staff (admin, cashier) read; admin write.
+    match /inventoryItems/{itemId} {
+      allow read: if isStaff();
+      allow write: if isAdmin();
+    }
+
+    // Stock movements (append-only ledger): staff read; admin create only.
+    match /stockMovements/{movementId} {
+      allow read: if isStaff();
+      allow create: if isAdmin();
+      allow update, delete: if false;
+    }
+
     // Deny everything else by default.
     match /{document=**} {
       allow read, write: if false;
