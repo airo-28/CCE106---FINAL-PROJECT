@@ -1,5 +1,6 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
@@ -30,6 +31,15 @@ class _SalesReportPageState extends State<SalesReportPage> {
       start: now.subtract(const Duration(days: 14)),
       end: now,
     );
+  }
+
+  String _formatShortRange(DateTimeRange range) {
+    final start = range.start;
+    final end = range.end;
+    if (start.year == end.year) {
+      return '${DateFormat('MMM d').format(start)} – ${DateFormat('MMM d, y').format(end)}';
+    }
+    return '${DateFormat('MMM d, y').format(start)} – ${DateFormat('MMM d, y').format(end)}';
   }
 
   Future<void> _pickDateRange() async {
@@ -361,18 +371,20 @@ class _SalesReportPageState extends State<SalesReportPage> {
         children: [
           // Date Range & Export Bar
           AppCard(
-            child: Row(
+            child: Wrap(
+              spacing: AppSpacing.md,
+              runSpacing: AppSpacing.sm,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Expanded(
-                  child: SecondaryButton(
-                    icon: Icons.date_range_outlined,
-                    label: _dateRange != null
-                        ? '${Formatters.date(_dateRange!.start)} – ${Formatters.date(_dateRange!.end)}'
-                        : 'Select Date Range',
-                    onPressed: _pickDateRange,
-                  ),
+                SecondaryButton(
+                  icon: Icons.date_range_outlined,
+                  isFullWidth: false,
+                  label: _dateRange != null
+                      ? _formatShortRange(_dateRange!)
+                      : 'Select Date Range',
+                  onPressed: _pickDateRange,
                 ),
-                const SizedBox(width: AppSpacing.md),
                 PrimaryButton(
                   icon: Icons.picture_as_pdf_outlined,
                   label: 'Export PDF',
@@ -425,23 +437,26 @@ class _SalesReportPageState extends State<SalesReportPage> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Total Sales (Selected Range)',
-                      style: AppTextStyles.caption.copyWith(
-                        color: Colors.white70,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Total Sales (Selected Range)',
+                        style: AppTextStyles.caption.copyWith(
+                          color: Colors.white70,
+                        ),
                       ),
-                    ),
-                    Text(
-                      'Verified paid transactions',
-                      style: AppTextStyles.label.copyWith(
-                        color: Colors.white54,
+                      Text(
+                        'Verified paid transactions',
+                        style: AppTextStyles.label.copyWith(
+                          color: Colors.white54,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
+                const SizedBox(width: AppSpacing.md),
                 Text(
                   Formatters.peso(grandTotal),
                   style: AppTextStyles.figureLarge.copyWith(
@@ -463,20 +478,21 @@ class _SalesReportPageState extends State<SalesReportPage> {
                   subtitle: 'Breakdown across laundry service types',
                 ),
                 const SizedBox(height: AppSpacing.lg),
-                SizedBox(
-                  height: 190,
-                  child: serviceTotals.isEmpty
-                      ? const EmptyState(
-                          icon: Icons.bar_chart_outlined,
-                          title: 'No paid orders',
-                          message: 'No paid orders found in this date range.',
-                        )
-                      : BarChart(
-                          duration: AppMotion.reduceMotion(context)
-                              ? Duration.zero
-                              : AppMotion.slow,
-                          curve: AppMotion.curve,
-                          BarChartData(
+                if (serviceTotals.isEmpty)
+                  const EmptyState(
+                    icon: Icons.bar_chart_outlined,
+                    title: 'No paid orders',
+                    message: 'No paid orders found in this date range.',
+                  )
+                else
+                  SizedBox(
+                    height: 190,
+                    child: BarChart(
+                      duration: AppMotion.reduceMotion(context)
+                          ? Duration.zero
+                          : AppMotion.slow,
+                      curve: AppMotion.curve,
+                      BarChartData(
                             alignment: BarChartAlignment.spaceAround,
                             maxY: (serviceTotals.values.fold<double>(
                                         0, (max, v) => v > max ? v : max) *
@@ -554,7 +570,7 @@ class _SalesReportPageState extends State<SalesReportPage> {
                             }).toList(),
                           ),
                         ),
-                ),
+                  ),
               ],
             ),
           ),

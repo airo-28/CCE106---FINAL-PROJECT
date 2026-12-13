@@ -51,8 +51,11 @@ class DashboardPage extends StatelessWidget {
         padding: AppSpacing.page,
         children: [
           // Overview Header & Date Range Chips
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
             children: [
               const Text('Overview', style: AppTextStyles.titleMedium),
               Wrap(
