@@ -1,48 +1,46 @@
 # WashNow — Screenshot Guide for Thesis Paper
 
-This guide details how to reach and capture each of the **20 screens** required for the student's paper screenshots manually in mock mode (`AppConfig.useMockData = true`).
+This guide details how to capture all **23 screens** using live **Firebase Auth + Cloud Firestore** accounts (`AppConfig.useMockData = false`).
 
-## Seeded Accounts
-
-| Role | Email | Password |
-| :--- | :--- | :--- |
-| **Customer (Active & Past Orders)** | `customer@washnow.demo` | `Demo1234` |
-| **New Customer (Empty History)** | `newuser@washnow.demo` | `Demo1234` |
-| **Admin (Shop Owner / Staff)** | `admin@washnow.demo` | `Demo1234` |
+## Accounts Required
+- **Customer (with orders)**: Self-registered via **Register** page (`role: "customer"`), after placing at least 1 active and 1 completed order.
+- **New Customer (empty history)**: Newly registered customer account with 0 orders.
+- **Admin**: Created in Firebase Console (`users/{uid}` with `role: "admin"`).
+- **Cashier (optional)**: Created in Firebase Console (`users/{uid}` with `role: "cashier"`).
 
 ---
 
-## 20 Screens Screenshot Mapping
+## 23 Screens Screenshot Mapping
 
-| # | Screen Name in Paper | Account to Use | Manual Navigation (Exact Taps) | Expected State & Details to Capture |
+| # | Screen Name | Account to Use | Manual Navigation (Exact Taps) | Expected State & Details to Capture |
 | :-: | :--- | :--- | :--- | :--- |
-| **1** | **Loading Page** | None (Splash) | Launch the app (captures during the first 2.5 seconds). | `WashNowLogo`, "WashNow", "DC Laundry • Tulunan, Cotabato", tagline, and loading spinner. |
-| **2** | **Login Page** | Logged out | Wait 2.5s after app launch, or tap **Log Out** from Profile / Admin sidebar. | `WashNowLogo` header, Email and Password fields, password visibility toggle, **Log In** button, and **Register** link. |
-| **3** | **Register Page** | Logged out | On Login Page, tap **Register**. | `WashNowLogo` header, Personal Information fields (name, mobile, email, password, confirm password), and Default Address section with PSGC dropdowns + street/landmark inputs. |
-| **4** | **Home Page (Customer Dashboard)** | `customer@washnow.demo` | Enter `customer@washnow.demo` / `Demo1234` and tap **Log In**. | Header with `WashNowLogo` and "Hello, Maria!", Active Order card (`WN-0001` in **Washing** status with **Track Order** button), "Our Services" list, and **Book a Pickup** button. |
-| **5** | **Select Service Page** | `customer@washnow.demo` | On Home Page, tap **Book a Pickup** (or tap any service card). | Step 1 of 3 header, service radio cards (`Wash & Fold`, `Wash & Iron`, `Dry Cleaning`), quantity `-`/`+` controls, special instructions input, and live "Estimated Subtotal" bottom bar. |
-| **6** | **Pickup and Delivery Page** | `customer@washnow.demo` | From Select Service Page, select a service/quantity and tap **Next**. | Step 2 of 3 header, Home Pickup vs Shop Drop-off and Delivery vs Shop Pickup toggles, Date (`showDatePicker`) & Time (`showTimePicker`) selectors, and saved Tulunan address cards. |
-| **7** | **Checkout and Payment Page** | `customer@washnow.demo` | From Pickup and Delivery Page, pick a future schedule/address and tap **Next**. | Step 3 of 3 header, Order Summary card with ticket divider (service, quantity, subtotal, delivery fee, total), schedule recap, GCash/Cash payment radios, and "Final amount is confirmed after your laundry is weighed." note. |
-| **8** | **Order Confirmation Page** | `customer@washnow.demo` | On Checkout & Payment Page, select **Cash** (or complete **GCash** mock sheet) and tap **Place Order**. | Lottie success animation, "Order Placed Successfully!", order number (`WN-0017`), summary card, **Track Order** button, and **Back to Home** button. |
-| **9** | **Order Tracking Page** | `customer@washnow.demo` | On Home Page (or Confirmation Page), tap **Track Order**. | Vertical `Stepper` with 5 stages (Order Placed, Picked Up, **Washing** active with timestamp, Ready for Delivery, Completed) and order details card below. |
-| **10** | **Order History Page** | `customer@washnow.demo` | On Home Page, tap the **Orders** tab in the bottom navigation bar. | **Active Orders** and **Past Orders** tabs. Tap **Past Orders** to show completed orders with dates, payment status, and **Reorder** buttons. |
-| **11** | **Empty Order History Message** | `newuser@washnow.demo` | Log out, log in as `newuser@washnow.demo` / `Demo1234`, then tap the **Orders** tab. | `EmptyState` showing laundry icon, "No active orders" / "No orders yet", guidance text, and **Book a Pickup** button. |
-| **12** | **Profile Page** | `customer@washnow.demo` | Log in as `customer@washnow.demo`, then tap the **Profile** tab in the bottom navigation bar. | Customer avatar & details (Maria Santos, mobile, email), Saved Addresses list with Add/Edit/Delete actions, DC Laundry shop hours card, and **Log Out** button. |
-| **13** | **Layout Sidebar (Admin)** | `admin@washnow.demo` | Log in as `admin@washnow.demo` / `Demo1234`, then tap the hamburger menu icon on the top-left of the AppBar (phone portrait). | Open `Drawer` showing `WashNowLogo`, "DC Laundry Admin", and navigation items: Dashboard, Orders, Schedule, Customers, Services, Sales Reports, and Log Out. |
-| **14** | **Dashboard Page (Admin)** | `admin@washnow.demo` | Log in as `admin@washnow.demo` / `Demo1234`. | Date filter chips (Today, 7 Days, 30 Days), 4 KPI stat cards, Total Sales card, `fl_chart` 7-day Sales Trend line chart, and Recent Orders list. |
-| **15** | **Orders Page (Admin)** | `admin@washnow.demo` | Open Admin Drawer and tap **Orders**. | Search bar, status filter chips (All, Order Placed, Picked Up, Washing, Ready for Delivery, Completed), order cards with status/payment chips, and **+ Walk-in Order** button. |
-| **16** | **Order Details and Update Status Page (Admin)** | `admin@washnow.demo` | On Admin Orders Page, tap any order card (e.g., `WN-0001`). | Customer contact & address card, editable Final Weighed Quantity field with **Save Weight** button, Payment status with **Mark as Paid** action, and vertical `Stepper` with **Move to next status** button. |
-| **17** | **Pickup and Delivery Schedule Page (Admin)** | `admin@washnow.demo` | Open Admin Drawer and tap **Schedule**. | Horizontal day/date selector ribbon, order count badge, and schedule cards grouped chronologically by time and barangay. |
-| **18** | **Customers Page (Admin)** | `admin@washnow.demo` | Open Admin Drawer and tap **Customers**. | Customer search field, total customer count header, and customer cards showing name, mobile, email, Tulunan barangay, and order count badge. |
-| **19** | **Services Page (Admin)** | `admin@washnow.demo` | Open Admin Drawer and tap **Services**. | Editable Delivery Fee card (`₱30`), **Add Service** button, and service cards with active switches, Edit, and Archive actions. |
-| **20** | **Sales Report Page (Admin)** | `admin@washnow.demo` | Open Admin Drawer and tap **Sales Reports**. | Date range picker button, **Export PDF** button, GCash & Cash revenue cards, Total Sales card, `fl_chart` bar chart by service, and paid orders `DataTable`. |
+| **1** | **Loading Page** | None (Splash) | Launch the app (captures during the first 1.2 seconds). | New **DC Ripple** SVG `WashNowLogo`, "WashNow", "DC Laundry • Tulunan, Cotabato", tagline, and loading spinner. |
+| **2** | **Login Page** | Logged out | Wait 1.2s after launch, or tap **Log Out** from Profile / Admin sidebar. | Hero `WashNowLogo` header, Email & Password fields, **Log In** button, and **Register** link. |
+| **3** | **Register Page** | Logged out | On Login Page, tap **Register**. | `WashNowLogo` header, Personal Info fields, and Default Address with PSGC dropdowns. |
+| **4** | **Home Page (Customer Dashboard)** | Customer | Sign in as Customer. | `DC Laundry • Tulunan` header, Active Order card with **Track Order**, SVG service cards, and **Book a Pickup** FAB. |
+| **5** | **Select Service Page** | Customer | Tap **Book a Pickup** or any service card. | Step 1 of 3 header, SVG service cards, unit-aware `-`/`+` quantity controls, instructions, and live Estimated Subtotal bar. |
+| **6** | **Pickup and Delivery Page** | Customer | Tap **Next** from Select Service. | Step 2 of 3 header, Home Pickup/Shop Drop-off & Delivery/Shop Pickup toggles, Date & Time pickers, and saved address. |
+| **7** | **Checkout and Payment Page** | Customer | Tap **Next** from Pickup and Delivery. | Step 3 of 3 header, Order Summary card with ticket divider, GCash/Cash radios, and Place Order button. |
+| **8** | **Order Confirmation Page** | Customer | Tap **Place Order** on Checkout. | Lottie success animation, "Order Placed Successfully!", sequential `WN-XXXX` order number, and **Track Order** / **Back to Home**. |
+| **9** | **Order Tracking Page** | Customer | Tap **Track Order** from Home or Confirmation. | Animated vertical `Stepper` with 5 stages, single live pulse on active step, and Order Information card. |
+| **10** | **Order History Page** | Customer | Tap **Orders** tab (SVG icon) in bottom navigation. | **Active Orders** and **Past Orders** tabs with status chips and **Reorder** buttons. |
+| **11** | **Empty Order History Message** | New Customer | Sign in as New Customer (0 orders) and tap **Orders** tab. | Animated `EmptyState` with custom `empty_orders` SVG illustration, "No active orders", and **Book a Pickup** button. |
+| **12** | **Profile Page** | Customer | Tap **Profile** tab (SVG icon) in bottom navigation. | Customer details, Saved Addresses list with Add/Edit/Delete, DC Laundry shop hours card, and **Log Out** button. |
+| **13** | **Layout Sidebar (Admin)** | Admin | Sign in as Admin and tap the top-left menu icon (phone portrait). | `Drawer` with `WashNowLogo`, `WashNow Admin`, and items: Dashboard, Orders, Schedule, Customers, Services, Inventory, Sales Reports, Log Out. |
+| **14** | **Dashboard Page (Admin)** | Admin | Sign in as Admin. | Date filter chips, count-up KPI stat cards, Total Sales card, animated 7-day `LineChart`, **Low Stock Supplies** card, and Recent Orders. |
+| **15** | **Orders Page (Admin)** | Admin / Cashier | Open Drawer and tap **Orders**. | Search bar, status filter chips, order cards, and **+ Walk-in Order** button. |
+| **16** | **Order Details Page (Admin)** | Admin | Tap any order card on Orders Page. | Contact & address card, Final Weighed Quantity + **Save Weight**, **Mark as Paid**, and `Stepper` with **Move to next status** (auto-deducts supplies on Washing). |
+| **17** | **Pickup and Delivery Schedule Page** | Admin / Cashier | Open Drawer and tap **Schedule**. | Horizontal day/date selector ribbon and schedule cards grouped by time and barangay. |
+| **18** | **Customers Page (Admin)** | Admin / Cashier | Open Drawer and tap **Customers**. | Customer search field, total count, and customer cards with barangay and order count badge. |
+| **19** | **Services Page (Admin)** | Admin | Open Drawer and tap **Services**. | Editable Delivery Fee card, **Add Service** button, and service cards with active switches, **Supplies** button, Edit, and Archive. |
+| **20** | **Service Usage Setup Page** | Admin | On Services Page, tap **Supplies** on any service card. | Service header with estimated supply cost per order, linked consumables list, **Add Supply** dialog, and **Save Usage Setup** button. |
+| **21** | **Inventory Page** | Admin / Cashier | Open Drawer and tap **Inventory**. | Search bar, category chips, supply cards with SVG category icons & `OK`/`Low`/`Out` chips, **Add Item** button (or quick-add 0-stock chips when empty). |
+| **22** | **Inventory Item Details Page** | Admin / Cashier | Tap any item card on Inventory Page. | Current stock, status badge, reorder level, **Restock** & **Adjust** buttons (admin only), and newest-first movement history ledger. |
+| **23** | **Sales Report Page (Admin)** | Admin | Open Drawer and tap **Sales Reports**. | Date range picker, **Export PDF**, GCash/Cash/Total cards, animated bar chart, **Supplies Used** section, and Paid Orders table. |
 
 ---
 
 ## Student Name Tag on Proof Screenshots
-
-To display your name in the AppBar subtitle of every screen:
 1. Open `lib/core/config.dart`.
-2. Ensure `AppConfig.showStudentTag = true;`.
-3. Set `AppConfig.studentName = 'Your Full Name';`.
-4. Hot restart the app.
+2. Ensure `AppConfig.showStudentTag = true;` and `AppConfig.studentName` is set.
+3. Hot restart the app.
