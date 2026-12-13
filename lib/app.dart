@@ -69,8 +69,13 @@ class _WashNowAppState extends State<WashNowApp> {
         ChangeNotifierProvider(
           create: (_) => AuthProvider(authRepository: _authRepo),
         ),
-        ChangeNotifierProvider(
-          create: (_) => ServicesProvider(servicesRepository: _servicesRepo),
+        ChangeNotifierProxyProvider<AuthProvider, ServicesProvider>(
+          create: (_) => ServicesProvider(
+            servicesRepository: _servicesRepo,
+            autoSubscribe: false,
+          ),
+          update: (_, auth, prev) =>
+              prev!..syncAuth(isAuthenticated: auth.isAuthenticated),
         ),
         ChangeNotifierProvider(
           create: (_) => OrderDraftProvider(),
@@ -78,15 +83,29 @@ class _WashNowAppState extends State<WashNowApp> {
         ChangeNotifierProvider(
           create: (_) => OrdersProvider(ordersRepository: _ordersRepo),
         ),
-        ChangeNotifierProvider(
+        ChangeNotifierProxyProvider<AuthProvider, AdminProvider>(
           create: (_) => AdminProvider(
             ordersRepository: _ordersRepo,
             customersRepository: _customersRepo,
             servicesRepository: _servicesRepo,
+            autoSubscribe: false,
           ),
+          update: (_, auth, prev) => prev!
+            ..syncAuth(
+              isStaff: auth.isStaff,
+              userId: auth.currentUser?.id,
+            ),
         ),
-        ChangeNotifierProvider(
-          create: (_) => InventoryProvider(inventoryRepository: _inventoryRepo),
+        ChangeNotifierProxyProvider<AuthProvider, InventoryProvider>(
+          create: (_) => InventoryProvider(
+            inventoryRepository: _inventoryRepo,
+            autoSubscribe: false,
+          ),
+          update: (_, auth, prev) => prev!
+            ..syncAuth(
+              isStaff: auth.isStaff,
+              userId: auth.currentUser?.id,
+            ),
         ),
       ],
       child: MaterialApp(

@@ -196,7 +196,14 @@ class _CustomersPageState extends State<CustomersPage> {
           Expanded(
             child: admin.isLoading
                 ? const SkeletonCardList(itemCount: 4)
-                : customers.isEmpty
+                : admin.errorMessage != null
+                    ? EmptyState(
+                        isError: true,
+                        icon: Icons.error_outline,
+                        title: 'Unable to load customers',
+                        message: admin.errorMessage!,
+                      )
+                    : customers.isEmpty
                     ? const EmptyState(
                         icon: Icons.people_outline,
                         title: 'No customers found',

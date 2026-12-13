@@ -118,7 +118,14 @@ class _OrdersPageState extends State<OrdersPage> {
           Expanded(
             child: admin.isLoading
                 ? const SkeletonCardList(itemCount: 4)
-                : orders.isEmpty
+                : admin.errorMessage != null
+                    ? EmptyState(
+                        isError: true,
+                        icon: Icons.error_outline,
+                        title: 'Unable to load orders',
+                        message: admin.errorMessage!,
+                      )
+                    : orders.isEmpty
                     ? EmptyState(
                         icon: Icons.search_off_outlined,
                         title: 'No matching orders',

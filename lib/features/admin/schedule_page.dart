@@ -169,7 +169,14 @@ class _SchedulePageState extends State<SchedulePage> {
           Expanded(
             child: admin.isLoading
                 ? const SkeletonCardList(itemCount: 3)
-                : grouped.isEmpty
+                : admin.errorMessage != null
+                    ? EmptyState(
+                        isError: true,
+                        icon: Icons.error_outline,
+                        title: 'Unable to load schedule',
+                        message: admin.errorMessage!,
+                      )
+                    : grouped.isEmpty
                     ? EmptyState(
                         icon: Icons.event_available_outlined,
                         title: 'No tasks scheduled',

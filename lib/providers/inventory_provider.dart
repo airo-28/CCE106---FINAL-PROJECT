@@ -13,20 +13,21 @@ class InventoryProvider extends ChangeNotifier {
   List<InventoryItem> _items = [];
   List<StockMovement> _movements = [];
   bool _isLoading = true;
+  String? _errorMessage;
+  String? _subscribedUserId;
+  bool _subscribedIsStaff = false;
   StreamSubscription<List<InventoryItem>>? _itemsSub;
   StreamSubscription<List<StockMovement>>? _movementsSub;
 
-  InventoryProvider({required InventoryRepository inventoryRepository})
-      : _inventoryRepository = inventoryRepository {
-    _itemsSub = _inventoryRepository.watchItems().listen((list) {
-      _items = list;
+  InventoryProvider({
+    required InventoryRepository inventoryRepository,
+    bool autoSubscribe = true,
+  }) : _inventoryRepository = inventoryRepository {
+    if (autoSubscribe) {
+      _startSubscriptions();
+    } else {
       _isLoading = false;
-      notifyListeners();
-    });
-    _movementsSub = _inventoryRepository.watchAllMovements().listen((list) {
-      _movements = list;
-      notifyListeners();
-    });
+    }
   }
 
   List<InventoryItem> get items => _items;
@@ -34,6 +35,68 @@ class InventoryProvider extends ChangeNotifier {
       _items.where((i) => i.isActive).toList();
   List<StockMovement> get movements => _movements;
   bool get isLoading => _isLoading;
+  String? get errorMessage => _errorMessage;
+
+  /// Subscribes only when a staff user (admin/cashier) is signed in, and
+  /// re-subscribes on user or role change.
+  void syncAuth({required bool isStaff, String? userId}) {
+    if (!isStaff || userId == null) {
+      if (_subscribedIsStaff || _itemsSub != null || _movementsSub != null) {
+        _stopSubscriptions();
+      }
+      return;
+    }
+    if (_subscribedIsStaff && _subscribedUserId == userId) return;
+    _subscribedUserId = userId;
+    _subscribedIsStaff = true;
+    _startSubscriptions();
+  }
+
+  void _startSubscriptions() {
+    _itemsSub?.cancel();
+    _movementsSub?.cancel();
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    _itemsSub = _inventoryRepository.watchItems().listen(
+      (list) {
+        _items = list;
+        _isLoading = false;
+        _errorMessage = null;
+        notifyListeners();
+      },
+      onError: (Object e) {
+        _errorMessage = e.toString();
+        _isLoading = false;
+        notifyListeners();
+      },
+    );
+    _movementsSub = _inventoryRepository.watchAllMovements().listen(
+      (list) {
+        _movements = list;
+        notifyListeners();
+      },
+      onError: (Object e) {
+        _errorMessage ??= e.toString();
+        notifyListeners();
+      },
+    );
+  }
+
+  void _stopSubscriptions() {
+    _subscribedUserId = null;
+    _subscribedIsStaff = false;
+    _itemsSub?.cancel();
+    _itemsSub = null;
+    _movementsSub?.cancel();
+    _movementsSub = null;
+    _items = [];
+    _movements = [];
+    _isLoading = false;
+    _errorMessage = null;
+    notifyListeners();
+  }
 
   Map<String, InventoryItem> get itemsById => {
         for (final item in _items) item.id: item,

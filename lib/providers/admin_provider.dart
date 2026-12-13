@@ -23,18 +23,27 @@ class AdminProvider extends ChangeNotifier {
   StreamSubscription? _ordersSub;
   StreamSubscription? _customersSub;
   bool _isLoading = true;
+  String? _errorMessage;
+  String? _subscribedUserId;
+  bool _subscribedIsStaff = false;
 
   AdminProvider({
     required OrdersRepository ordersRepository,
     required CustomersRepository customersRepository,
     required ServicesRepository servicesRepository,
+    bool autoSubscribe = true,
   })  : _ordersRepository = ordersRepository,
         _customersRepository = customersRepository,
         _servicesRepository = servicesRepository {
-    _init();
+    if (autoSubscribe) {
+      _startSubscriptions();
+    } else {
+      _isLoading = false;
+    }
   }
 
   bool get isLoading => _isLoading;
+  String? get errorMessage => _errorMessage;
   AdminDateRange get selectedRange => _selectedRange;
   String get ordersSearchQuery => _ordersSearchQuery;
   OrderStatus? get statusFilter => _statusFilter;
@@ -47,17 +56,66 @@ class AdminProvider extends ChangeNotifier {
   Stream<List<AppUser>> watchCustomers() => _customersRepository.watchCustomers();
   Stream<List<LaundryService>> watchServices() => _servicesRepository.watchServices();
 
-  void _init() {
-    _ordersSub = _ordersRepository.watchAllOrders().listen((orders) {
-      _allOrders = orders;
-      _isLoading = false;
-      notifyListeners();
-    });
+  /// Subscribes only when a staff user (admin/cashier) is signed in, and
+  /// re-subscribes on user or role change.
+  void syncAuth({required bool isStaff, String? userId}) {
+    if (!isStaff || userId == null) {
+      if (_subscribedIsStaff || _ordersSub != null || _customersSub != null) {
+        _stopSubscriptions();
+      }
+      return;
+    }
+    if (_subscribedIsStaff && _subscribedUserId == userId) return;
+    _subscribedUserId = userId;
+    _subscribedIsStaff = true;
+    _startSubscriptions();
+  }
 
-    _customersSub = _customersRepository.watchCustomers().listen((customers) {
-      _allCustomers = customers;
-      notifyListeners();
-    });
+  void _startSubscriptions() {
+    _ordersSub?.cancel();
+    _customersSub?.cancel();
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    _ordersSub = _ordersRepository.watchAllOrders().listen(
+      (orders) {
+        _allOrders = orders;
+        _isLoading = false;
+        _errorMessage = null;
+        notifyListeners();
+      },
+      onError: (Object e) {
+        _errorMessage = e.toString();
+        _isLoading = false;
+        notifyListeners();
+      },
+    );
+
+    _customersSub = _customersRepository.watchCustomers().listen(
+      (customers) {
+        _allCustomers = customers;
+        notifyListeners();
+      },
+      onError: (Object e) {
+        _errorMessage ??= e.toString();
+        notifyListeners();
+      },
+    );
+  }
+
+  void _stopSubscriptions() {
+    _subscribedUserId = null;
+    _subscribedIsStaff = false;
+    _ordersSub?.cancel();
+    _ordersSub = null;
+    _customersSub?.cancel();
+    _customersSub = null;
+    _allOrders = [];
+    _allCustomers = [];
+    _isLoading = false;
+    _errorMessage = null;
+    notifyListeners();
   }
 
   void setDateRange(AdminDateRange range) {

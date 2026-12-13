@@ -232,6 +232,13 @@ class _HomePageState extends State<HomePage> {
 
               if (servicesProv.isLoading)
                 const SkeletonCardList(itemCount: 3, padding: EdgeInsets.zero)
+              else if (servicesProv.errorMessage != null)
+                EmptyState(
+                  isError: true,
+                  icon: Icons.error_outline,
+                  title: 'Unable to load services',
+                  message: servicesProv.errorMessage!,
+                )
               else if (servicesProv.activeServices.isEmpty)
                 const EmptyState(
                   icon: Icons.local_laundry_service_outlined,

@@ -276,6 +276,14 @@ class _SalesReportPageState extends State<SalesReportPage> {
     if (admin.isLoading) {
       return const SkeletonCardList(itemCount: 4);
     }
+    if (admin.errorMessage != null) {
+      return EmptyState(
+        isError: true,
+        icon: Icons.error_outline,
+        title: 'Unable to load sales report',
+        message: admin.errorMessage!,
+      );
+    }
 
     final paidOrders = admin.allOrders.where((o) {
       if (!o.isPaid) return false;

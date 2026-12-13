@@ -23,6 +23,14 @@ class DashboardPage extends StatelessWidget {
     if (admin.isLoading) {
       return const SkeletonCardList(itemCount: 4);
     }
+    if (admin.errorMessage != null) {
+      return EmptyState(
+        isError: true,
+        icon: Icons.error_outline,
+        title: 'Unable to load dashboard',
+        message: admin.errorMessage!,
+      );
+    }
 
     final recentOrders = admin.allOrders.take(5).toList();
     final dailySales = admin.last7DaysSales;

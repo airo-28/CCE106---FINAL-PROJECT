@@ -100,6 +100,14 @@ class _InventoryPageState extends State<InventoryPage> {
     if (inv.isLoading) {
       return const SkeletonCardList(itemCount: 4);
     }
+    if (inv.errorMessage != null) {
+      return EmptyState(
+        isError: true,
+        icon: Icons.error_outline,
+        title: 'Unable to load inventory',
+        message: inv.errorMessage!,
+      );
+    }
 
     final query = _searchController.text.trim().toLowerCase();
     final filtered = inv.items.where((item) {
