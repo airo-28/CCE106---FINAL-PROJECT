@@ -56,6 +56,8 @@ Customer and walk-in laundry orders.
 | `isWalkIn` | `boolean` | `true` for shop walk-in orders |
 | `inventoryDeducted` | `boolean` | `false` by default; `true` once washing consumables are deducted |
 
+> **Known Limitation**: Final-weight edits performed *after* an order has already moved to `washing` (`inventoryDeducted: true`) do not re-deduct or adjust inventory movements.
+
 ### 4. `settings/app`
 | Field | Type | Notes |
 | :--- | :--- | :--- |

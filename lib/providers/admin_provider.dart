@@ -213,6 +213,24 @@ class AdminProvider extends ChangeNotifier {
     return await _ordersRepository.updateStatus(orderId, nextStatus);
   }
 
+  /// Advances status by 1 step, deducting inventory atomically when moving to Washing.
+  Future<List<String>> advanceOrderStatus(
+    LaundryOrder order, {
+    required String performedBy,
+  }) async {
+    final next = order.status.next;
+    if (next == null) return const [];
+    if (next == OrderStatus.washing) {
+      final result = await _ordersRepository.moveToWashingAndDeduct(
+        orderId: order.id,
+        performedBy: performedBy,
+      );
+      return result.lowStockWarnings;
+    }
+    await _ordersRepository.updateStatus(order.id, next);
+    return const [];
+  }
+
   Future<LaundryOrder> updateOrderWeight(String orderId, double weight) async {
     return await _ordersRepository.updateFinalQuantity(orderId, weight);
   }

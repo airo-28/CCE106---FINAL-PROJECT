@@ -5,7 +5,9 @@ import 'package:provider/provider.dart';
 import '../../core/formatters.dart';
 import '../../core/routes.dart';
 import '../../core/theme.dart';
+import '../../data/services/inventory_rules.dart';
 import '../../providers/admin_provider.dart';
+import '../../providers/inventory_provider.dart';
 import '../shared/shared.dart';
 
 class DashboardPage extends StatelessWidget {
@@ -14,6 +16,8 @@ class DashboardPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final admin = context.watch<AdminProvider>();
+    final inv = context.watch<InventoryProvider>();
+    final lowStockItems = inv.lowOrOutItems;
 
     if (admin.isLoading) {
       return const SkeletonCardList(itemCount: 4);
@@ -253,6 +257,86 @@ class DashboardPage extends StatelessWidget {
               ],
             ),
           ),
+          const SizedBox(height: AppSpacing.xl),
+
+          // Low Stock Supplies Card
+          SectionHeader(
+            title: 'Low Stock Supplies',
+            actionLabel: 'Inventory',
+            onAction: () =>
+                Navigator.of(context).pushReplacementNamed(Routes.adminInventory),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          if (lowStockItems.isEmpty)
+            AppCard(
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.check_circle_outline,
+                    color: AppColors.success,
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Text(
+                      inv.items.isEmpty
+                          ? 'No inventory items added yet.'
+                          : 'All supplies are above reorder levels.',
+                      style: AppTextStyles.caption,
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else
+            AppCard(
+              child: Column(
+                children: lowStockItems.take(4).map((item) {
+                  final status = InventoryRules.stockStatus(item);
+                  final isOut = status == StockStatus.out;
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            item.name,
+                            style: AppTextStyles.bodyMedium,
+                          ),
+                        ),
+                        Text(
+                          '${item.currentStock.toStringAsFixed(1)} ${item.unit.label}',
+                          style: AppTextStyles.figure.copyWith(
+                            fontSize: 13,
+                            color: isOut ? AppColors.error : AppColors.warning,
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.sm,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isOut
+                                ? AppColors.errorSurface
+                                : AppColors.warningSurface,
+                            borderRadius: AppRadius.tagAll,
+                          ),
+                          child: Text(
+                            status.label,
+                            style: AppTextStyles.label.copyWith(
+                              fontSize: 11,
+                              color:
+                                  isOut ? AppColors.error : AppColors.warning,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
           const SizedBox(height: AppSpacing.xl),
 
           // Recent Orders

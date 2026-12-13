@@ -22,9 +22,12 @@ WashNow is a Flutter mobile app for DC Laundry (Tulunan, Cotabato, Philippines) 
 - **v3 Phase 2b (Inventory Screens)**:
   - Added `InventoryPage` (`/admin/inventory`), `InventoryItemDetailsPage` (`/admin/inventory/details`), and `ServiceUsageSetupPage` (`/admin/services/usage`).
   - Wired new routes in `routes.dart`, added Inventory nav item to `AdminShell`, and linked `Supplies` button on `ServicesPage`.
-  - Verified `flutter analyze` (`No issues found!`) and `flutter test` (38/38 passed).
+- **v3 Phase 2c (Auto-Deduction & Reporting)**:
+  - Implemented single-transaction Washing auto-deduction (`moveToWashingAndDeduct`), non-blocking low/negative stock warnings, and `inventoryDeducted` guard.
+  - Added **Low Stock Supplies** card to `DashboardPage` and **Supplies Used** section + PDF table to `SalesReportPage`.
+  - Documented known limitation (post-Washing weight edits do not re-deduct) and added `docs/FIREBASE_TEST_CHECKLIST.md`.
+  - Verified `flutter analyze` (`No issues found!`) and `flutter test` (39/39 passed).
 
 ## Remaining (v3-firebase)
-- **Phase 2c**: Washing auto-deduction transaction, Dashboard Low Stock card, Sales Report Supplies Used section & PDF, `docs/FIREBASE_TEST_CHECKLIST.md`.
-- **Phase 3 (Optional)**: Cashier role UI filtering.
+- **Phase 3 (Optional)**: Cashier role UI filtering (only on `"do cashier"`).
 - **Phase 4–7**: New SVG logo + icon set, motion system, full-screen redesign pass, final docs & verification.

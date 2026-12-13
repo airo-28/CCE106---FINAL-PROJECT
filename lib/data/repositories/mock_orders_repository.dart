@@ -1,17 +1,28 @@
+// ignore_for_file: prefer_initializing_formals
 import 'dart:async';
-import '../models/laundry_order.dart';
+import '../models/models.dart';
+import '../repositories/fake_inventory_repository.dart';
 import '../repositories/orders_repository.dart';
+import '../repositories/services_repository.dart';
 import '../services/business_rules.dart';
+import '../services/inventory_rules.dart';
 
 /// In-memory mock implementation of [OrdersRepository] for tests.
 class MockOrdersRepository implements OrdersRepository {
   final List<LaundryOrder> _orders = [];
   final _allController = StreamController<List<LaundryOrder>>.broadcast();
   final Map<String, StreamController<LaundryOrder?>> _orderControllers = {};
+  final ServicesRepository? _servicesRepository;
+  final FakeInventoryRepository? _inventoryRepository;
   int _orderCounter;
 
-  MockOrdersRepository({List<LaundryOrder> initialOrders = const []})
-      : _orderCounter = initialOrders.length {
+  MockOrdersRepository({
+    List<LaundryOrder> initialOrders = const [],
+    ServicesRepository? servicesRepository,
+    FakeInventoryRepository? inventoryRepository,
+  })  : _orderCounter = initialOrders.length,
+        _servicesRepository = servicesRepository,
+        _inventoryRepository = inventoryRepository {
     _orders.addAll(initialOrders);
     _emitAll();
   }
@@ -90,6 +101,72 @@ class MockOrdersRepository implements OrdersRepository {
     );
     _emitAll();
     return _orders[idx];
+  }
+
+  @override
+  Future<StatusTransitionResult> moveToWashingAndDeduct({
+    required String orderId,
+    required String performedBy,
+  }) async {
+    final idx = _orders.indexWhere((o) => o.id == orderId);
+    if (idx < 0) throw Exception('Order not found');
+
+    final order = _orders[idx];
+    if (!BusinessRules.canTransition(order.status, OrderStatus.washing)) {
+      throw Exception(
+        'Cannot move from ${order.status.label} to ${OrderStatus.washing.label}',
+      );
+    }
+
+    final warnings = <String>[];
+    var deducted = order.inventoryDeducted;
+    final serviceId = order.serviceId;
+    final inv = _inventoryRepository;
+    final svcRepo = _servicesRepository;
+
+    if (!deducted &&
+        serviceId != null &&
+        serviceId.isNotEmpty &&
+        inv != null &&
+        svcRepo != null) {
+      final service = await svcRepo.getService(serviceId);
+      if (service != null) {
+        final usageMap = InventoryRules.consumptionForOrder(
+          consumables: service.consumables,
+          effectiveQuantity: order.effectiveQuantity,
+        );
+        for (final entry in usageMap.entries) {
+          final item = await inv.watchItem(entry.key).first;
+          if (item == null) continue;
+          await inv.adjustItem(
+            itemId: entry.key,
+            quantityChange: -entry.value,
+            type: StockMovementType.usage,
+            createdBy: performedBy,
+            note: 'Washing ${order.orderNo}',
+          );
+          final updatedItem = await inv.watchItem(entry.key).first;
+          if (updatedItem != null &&
+              updatedItem.currentStock <= updatedItem.reorderLevel) {
+            warnings.add(
+              '${updatedItem.name}: ${updatedItem.currentStock.toStringAsFixed(1)} ${updatedItem.unit.label} remaining',
+            );
+          }
+        }
+      }
+      deducted = true;
+    }
+
+    final updatedHistory = Map<OrderStatus, DateTime>.from(order.statusHistory)
+      ..[OrderStatus.washing] = DateTime.now();
+
+    _orders[idx] = order.copyWith(
+      status: OrderStatus.washing,
+      statusHistory: updatedHistory,
+      inventoryDeducted: deducted,
+    );
+    _emitAll();
+    return StatusTransitionResult(_orders[idx], warnings);
   }
 
   @override

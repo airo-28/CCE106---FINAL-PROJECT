@@ -8,6 +8,7 @@ import '../../core/formatters.dart';
 import '../../core/theme.dart';
 import '../../data/models/models.dart';
 import '../../providers/admin_provider.dart';
+import '../../providers/inventory_provider.dart';
 import '../shared/shared.dart';
 
 class SalesReportPage extends StatefulWidget {
@@ -49,6 +50,7 @@ class _SalesReportPageState extends State<SalesReportPage> {
     double totalGcash,
     double totalCash,
     double grandTotal,
+    List<_SupplyUsageSummary> suppliesUsed,
   ) async {
     final range = _dateRange;
     if (range == null) return;
@@ -217,6 +219,33 @@ class _SalesReportPageState extends State<SalesReportPage> {
                   const pw.BoxDecoration(color: PdfColors.grey200),
               cellAlignment: pw.Alignment.centerLeft,
             ),
+            if (suppliesUsed.isNotEmpty) ...[
+              pw.SizedBox(height: 20),
+              pw.Text(
+                'Supplies Used',
+                style:
+                    pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
+              ),
+              pw.SizedBox(height: 8),
+              pw.TableHelper.fromTextArray(
+                headers: ['Supply Item', 'Quantity Used', 'Est. Cost (PHP)'],
+                data: suppliesUsed
+                    .map(
+                      (s) => [
+                        s.name,
+                        '${s.quantityUsed.toStringAsFixed(1)} ${s.unit}',
+                        s.estimatedCost != null
+                            ? Formatters.peso(s.estimatedCost!)
+                            : '—',
+                      ],
+                    )
+                    .toList(),
+                headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+                headerDecoration:
+                    const pw.BoxDecoration(color: PdfColors.grey200),
+                cellAlignment: pw.Alignment.centerLeft,
+              ),
+            ],
             pw.SizedBox(height: 24),
             pw.Align(
               alignment: pw.Alignment.centerRight,
@@ -241,6 +270,7 @@ class _SalesReportPageState extends State<SalesReportPage> {
   @override
   Widget build(BuildContext context) {
     final admin = context.watch<AdminProvider>();
+    final inv = context.watch<InventoryProvider>();
 
     if (admin.isLoading) {
       return const SkeletonCardList(itemCount: 4);
@@ -281,6 +311,41 @@ class _SalesReportPageState extends State<SalesReportPage> {
 
     final grandTotal = totalGcash + totalCash;
 
+    final Map<String, double> usageByItem = {};
+    for (final m in inv.movements) {
+      if (m.type != StockMovementType.usage) continue;
+      if (_dateRange != null) {
+        final start = DateTime(
+          _dateRange!.start.year,
+          _dateRange!.start.month,
+          _dateRange!.start.day,
+        );
+        final end = DateTime(
+          _dateRange!.end.year,
+          _dateRange!.end.month,
+          _dateRange!.end.day,
+          23,
+          59,
+          59,
+        );
+        if (m.createdAt.isBefore(start) || m.createdAt.isAfter(end)) continue;
+      }
+      final used = m.quantityChange < 0 ? -m.quantityChange : m.quantityChange;
+      usageByItem[m.itemId] = (usageByItem[m.itemId] ?? 0.0) + used;
+    }
+
+    final itemsById = inv.itemsById;
+    final suppliesUsed = usageByItem.entries.map((e) {
+      final item = itemsById[e.key];
+      final cost = item?.unitCost != null ? item!.unitCost! * e.value : null;
+      return _SupplyUsageSummary(
+        name: item?.name ?? 'Removed supply',
+        unit: item?.unit.label ?? '',
+        quantityUsed: e.value,
+        estimatedCost: cost,
+      );
+    }).toList();
+
     return Scaffold(
       body: ListView(
         padding: AppSpacing.page,
@@ -310,6 +375,7 @@ class _SalesReportPageState extends State<SalesReportPage> {
                     totalGcash,
                     totalCash,
                     grandTotal,
+                    suppliesUsed,
                   ),
                 ),
               ],
@@ -566,10 +632,64 @@ class _SalesReportPageState extends State<SalesReportPage> {
             ),
           ),
           const SizedBox(height: AppSpacing.base),
+          const SectionHeader(title: 'Supplies Used'),
+          const SizedBox(height: AppSpacing.sm),
+          if (suppliesUsed.isEmpty)
+            const EmptyState(
+              icon: Icons.inventory_2_outlined,
+              title: 'No supply usage recorded',
+              message:
+                  'Supplies deducted when orders move to Washing will appear here.',
+            )
+          else
+            AppCard(
+              child: Column(
+                children: suppliesUsed.map((s) {
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(s.name, style: AppTextStyles.bodyMedium),
+                        ),
+                        Text(
+                          '${s.quantityUsed.toStringAsFixed(1)} ${s.unit}',
+                          style: AppTextStyles.figure.copyWith(fontSize: 13),
+                        ),
+                        if (s.estimatedCost != null) ...[
+                          const SizedBox(width: AppSpacing.md),
+                          Text(
+                            Formatters.peso(s.estimatedCost!),
+                            style: AppTextStyles.caption.copyWith(
+                              color: AppColors.cobalt,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+          const SizedBox(height: AppSpacing.base),
         ],
       ),
     );
   }
+}
+
+class _SupplyUsageSummary {
+  final String name;
+  final String unit;
+  final double quantityUsed;
+  final double? estimatedCost;
+
+  const _SupplyUsageSummary({
+    required this.name,
+    required this.unit,
+    required this.quantityUsed,
+    this.estimatedCost,
+  });
 }
 
 class _SummaryCard extends StatelessWidget {

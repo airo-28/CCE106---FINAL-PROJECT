@@ -6,6 +6,7 @@ import '../../core/validators.dart';
 import '../../data/models/models.dart';
 import '../../data/services/business_rules.dart';
 import '../../providers/admin_provider.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/orders_provider.dart';
 import '../shared/shared.dart';
 
@@ -94,12 +95,21 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
     setState(() => _isUpdating = true);
 
     try {
-      await context.read<AdminProvider>().updateOrderStatus(order.id, next);
+      final uid = context.read<AuthProvider>().currentUser?.id ?? '';
+      final warnings = await context
+          .read<AdminProvider>()
+          .advanceOrderStatus(order, performedBy: uid);
       if (!mounted) return;
+      final hasWarnings = warnings.isNotEmpty;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Status updated to ${next.label}'),
-          backgroundColor: AppColors.success,
+          content: Text(
+            hasWarnings
+                ? 'Moved to ${next.label}. Low stock: ${warnings.join(', ')}'
+                : 'Status updated to ${next.label}',
+          ),
+          backgroundColor: hasWarnings ? AppColors.warning : AppColors.success,
+          duration: Duration(seconds: hasWarnings ? 5 : 3),
         ),
       );
     } catch (e) {

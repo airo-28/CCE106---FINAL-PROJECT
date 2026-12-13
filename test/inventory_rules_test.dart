@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:washnow/data/models/models.dart';
 import 'package:washnow/data/repositories/fake_inventory_repository.dart';
+import 'package:washnow/data/repositories/mock_orders_repository.dart';
+import 'package:washnow/data/repositories/mock_services_repository.dart';
 import 'package:washnow/data/services/inventory_rules.dart';
 
 void main() {
@@ -176,6 +178,95 @@ void main() {
       expect(item?.currentStock, 250);
       expect(movements.first.type, StockMovementType.waste);
       expect(movements.first.quantityChange, -50);
+    });
+  });
+
+  group('Washing auto-deduction', () {
+    test('deducts consumables, allows negative stock with warning, and never deducts twice', () async {
+      final invRepo = FakeInventoryRepository(
+        initialItems: [
+          InventoryItem(
+            id: 'det-1',
+            name: 'Detergent',
+            category: InventoryCategory.detergent,
+            unit: InventoryUnit.g,
+            currentStock: 50,
+            reorderLevel: 100,
+            createdAt: DateTime(2026, 12, 1),
+          ),
+        ],
+      );
+      final svcRepo = MockServicesRepository(
+        initialServices: [
+          const LaundryService(
+            id: 'svc-1',
+            name: 'Wash & Fold',
+            description: 'Everyday wash',
+            rate: 50,
+            unit: ServiceUnit.kg,
+            consumables: [
+              ServiceConsumable(
+                itemId: 'det-1',
+                quantity: 30,
+                basis: ConsumableBasis.perServiceUnit,
+              ),
+            ],
+          ),
+        ],
+      );
+      final now = DateTime(2026, 12, 13, 10, 0);
+      final ordersRepo = MockOrdersRepository(
+        servicesRepository: svcRepo,
+        inventoryRepository: invRepo,
+        initialOrders: [
+          LaundryOrder(
+            id: 'ord-1',
+            orderNo: 'WN-0001',
+            customerId: 'cust-1',
+            customerName: 'Maria',
+            customerMobile: '09171234567',
+            serviceId: 'svc-1',
+            serviceName: 'Wash & Fold',
+            serviceRate: 50,
+            serviceUnit: 'kg',
+            estimatedQuantity: 3.0,
+            pickupMethod: PickupMethod.homePickup,
+            returnMethod: ReturnMethod.delivery,
+            scheduledAt: now,
+            deliveryFee: 30,
+            paymentMethod: PaymentMethod.cash,
+            status: OrderStatus.pickedUp,
+            statusHistory: {
+              OrderStatus.orderPlaced: now,
+              OrderStatus.pickedUp: now,
+            },
+            createdAt: now,
+          ),
+        ],
+      );
+      addTearDown(() {
+        invRepo.dispose();
+        svcRepo.dispose();
+        ordersRepo.dispose();
+      });
+
+      final res = await ordersRepo.moveToWashingAndDeduct(
+        orderId: 'ord-1',
+        performedBy: 'admin-1',
+      );
+
+      expect(res.order.status, OrderStatus.washing);
+      expect(res.order.inventoryDeducted, isTrue);
+      // 50 - (30 * 3) = -40 (negative stock allowed)
+      final item = await invRepo.watchItem('det-1').first;
+      expect(item?.currentStock, -40);
+      expect(res.lowStockWarnings, isNotEmpty);
+      expect(res.lowStockWarnings.first, contains('Detergent'));
+
+      final movements = await invRepo.watchMovements('det-1').first;
+      expect(movements.length, 1);
+      expect(movements.first.type, StockMovementType.usage);
+      expect(movements.first.quantityChange, -90);
     });
   });
 }

@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:uuid/uuid.dart';
 import '../models/models.dart';
 import '../services/business_rules.dart';
+import '../services/inventory_rules.dart';
 import 'orders_repository.dart';
 
 /// Cloud Firestore implementation of [OrdersRepository] with offline persistence.
@@ -79,6 +81,112 @@ class FirebaseOrdersRepository implements OrdersRepository {
       status: newStatus,
       statusHistory: updatedHistory,
     );
+  }
+
+  @override
+  Future<StatusTransitionResult> moveToWashingAndDeduct({
+    required String orderId,
+    required String performedBy,
+  }) async {
+    final orderRef = _firestore.collection('orders').doc(orderId);
+    final warnings = <String>[];
+
+    final updatedOrder = await _firestore.runTransaction<LaundryOrder>((tx) async {
+      final orderSnap = await tx.get(orderRef);
+      if (!orderSnap.exists) throw Exception('Order not found');
+
+      final order = _mapDocToOrder(orderSnap);
+      if (!BusinessRules.canTransition(order.status, OrderStatus.washing)) {
+        throw Exception(
+          'Cannot move from ${order.status.label} to ${OrderStatus.washing.label}',
+        );
+      }
+
+      final now = DateTime.now();
+      final updatedHistory = Map<OrderStatus, DateTime>.from(order.statusHistory)
+        ..[OrderStatus.washing] = now;
+
+      var deducted = order.inventoryDeducted;
+      final serviceId = order.serviceId;
+
+      if (!deducted && serviceId != null && serviceId.isNotEmpty) {
+        final serviceSnap =
+            await tx.get(_firestore.collection('services').doc(serviceId));
+        final rawConsumables =
+            serviceSnap.data()?['consumables'] as List<dynamic>? ?? [];
+        final consumables = rawConsumables
+            .map((c) {
+              final map = c as Map<String, dynamic>;
+              return ServiceConsumable(
+                itemId: map['itemId'] as String? ?? '',
+                quantity: (map['quantity'] as num?)?.toDouble() ?? 0.0,
+                basis: ConsumableBasis.fromString(map['basis'] as String?),
+              );
+            })
+            .where((c) => c.itemId.isNotEmpty)
+            .toList();
+
+        final usageMap = InventoryRules.consumptionForOrder(
+          consumables: consumables,
+          effectiveQuantity: order.effectiveQuantity,
+        );
+
+        // Read all inventory items before performing any writes in the transaction.
+        final itemSnaps = <String, DocumentSnapshot<Map<String, dynamic>>>{};
+        for (final itemId in usageMap.keys) {
+          itemSnaps[itemId] = await tx.get(
+            _firestore.collection('inventoryItems').doc(itemId),
+          );
+        }
+
+        for (final entry in usageMap.entries) {
+          final itemSnap = itemSnaps[entry.key];
+          if (itemSnap == null || !itemSnap.exists) continue;
+          final data = itemSnap.data()!;
+          final currentStock = (data['currentStock'] as num?)?.toDouble() ?? 0.0;
+          final reorderLevel = (data['reorderLevel'] as num?)?.toDouble() ?? 0.0;
+          final newStock = currentStock - entry.value;
+
+          tx.update(itemSnap.reference, {'currentStock': newStock});
+          tx.set(
+            _firestore.collection('stockMovements').doc(const Uuid().v4()),
+            {
+              'itemId': entry.key,
+              'type': StockMovementType.usage.name,
+              'quantityChange': -entry.value,
+              'note': 'Washing ${order.orderNo}',
+              'orderId': order.id,
+              'orderNo': order.orderNo,
+              'createdBy': performedBy,
+              'createdAt': Timestamp.fromDate(now),
+            },
+          );
+
+          if (newStock <= reorderLevel) {
+            final name = data['name'] as String? ?? 'Supply';
+            final unit = data['unit'] as String? ?? '';
+            warnings.add(
+              '$name: ${newStock.toStringAsFixed(1)} $unit remaining',
+            );
+          }
+        }
+        deducted = true;
+      }
+
+      tx.update(orderRef, {
+        'status': OrderStatus.washing.name,
+        'statusHistory.${OrderStatus.washing.name}': Timestamp.fromDate(now),
+        'inventoryDeducted': deducted,
+      });
+
+      return order.copyWith(
+        status: OrderStatus.washing,
+        statusHistory: updatedHistory,
+        inventoryDeducted: deducted,
+      );
+    });
+
+    return StatusTransitionResult(updatedOrder, warnings);
   }
 
   @override
