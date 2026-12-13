@@ -1,16 +1,15 @@
 import 'dart:async';
 import '../models/laundry_service.dart';
 import '../repositories/services_repository.dart';
-import '../services/seed_data.dart';
 import '../../core/config.dart';
 
-/// In-memory mock implementation of [ServicesRepository] with Stream support.
+/// In-memory mock implementation of [ServicesRepository] for tests.
 class MockServicesRepository implements ServicesRepository {
   final List<LaundryService> _services = [];
   final _controller = StreamController<List<LaundryService>>.broadcast();
 
-  MockServicesRepository() {
-    _services.addAll(SeedData.services());
+  MockServicesRepository({List<LaundryService> initialServices = const []}) {
+    _services.addAll(initialServices);
     _emit();
   }
 

@@ -95,9 +95,12 @@ class OrderDraftProvider extends ChangeNotifier {
 
   /// Pre-fill from an existing order for re-ordering
   void prefillFromOrder(LaundryOrder order, List<LaundryService> availableServices) {
-    final matchedService = availableServices
-        .where((s) => s.name.toLowerCase() == order.serviceName.toLowerCase())
-        .firstOrNull;
+    final matchedService = (order.serviceId != null
+            ? availableServices.where((s) => s.id == order.serviceId).firstOrNull
+            : null) ??
+        availableServices
+            .where((s) => s.name.toLowerCase() == order.serviceName.toLowerCase())
+            .firstOrNull;
     if (matchedService != null) {
       _selectedService = matchedService;
     }
@@ -124,6 +127,7 @@ class OrderDraftProvider extends ChangeNotifier {
       customerId: user.id,
       customerName: user.fullName,
       customerMobile: user.mobile,
+      serviceId: _selectedService?.id,
       serviceName: _selectedService?.name ?? 'Standard Laundry',
       serviceRate: _selectedService?.rate ?? 50.0,
       serviceUnit: _selectedService?.unitLabel ?? 'kg',

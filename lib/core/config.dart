@@ -3,7 +3,7 @@ class AppConfig {
   AppConfig._();
 
   /// When true, repositories use in-memory mock data instead of Firebase.
-  static bool useMockData = true;
+  static bool useMockData = false;
 
   /// Default delivery fee in pesos.
   static double defaultDeliveryFee = 30.0;

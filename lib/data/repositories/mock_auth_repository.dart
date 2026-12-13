@@ -1,21 +1,22 @@
 import 'dart:async';
 import '../models/app_user.dart';
 import '../repositories/auth_repository.dart';
-import '../services/seed_data.dart';
 import 'package:uuid/uuid.dart';
 
-/// In-memory mock implementation of [AuthRepository].
+/// In-memory mock implementation of [AuthRepository] for tests.
 class MockAuthRepository implements AuthRepository {
   final Map<String, AppUser> _users = {};
   final Map<String, String> _passwords = {};
   AppUser? _currentUser;
 
-  MockAuthRepository() {
-    // Seed users
-    for (final user in SeedData.users()) {
+  MockAuthRepository({
+    List<AppUser> initialUsers = const [],
+    Map<String, String> initialPasswords = const {},
+  }) {
+    for (final user in initialUsers) {
       _users[user.id] = user;
     }
-    _passwords.addAll(SeedData.passwords());
+    _passwords.addAll(initialPasswords);
   }
 
   /// Exposes all users for the customers repository.

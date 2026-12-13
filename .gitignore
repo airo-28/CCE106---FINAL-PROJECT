@@ -50,3 +50,7 @@ app.*.map.json
 .flutter-plugins-dependencies*
 
 .agents/skills/
+
+# Firebase config (generated via flutterfire configure)
+lib/firebase_options.dart
+android/app/google-services.json

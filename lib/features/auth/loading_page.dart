@@ -45,6 +45,8 @@ class _LoadingPageState extends State<LoadingPage>
     if (auth.isAuthenticated) {
       if (auth.isAdmin) {
         Navigator.of(context).pushReplacementNamed(Routes.adminDashboard);
+      } else if (auth.isCashier) {
+        Navigator.of(context).pushReplacementNamed(Routes.adminOrders);
       } else {
         Navigator.of(context).pushReplacementNamed(Routes.home);
       }

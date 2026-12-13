@@ -2,6 +2,7 @@
 import 'package:flutter/foundation.dart';
 import '../data/models/app_user.dart';
 import '../data/repositories/auth_repository.dart';
+import '../data/services/permissions.dart';
 
 class AuthProvider extends ChangeNotifier {
   final AuthRepository _authRepository;
@@ -17,7 +18,10 @@ class AuthProvider extends ChangeNotifier {
 
   AppUser? get currentUser => _currentUser;
   bool get isAuthenticated => _currentUser != null;
-  bool get isAdmin => _currentUser?.role == UserRole.admin;
+  UserRole get role => _currentUser?.role ?? UserRole.customer;
+  bool get isAdmin => role == UserRole.admin;
+  bool get isCashier => role == UserRole.cashier;
+  bool get isStaff => Permissions.canAccessAdminShell(role);
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 

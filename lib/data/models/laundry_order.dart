@@ -7,6 +7,7 @@ class LaundryOrder {
   final String customerId;
   final String customerName;
   final String customerMobile;
+  final String? serviceId;
   final String serviceName;
   final double serviceRate;
   final String serviceUnit;
@@ -24,6 +25,7 @@ class LaundryOrder {
   final Map<OrderStatus, DateTime> statusHistory;
   final DateTime createdAt;
   final bool isWalkIn;
+  final bool inventoryDeducted;
 
   const LaundryOrder({
     required this.id,
@@ -31,6 +33,7 @@ class LaundryOrder {
     required this.customerId,
     required this.customerName,
     required this.customerMobile,
+    this.serviceId,
     required this.serviceName,
     required this.serviceRate,
     required this.serviceUnit,
@@ -48,6 +51,7 @@ class LaundryOrder {
     required this.statusHistory,
     required this.createdAt,
     this.isWalkIn = false,
+    this.inventoryDeducted = false,
   });
 
   /// Uses final quantity if available, otherwise estimated.
@@ -68,6 +72,7 @@ class LaundryOrder {
     String? customerId,
     String? customerName,
     String? customerMobile,
+    String? Function()? serviceId,
     String? serviceName,
     double? serviceRate,
     String? serviceUnit,
@@ -85,6 +90,7 @@ class LaundryOrder {
     Map<OrderStatus, DateTime>? statusHistory,
     DateTime? createdAt,
     bool? isWalkIn,
+    bool? inventoryDeducted,
   }) {
     return LaundryOrder(
       id: id ?? this.id,
@@ -92,6 +98,7 @@ class LaundryOrder {
       customerId: customerId ?? this.customerId,
       customerName: customerName ?? this.customerName,
       customerMobile: customerMobile ?? this.customerMobile,
+      serviceId: serviceId != null ? serviceId() : this.serviceId,
       serviceName: serviceName ?? this.serviceName,
       serviceRate: serviceRate ?? this.serviceRate,
       serviceUnit: serviceUnit ?? this.serviceUnit,
@@ -110,6 +117,7 @@ class LaundryOrder {
       statusHistory: statusHistory ?? this.statusHistory,
       createdAt: createdAt ?? this.createdAt,
       isWalkIn: isWalkIn ?? this.isWalkIn,
+      inventoryDeducted: inventoryDeducted ?? this.inventoryDeducted,
     );
   }
 }

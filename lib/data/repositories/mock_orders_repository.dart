@@ -1,18 +1,18 @@
 import 'dart:async';
 import '../models/laundry_order.dart';
 import '../repositories/orders_repository.dart';
-import '../services/seed_data.dart';
 import '../services/business_rules.dart';
 
-/// In-memory mock implementation of [OrdersRepository] with Stream support.
+/// In-memory mock implementation of [OrdersRepository] for tests.
 class MockOrdersRepository implements OrdersRepository {
   final List<LaundryOrder> _orders = [];
   final _allController = StreamController<List<LaundryOrder>>.broadcast();
   final Map<String, StreamController<LaundryOrder?>> _orderControllers = {};
-  int _orderCounter = 16; // seed data has 16 orders
+  int _orderCounter;
 
-  MockOrdersRepository() {
-    _orders.addAll(SeedData.orders());
+  MockOrdersRepository({List<LaundryOrder> initialOrders = const []})
+      : _orderCounter = initialOrders.length {
+    _orders.addAll(initialOrders);
     _emitAll();
   }
 

@@ -27,7 +27,7 @@ void main() {
 
   test('MockOrdersRepository emits current orders immediately to subscribers',
       () async {
-    final repo = MockOrdersRepository();
+    final repo = MockOrdersRepository(initialOrders: [_sampleOrder()]);
     addTearDown(repo.dispose);
 
     final all = await repo.watchAllOrders().first;
@@ -104,7 +104,7 @@ void main() {
       () async {
     final authRepo = MockAuthRepository();
     final ordersRepo = MockOrdersRepository();
-    final servicesRepo = MockServicesRepository();
+    final servicesRepo = MockServicesRepository(initialServices: [_sampleService()]);
     final customersRepo = MockCustomersRepository(authRepo, ordersRepo);
     addTearDown(() {
       ordersRepo.dispose();
@@ -175,9 +175,12 @@ void main() {
 
   testWidgets('CheckoutPaymentPage prevents duplicate order on rapid double-tap',
       (tester) async {
-    final authRepo = MockAuthRepository();
+    final authRepo = MockAuthRepository(
+      initialUsers: [_sampleUser()],
+      initialPasswords: const {'customer@example.com': 'Password123'},
+    );
     final ordersRepo = _SlowOrdersRepository();
-    final servicesRepo = MockServicesRepository();
+    final servicesRepo = MockServicesRepository(initialServices: [_sampleService()]);
     addTearDown(() {
       ordersRepo.dispose();
       servicesRepo.dispose();
@@ -185,7 +188,7 @@ void main() {
 
     final auth = AuthProvider(authRepository: authRepo);
     final services = await tester.runAsync(() async {
-      await auth.login('customer@washnow.demo', 'Demo1234');
+      await auth.login('customer@example.com', 'Password123');
       return servicesRepo.watchActiveServices().first;
     });
     final draft = OrderDraftProvider()
@@ -237,4 +240,55 @@ class _SlowOrdersRepository extends MockOrdersRepository {
 class _DummyContext extends BuildContext {
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+LaundryService _sampleService() => const LaundryService(
+      id: 'svc-test',
+      name: 'Wash & Fold',
+      description: 'Everyday wash and fold',
+      rate: 50.0,
+      unit: ServiceUnit.kg,
+    );
+
+AppUser _sampleUser() => const AppUser(
+      id: 'user-test',
+      firstName: 'Maria',
+      lastName: 'Santos',
+      mobile: '09171234567',
+      email: 'customer@example.com',
+      role: UserRole.customer,
+      savedAddresses: [
+        Address(
+          id: 'addr-test',
+          province: 'Cotabato',
+          municipality: 'Tulunan',
+          barangay: 'Poblacion',
+          street: '10 Rizal St',
+          landmark: 'Near Plaza',
+        ),
+      ],
+    );
+
+LaundryOrder _sampleOrder() {
+  final now = DateTime.now();
+  return LaundryOrder(
+    id: 'ord-test',
+    orderNo: 'WN-0001',
+    customerId: 'user-test',
+    customerName: 'Maria Santos',
+    customerMobile: '09171234567',
+    serviceId: 'svc-test',
+    serviceName: 'Wash & Fold',
+    serviceRate: 50.0,
+    serviceUnit: 'kg',
+    estimatedQuantity: 3.0,
+    pickupMethod: PickupMethod.homePickup,
+    returnMethod: ReturnMethod.delivery,
+    scheduledAt: now.add(const Duration(hours: 2)),
+    deliveryFee: 30.0,
+    paymentMethod: PaymentMethod.cash,
+    status: OrderStatus.orderPlaced,
+    statusHistory: {OrderStatus.orderPlaced: now},
+    createdAt: now,
+  );
 }

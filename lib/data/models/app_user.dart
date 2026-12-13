@@ -41,7 +41,24 @@ class AppUser {
   }
 }
 
-enum UserRole { customer, admin }
+enum UserRole {
+  customer,
+  cashier,
+  admin;
+
+  /// Maps a Firestore/JSON role string to [UserRole], defaulting safely to [customer].
+  static UserRole fromString(String? raw) {
+    switch (raw) {
+      case 'admin':
+        return UserRole.admin;
+      case 'cashier':
+        return UserRole.cashier;
+      case 'customer':
+      default:
+        return UserRole.customer;
+    }
+  }
+}
 
 /// A saved address.
 class Address {

@@ -41,7 +41,7 @@ class FirebaseCustomersRepository implements CustomersRepository {
       lastName: data['lastName'] ?? '',
       mobile: data['mobile'] ?? '',
       email: data['email'] ?? '',
-      role: data['role'] == 'admin' ? UserRole.admin : UserRole.customer,
+      role: UserRole.fromString(data['role'] as String?),
       savedAddresses: addrs
           .map((a) => Address(
                 id: a['id'] ?? '',

@@ -1,8 +1,17 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:washnow/app.dart';
+import 'package:washnow/core/config.dart';
 import 'package:washnow/features/auth/login_page.dart';
 
 void main() {
+  setUp(() {
+    AppConfig.useMockData = true;
+  });
+
+  tearDown(() {
+    AppConfig.useMockData = false;
+  });
+
   testWidgets('App opens, waits through loading splash, and reaches Login page',
       (tester) async {
     await tester.pumpWidget(const WashNowApp());

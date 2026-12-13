@@ -127,7 +127,7 @@ class FirebaseAuthRepository implements AuthRepository {
       lastName: data['lastName'] ?? '',
       mobile: data['mobile'] ?? '',
       email: data['email'] ?? '',
-      role: data['role'] == 'admin' ? UserRole.admin : UserRole.customer,
+      role: UserRole.fromString(data['role'] as String?),
       savedAddresses: addressesRaw
           .map((a) => Address(
                 id: a['id'] ?? '',
@@ -147,7 +147,7 @@ class FirebaseAuthRepository implements AuthRepository {
       'lastName': user.lastName,
       'mobile': user.mobile,
       'email': user.email,
-      'role': user.role == UserRole.admin ? 'admin' : 'customer',
+      'role': user.role.name,
       'savedAddresses': user.savedAddresses
           .map((a) => {
                 'id': a.id,

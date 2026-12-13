@@ -1,0 +1,25 @@
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "washnow-dc-laundry",
+          "appId": "1:470252868731:android:a3d6869f8d6754d4d77ede",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "washnow-dc-laundry",
+          "configurations": {
+            "android": "1:470252868731:android:a3d6869f8d6754d4d77ede"
+          }
+        }
+      }
+    }
+  },
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  }
+}

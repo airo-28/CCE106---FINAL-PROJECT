@@ -2,52 +2,106 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helper functions
-    function isAuthenticated() {
+    function isSignedIn() {
       return request.auth != null;
     }
 
+    function userDocExists() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function userRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
     function isAdmin() {
-      return isAuthenticated() &&
-        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+      return isSignedIn() && userDocExists() && userRole() == 'admin';
+    }
+
+    function isCashier() {
+      return isSignedIn() && userDocExists() && userRole() == 'cashier';
+    }
+
+    function isStaff() {
+      return isAdmin() || isCashier();
     }
 
     function isOwner(userId) {
-      return isAuthenticated() && request.auth.uid == userId;
+      return isSignedIn() && request.auth.uid == userId;
     }
 
-    // Users Collection: Users can read/write their own profiles; Admins have full access
+    function isValidNextStatus(current, next) {
+      return (current == 'orderPlaced' && next == 'pickedUp') ||
+             (current == 'pickedUp' && next == 'washing') ||
+             (current == 'washing' && next == 'readyForDelivery') ||
+             (current == 'readyForDelivery' && next == 'completed');
+    }
+
+    // Users: read/write own doc only; self-registration is always 'customer'; role cannot be changed by user.
     match /users/{userId} {
-      allow read: if isAuthenticated() && (isOwner(userId) || isAdmin());
-      allow create, update: if isAuthenticated() && (isOwner(userId) || isAdmin());
+      allow read: if isOwner(userId) || isAdmin() || (isCashier() && resource.data.role == 'customer');
+      allow create: if (isOwner(userId) && request.resource.data.role == 'customer') || isAdmin();
+      allow update: if (isOwner(userId) && request.resource.data.role == resource.data.role) || isAdmin();
       allow delete: if isAdmin();
     }
 
-    // Orders Collection:
-    // - Customers can create orders, read and write only their own orders
-    // - Admins can read and write all orders
+    // Orders: strict role-based create/read/update.
     match /orders/{orderId} {
-      allow read: if isAuthenticated() && (resource.data.customerId == request.auth.uid || isAdmin());
-      allow create: if isAuthenticated() && (request.resource.data.customerId == request.auth.uid || isAdmin());
-      allow update: if isAuthenticated() && (
-        // Customer can cancel/edit their own order while still orderPlaced
-        (resource.data.customerId == request.auth.uid && resource.data.status == 'orderPlaced') ||
-        isAdmin()
+      allow read: if isSignedIn() && (resource.data.customerId == request.auth.uid || isStaff());
+
+      allow create: if (
+        isSignedIn() &&
+        request.resource.data.customerId == request.auth.uid &&
+        request.resource.data.status == 'orderPlaced' &&
+        request.resource.data.isPaid == false &&
+        request.resource.data.isWalkIn == false
+      ) || (
+        isCashier() &&
+        request.resource.data.isWalkIn == true &&
+        request.resource.data.status == 'pickedUp'
+      ) || isAdmin();
+
+      allow update: if (
+        isCashier() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['finalQuantity', 'isPaid'])
+      ) || (
+        isAdmin() &&
+        (
+          request.resource.data.status == resource.data.status ||
+          isValidNextStatus(resource.data.status, request.resource.data.status)
+        )
       );
+
       allow delete: if isAdmin();
     }
 
-    // Services Catalog: Publicly readable; Only Admins can modify
+    // Services catalog: signed-in read, admin write.
     match /services/{serviceId} {
-      allow read: if true;
+      allow read: if isSignedIn();
       allow write: if isAdmin();
     }
 
-    // App Settings (e.g. delivery fee): Publicly readable; Only Admins can modify
+    // Order counter: signed-in users may increment by exactly +1 in a transaction.
+    match /settings/orderCounter {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() &&
+        request.resource.data.keys().hasOnly(['lastNumber']) &&
+        request.resource.data.lastNumber == 1;
+      allow update: if isSignedIn() &&
+        request.resource.data.keys().hasOnly(['lastNumber']) &&
+        request.resource.data.lastNumber == resource.data.lastNumber + 1;
+      allow delete: if isAdmin();
+    }
+
+    // Other settings (e.g. deliveryFee): signed-in read, admin write.
     match /settings/{settingId} {
-      allow read: if true;
+      allow read: if isSignedIn();
       allow write: if isAdmin();
+    }
+
+    // Deny everything else by default.
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

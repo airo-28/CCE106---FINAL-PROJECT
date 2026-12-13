@@ -175,10 +175,12 @@ class _ServicesPageState extends State<ServicesPage> {
           if (servicesProv.isLoading)
             const SkeletonCardList(itemCount: 3, padding: EdgeInsets.zero)
           else if (services.isEmpty)
-            const EmptyState(
+            EmptyState(
               icon: Icons.local_laundry_service_outlined,
-              title: 'No services configured',
-              message: 'Add a laundry service to make it available to customers.',
+              title: 'No services configured yet',
+              message: 'Add your first laundry service so customers can book.',
+              actionLabel: 'Add your first service',
+              onAction: () => _showAddEditServiceDialog(),
             )
           else
             ...services.map((svc) {

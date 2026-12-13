@@ -100,9 +100,15 @@ class FirebaseOrdersRepository implements OrdersRepository {
 
   @override
   Future<String> nextOrderNumber() async {
-    final snap = await _firestore.collection('orders').count().get();
-    final count = (snap.count ?? 0) + 1;
-    return 'WN-${count.toString().padLeft(4, '0')}';
+    final counterRef = _firestore.collection('settings').doc('orderCounter');
+    final nextVal = await _firestore.runTransaction<int>((tx) async {
+      final snap = await tx.get(counterRef);
+      final current = (snap.data()?['lastNumber'] as num?)?.toInt() ?? 0;
+      final next = current + 1;
+      tx.set(counterRef, {'lastNumber': next});
+      return next;
+    });
+    return 'WN-${nextVal.toString().padLeft(4, '0')}';
   }
 
   LaundryOrder _mapDocToOrder(DocumentSnapshot<Map<String, dynamic>> doc) {
@@ -138,6 +144,7 @@ class FirebaseOrdersRepository implements OrdersRepository {
       customerId: data['customerId'] ?? '',
       customerName: data['customerName'] ?? '',
       customerMobile: data['customerMobile'] ?? '',
+      serviceId: data['serviceId'] as String?,
       serviceName: data['serviceName'] ?? '',
       serviceRate: (data['serviceRate'] as num?)?.toDouble() ?? 0.0,
       serviceUnit: data['serviceUnit'] ?? 'kg',
@@ -164,6 +171,7 @@ class FirebaseOrdersRepository implements OrdersRepository {
       statusHistory: history,
       createdAt: (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
       isWalkIn: data['isWalkIn'] ?? false,
+      inventoryDeducted: data['inventoryDeducted'] ?? false,
     );
   }
 
@@ -173,6 +181,7 @@ class FirebaseOrdersRepository implements OrdersRepository {
       'customerId': order.customerId,
       'customerName': order.customerName,
       'customerMobile': order.customerMobile,
+      'serviceId': order.serviceId,
       'serviceName': order.serviceName,
       'serviceRate': order.serviceRate,
       'serviceUnit': order.serviceUnit,
@@ -202,6 +211,7 @@ class FirebaseOrdersRepository implements OrdersRepository {
       },
       'createdAt': Timestamp.fromDate(order.createdAt),
       'isWalkIn': order.isWalkIn,
+      'inventoryDeducted': order.inventoryDeducted,
     };
   }
 }

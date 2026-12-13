@@ -185,6 +185,7 @@ class AdminProvider extends ChangeNotifier {
       customerId: 'walkin-${const Uuid().v4().substring(0, 8)}',
       customerName: customerName.trim(),
       customerMobile: mobile.trim(),
+      serviceId: service.id,
       serviceName: service.name,
       serviceRate: service.rate,
       serviceUnit: service.unitLabel,

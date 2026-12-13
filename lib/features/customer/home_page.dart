@@ -243,8 +243,8 @@ class _HomePageState extends State<HomePage> {
               else if (servicesProv.activeServices.isEmpty)
                 const EmptyState(
                   icon: Icons.local_laundry_service_outlined,
-                  title: 'No services available',
-                  message: 'Laundry services are currently being updated.',
+                  title: 'No services available yet',
+                  message: 'DC Laundry is setting up its service catalog.',
                 )
               else
                 ...servicesProv.activeServices.map((service) {

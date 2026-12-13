@@ -21,7 +21,7 @@ void main() {
 
     test('Email Validator', () {
       // Valid emails
-      expect(Validators.email('customer@washnow.demo'), isNull);
+      expect(Validators.email('customer@example.com'), isNull);
       expect(Validators.email('admin@dc.ph'), isNull);
       expect(Validators.email('maria.santos@gmail.com'), isNull);
 
@@ -35,7 +35,7 @@ void main() {
 
     test('Password Validator', () {
       // Valid passwords (>= 8 characters)
-      expect(Validators.password('Demo1234'), isNull);
+      expect(Validators.password('Password123'), isNull);
       expect(Validators.password('12345678'), isNull);
       expect(Validators.password('longpassword123'), isNull);
 
