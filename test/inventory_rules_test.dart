@@ -1,9 +1,15 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 import 'package:washnow/data/models/models.dart';
 import 'package:washnow/data/repositories/fake_inventory_repository.dart';
+import 'package:washnow/data/repositories/mock_auth_repository.dart';
 import 'package:washnow/data/repositories/mock_orders_repository.dart';
 import 'package:washnow/data/repositories/mock_services_repository.dart';
 import 'package:washnow/data/services/inventory_rules.dart';
+import 'package:washnow/features/admin/inventory_page.dart';
+import 'package:washnow/providers/auth_provider.dart';
+import 'package:washnow/providers/inventory_provider.dart';
 
 void main() {
   group('InventoryRules.stockStatus', () {
@@ -268,5 +274,62 @@ void main() {
       expect(movements.first.type, StockMovementType.usage);
       expect(movements.first.quantityChange, -90);
     });
+  });
+
+  testWidgets('Add Item form saves entered reorder level and displays it',
+      (tester) async {
+    final authRepo = MockAuthRepository(
+      initialUsers: const [
+        AppUser(
+          id: 'admin-1',
+          firstName: 'DC',
+          lastName: 'Admin',
+          mobile: '09170000000',
+          email: 'admin@example.com',
+          role: UserRole.admin,
+        ),
+      ],
+      initialPasswords: const {'admin@example.com': 'Password123'},
+    );
+    final invRepo = FakeInventoryRepository();
+    addTearDown(invRepo.dispose);
+
+    final auth = AuthProvider(authRepository: authRepo);
+    await tester.runAsync(() => auth.login('admin@example.com', 'Password123'));
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: auth),
+          ChangeNotifierProvider(
+            create: (_) => InventoryProvider(inventoryRepository: invRepo),
+          ),
+        ],
+        child: const MaterialApp(home: InventoryPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Add Item').first);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Item Name'),
+      'Liquid Detergent',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Starting Stock (g)'),
+      '500',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Low-Stock Reorder Level (g)'),
+      '150',
+    );
+
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Liquid Detergent'), findsOneWidget);
+    expect(find.text('Reorder ≤ 150.0 g'), findsOneWidget);
   });
 }

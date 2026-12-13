@@ -398,7 +398,7 @@ class _AddInventoryItemDialogState extends State<_AddInventoryItemDialog> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _stockController = TextEditingController(text: '0');
-  final _reorderController = TextEditingController(text: '0');
+  final _reorderController = TextEditingController();
   final _costController = TextEditingController();
 
   InventoryCategory _category = InventoryCategory.detergent;
@@ -508,7 +508,9 @@ class _AddInventoryItemDialogState extends State<_AddInventoryItemDialog> {
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
                 decoration: InputDecoration(
-                  labelText: 'Reorder Level (${_unit.label})',
+                  labelText: 'Low-Stock Reorder Level (${_unit.label})',
+                  hintText: 'e.g. 200',
+                  helperText: 'Flags Low when stock is at or below this level',
                 ),
                 validator: (v) {
                   final parsed = double.tryParse(v?.trim() ?? '');
