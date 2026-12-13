@@ -27,7 +27,10 @@ WashNow is a Flutter mobile app for DC Laundry (Tulunan, Cotabato, Philippines) 
   - Added **Low Stock Supplies** card to `DashboardPage` and **Supplies Used** section + PDF table to `SalesReportPage`.
   - Documented known limitation (post-Washing weight edits do not re-deduct) and added `docs/FIREBASE_TEST_CHECKLIST.md`.
   - Verified `flutter analyze` (`No issues found!`) and `flutter test` (39/39 passed).
+- **v3 Phase 3 (Cashier Role UI)**:
+  - Filtered `AdminShell` Drawer/Rail nav items and guarded routes via `Permissions` (cashier sees Orders, Schedule, Customers, Inventory view-only).
+  - Hid status-advancement controls on `OrderDetailsPage` for cashiers.
+  - Verified `flutter analyze` (`No issues found!`) and `flutter test` (40/40 passed, incl. `AdminShell` cashier test).
 
 ## Remaining (v3-firebase)
-- **Phase 3 (Optional)**: Cashier role UI filtering (only on `"do cashier"`).
 - **Phase 4–7**: New SVG logo + icon set, motion system, full-screen redesign pass, final docs & verification.

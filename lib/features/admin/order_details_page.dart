@@ -5,6 +5,7 @@ import '../../core/theme.dart';
 import '../../core/validators.dart';
 import '../../data/models/models.dart';
 import '../../data/services/business_rules.dart';
+import '../../data/services/permissions.dart';
 import '../../providers/admin_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/orders_provider.dart';
@@ -145,6 +146,9 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
   @override
   Widget build(BuildContext context) {
     final ordersProv = context.watch<OrdersProvider>();
+    final role = context.select<AuthProvider, UserRole>((a) => a.role);
+    final canAdvanceStatus = Permissions.canAdvanceOrderStatus(role);
+    final canMarkPaid = Permissions.canMarkPaid(role);
 
     return StreamBuilder<LaundryOrder?>(
       stream: ordersProv.watchOrder(widget.orderId),
@@ -387,7 +391,7 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
                           ),
                         ],
                       ),
-                      if (!order.isPaid)
+                      if (!order.isPaid && canMarkPaid)
                         PrimaryButton(
                           label: 'Mark as Paid',
                           icon: Icons.check_circle_outline,
@@ -406,10 +410,13 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const SectionHeader(
-                        title: 'Update Order Status',
-                        subtitle:
-                            'Orders advance forward one step at a time.',
+                      SectionHeader(
+                        title: canAdvanceStatus
+                            ? 'Update Order Status'
+                            : 'Order Status',
+                        subtitle: canAdvanceStatus
+                            ? 'Orders advance forward one step at a time.'
+                            : 'Only admins can advance order status.',
                       ),
                       const SizedBox(height: AppSpacing.sm),
                       Stepper(
@@ -452,17 +459,19 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
                           );
                         }).toList(),
                       ),
-                      const SizedBox(height: AppSpacing.md),
-                      PrimaryButton(
-                        icon: Icons.arrow_forward,
-                        label: nextStatus != null
-                            ? 'Move to next status: "${nextStatus.label}"'
-                            : 'Order Completed (Final Status)',
-                        isLoading: _isUpdating,
-                        onPressed: nextStatus != null
-                            ? () => _handleMoveStatus(order)
-                            : null,
-                      ),
+                      if (canAdvanceStatus) ...[
+                        const SizedBox(height: AppSpacing.md),
+                        PrimaryButton(
+                          icon: Icons.arrow_forward,
+                          label: nextStatus != null
+                              ? 'Move to next status: "${nextStatus.label}"'
+                              : 'Order Completed (Final Status)',
+                          isLoading: _isUpdating,
+                          onPressed: nextStatus != null
+                              ? () => _handleMoveStatus(order)
+                              : null,
+                        ),
+                      ],
                     ],
                   ),
                 ),
