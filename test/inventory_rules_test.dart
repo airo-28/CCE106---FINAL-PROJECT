@@ -332,4 +332,66 @@ void main() {
     expect(find.text('Liquid Detergent'), findsOneWidget);
     expect(find.text('Reorder ≤ 150.0 g'), findsOneWidget);
   });
+
+  testWidgets('Quick-add preset chip opens pre-filled Add Item dialog',
+      (tester) async {
+    final authRepo = MockAuthRepository(
+      initialUsers: const [
+        AppUser(
+          id: 'admin-1',
+          firstName: 'DC',
+          lastName: 'Admin',
+          mobile: '09170000000',
+          email: 'admin@example.com',
+          role: UserRole.admin,
+        ),
+      ],
+      initialPasswords: const {'admin@example.com': 'Password123'},
+    );
+    final invRepo = FakeInventoryRepository();
+    addTearDown(invRepo.dispose);
+
+    final auth = AuthProvider(authRepository: authRepo);
+    await tester.runAsync(() => auth.login('admin@example.com', 'Password123'));
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: auth),
+          ChangeNotifierProvider(
+            create: (_) => InventoryProvider(inventoryRepository: invRepo),
+          ),
+        ],
+        child: const MaterialApp(home: InventoryPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Tap the "Detergent" quick-add preset chip
+    await tester.ensureVisible(find.widgetWithText(ActionChip, 'Detergent'));
+    await tester.tap(find.widgetWithText(ActionChip, 'Detergent'));
+    await tester.pumpAndSettle();
+
+    // Dialog opens with Detergent pre-filled and reorder level empty
+    expect(find.text('Add Supply Item'), findsOneWidget);
+    expect(
+      find.widgetWithText(TextFormField, 'Detergent'),
+      findsOneWidget,
+    );
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Starting Stock (g)'),
+      '1000',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Low-Stock Reorder Level (g)'),
+      '250',
+    );
+
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Detergent'), findsWidgets);
+    expect(find.text('Reorder ≤ 250.0 g'), findsOneWidget);
+  });
 }

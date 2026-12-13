@@ -63,31 +63,18 @@ class _InventoryPageState extends State<InventoryPage> {
     super.dispose();
   }
 
-  Future<void> _quickAddItem({
-    required String name,
-    required InventoryCategory category,
-    required InventoryUnit unit,
+  Future<void> _showAddItemDialog({
+    String? initialName,
+    InventoryCategory? initialCategory,
+    InventoryUnit? initialUnit,
   }) async {
-    final item = InventoryItem(
-      id: const Uuid().v4(),
-      name: name,
-      category: category,
-      unit: unit,
-      currentStock: 0,
-      reorderLevel: 0,
-      createdAt: DateTime.now(),
-    );
-    await context.read<InventoryProvider>().addItem(item);
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Added "$name" with 0 ${unit.label} stock')),
-    );
-  }
-
-  Future<void> _showAddItemDialog() async {
     await showDialog<void>(
       context: context,
-      builder: (_) => const _AddInventoryItemDialog(),
+      builder: (_) => _AddInventoryItemDialog(
+        initialName: initialName,
+        initialCategory: initialCategory,
+        initialUnit: initialUnit,
+      ),
     );
   }
 
@@ -196,7 +183,7 @@ class _InventoryPageState extends State<InventoryPage> {
                           svgIcon: 'empty_inventory',
                           title: 'No inventory items yet',
                           message:
-                              'Add supplies manually or tap a quick-add item below (starts at 0 stock).',
+                              'Add supplies manually or tap a quick-add preset below to pre-fill the form.',
                           actionLabel: canManage ? 'Add Item' : null,
                           onAction: canManage ? _showAddItemDialog : null,
                         ),
@@ -215,10 +202,10 @@ class _InventoryPageState extends State<InventoryPage> {
                               return ActionChip(
                                 avatar: const Icon(Icons.add, size: 16),
                                 label: Text(preset.name),
-                                onPressed: () => _quickAddItem(
-                                  name: preset.name,
-                                  category: preset.category,
-                                  unit: preset.unit,
+                                onPressed: () => _showAddItemDialog(
+                                  initialName: preset.name,
+                                  initialCategory: preset.category,
+                                  initialUnit: preset.unit,
                                 ),
                               );
                             }).toList(),
@@ -387,7 +374,15 @@ class _StockStatusChip extends StatelessWidget {
 }
 
 class _AddInventoryItemDialog extends StatefulWidget {
-  const _AddInventoryItemDialog();
+  final String? initialName;
+  final InventoryCategory? initialCategory;
+  final InventoryUnit? initialUnit;
+
+  const _AddInventoryItemDialog({
+    this.initialName,
+    this.initialCategory,
+    this.initialUnit,
+  });
 
   @override
   State<_AddInventoryItemDialog> createState() =>
@@ -396,14 +391,22 @@ class _AddInventoryItemDialog extends StatefulWidget {
 
 class _AddInventoryItemDialogState extends State<_AddInventoryItemDialog> {
   final _formKey = GlobalKey<FormState>();
-  final _nameController = TextEditingController();
+  late final TextEditingController _nameController;
   final _stockController = TextEditingController(text: '0');
   final _reorderController = TextEditingController();
   final _costController = TextEditingController();
 
-  InventoryCategory _category = InventoryCategory.detergent;
-  InventoryUnit _unit = InventoryUnit.g;
+  late InventoryCategory _category;
+  late InventoryUnit _unit;
   bool _isSubmitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController(text: widget.initialName ?? '');
+    _category = widget.initialCategory ?? InventoryCategory.detergent;
+    _unit = widget.initialUnit ?? InventoryUnit.g;
+  }
 
   @override
   void dispose() {
