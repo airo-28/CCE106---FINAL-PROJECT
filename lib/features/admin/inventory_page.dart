@@ -187,6 +187,7 @@ class _InventoryPageState extends State<InventoryPage> {
                       children: [
                         EmptyState(
                           icon: Icons.inventory_2_outlined,
+                          svgIcon: 'empty_inventory',
                           title: 'No inventory items yet',
                           message:
                               'Add supplies manually or tap a quick-add item below (starts at 0 stock).',
@@ -251,6 +252,24 @@ class _InventoryPageState extends State<InventoryPage> {
                               children: [
                                 Row(
                                   children: [
+                                    Container(
+                                      width: 40,
+                                      height: 40,
+                                      decoration: BoxDecoration(
+                                        color: AppColors.cobaltTint,
+                                        borderRadius: AppRadius.controlAll,
+                                      ),
+                                      child: Center(
+                                        child: AppSvgIcon(
+                                          AppSvgIcon.forInventoryCategory(
+                                            item.category,
+                                          ),
+                                          size: 20,
+                                          color: AppColors.cobalt,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: AppSpacing.md),
                                     Expanded(
                                       child: Column(
                                         crossAxisAlignment:

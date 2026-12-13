@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
+import 'app_svg_icon.dart';
 import 'primary_button.dart';
 
 /// Clean empty or error state with optional primary action.
 class EmptyState extends StatelessWidget {
   final IconData icon;
+  final String? svgIcon;
   final String title;
   final String message;
   final String? actionLabel;
@@ -14,6 +16,7 @@ class EmptyState extends StatelessWidget {
   const EmptyState({
     super.key,
     required this.icon,
+    this.svgIcon,
     required this.title,
     required this.message,
     this.actionLabel,
@@ -42,7 +45,11 @@ class EmptyState extends StatelessWidget {
                   borderRadius: AppRadius.cardAll,
                   border: Border.all(color: accent.withAlpha(40)),
                 ),
-                child: Icon(icon, size: 32, color: accent),
+                child: svgIcon != null
+                    ? Center(
+                        child: AppSvgIcon(svgIcon!, size: 32, color: accent),
+                      )
+                    : Icon(icon, size: 32, color: accent),
               ),
               const SizedBox(height: AppSpacing.base),
               Text(

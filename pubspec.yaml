@@ -46,6 +46,7 @@ dependencies:
   firebase_core: ^5.2.0
   firebase_auth: ^7.1.0
   cloud_firestore: ^7.2.0
+  flutter_svg: ^2.5.1
 
 dev_dependencies:
   flutter_test:
@@ -64,7 +65,7 @@ flutter_launcher_icons:
   ios: false
   image_path: "assets/branding/logo.png"
   adaptive_icon_background: "#FFFFFF"
-  adaptive_icon_foreground: "assets/branding/logo.png"
+  adaptive_icon_foreground: "assets/branding/launcher_foreground.png"
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -79,6 +80,7 @@ flutter:
 
   assets:
     - assets/branding/
+    - assets/icons/
     - assets/psgc/
     - assets/lottie/
 

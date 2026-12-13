@@ -29,18 +29,6 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  IconData _getServiceIcon(String iconKey) {
-    switch (iconKey) {
-      case 'iron':
-        return Icons.iron_rounded;
-      case 'dry_cleaning':
-        return Icons.dry_cleaning_rounded;
-      case 'local_laundry_service':
-      default:
-        return Icons.local_laundry_service_rounded;
-    }
-  }
-
   void _startBooking([LaundryService? service]) {
     final draft = context.read<OrderDraftProvider>();
     draft.reset();
@@ -261,10 +249,12 @@ class _HomePageState extends State<HomePage> {
                               color: AppColors.cobaltTint,
                               borderRadius: AppRadius.controlAll,
                             ),
-                            child: Icon(
-                              _getServiceIcon(service.iconKey),
-                              color: AppColors.cobalt,
-                              size: 24,
+                            child: Center(
+                              child: AppSvgIcon(
+                                AppSvgIcon.forService(service.iconKey),
+                                color: AppColors.cobalt,
+                                size: 22,
+                              ),
                             ),
                           ),
                           const SizedBox(width: AppSpacing.base),
@@ -357,18 +347,21 @@ class _HomePageState extends State<HomePage> {
         onDestinationSelected: _onNavigationItemTapped,
         destinations: const [
           NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home_rounded),
+            icon: AppSvgIcon('nav_home', size: 22, color: AppColors.textMuted),
+            selectedIcon:
+                AppSvgIcon('nav_home', size: 22, color: AppColors.cobalt),
             label: 'Home',
           ),
           NavigationDestination(
-            icon: Icon(Icons.receipt_long_outlined),
-            selectedIcon: Icon(Icons.receipt_long_rounded),
+            icon: AppSvgIcon('nav_orders', size: 22, color: AppColors.textMuted),
+            selectedIcon:
+                AppSvgIcon('nav_orders', size: 22, color: AppColors.cobalt),
             label: 'Orders',
           ),
           NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person_rounded),
+            icon: AppSvgIcon('nav_profile', size: 22, color: AppColors.textMuted),
+            selectedIcon:
+                AppSvgIcon('nav_profile', size: 22, color: AppColors.cobalt),
             label: 'Profile',
           ),
         ],

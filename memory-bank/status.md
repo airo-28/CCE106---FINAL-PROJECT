@@ -31,6 +31,11 @@ WashNow is a Flutter mobile app for DC Laundry (Tulunan, Cotabato, Philippines) 
   - Filtered `AdminShell` Drawer/Rail nav items and guarded routes via `Permissions` (cashier sees Orders, Schedule, Customers, Inventory view-only).
   - Hid status-advancement controls on `OrderDetailsPage` for cashiers.
   - Verified `flutter analyze` (`No issues found!`) and `flutter test` (40/40 passed, incl. `AdminShell` cashier test).
+- **v3 Phase 4 (Logo & SVG Icon Set)**:
+  - Preserved original at `assets/branding/logo_original.png`.
+  - Built Concept B (**DC Ripple**) SVG kit (`logo.svg`, `logo_mono.svg`, `logo_loading.svg`, `launcher_foreground.svg`), rendered `logo.png` & `launcher_foreground.png`, and regenerated Android adaptive launcher icons.
+  - Added `flutter_svg`, 20 unified-stroke SVG icons in `assets/icons/`, `AppSvgIcon`, and SVG-backed `WashNowLogo`.
+  - Verified `flutter analyze` (`No issues found!`) and `flutter test` (40/40 passed).
 
 ## Remaining (v3-firebase)
-- **Phase 4–7**: New SVG logo + icon set, motion system, full-screen redesign pass, final docs & verification.
+- **Phase 5–7**: Motion system (`core/motion.dart`), full-screen redesign pass, final docs & verification.
