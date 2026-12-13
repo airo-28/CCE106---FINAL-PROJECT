@@ -49,6 +49,11 @@ class _AdminShellState extends State<AdminShell> {
       selectedIcon: Icons.local_laundry_service,
     ),
     (
+      label: 'Inventory',
+      icon: Icons.inventory_2_outlined,
+      selectedIcon: Icons.inventory_2,
+    ),
+    (
       label: 'Sales Reports',
       icon: Icons.bar_chart_outlined,
       selectedIcon: Icons.bar_chart,
@@ -63,8 +68,15 @@ class _AdminShellState extends State<AdminShell> {
     }
     if (currentRoute == Routes.adminSchedule) return 2;
     if (currentRoute == Routes.adminCustomers) return 3;
-    if (currentRoute == Routes.adminServices) return 4;
-    if (currentRoute == Routes.adminSalesReport) return 5;
+    if (currentRoute == Routes.adminServices ||
+        currentRoute == Routes.adminServiceUsage) {
+      return 4;
+    }
+    if (currentRoute == Routes.adminInventory ||
+        currentRoute == Routes.adminInventoryDetails) {
+      return 5;
+    }
+    if (currentRoute == Routes.adminSalesReport) return 6;
     return 0;
   }
 
@@ -86,9 +98,12 @@ class _AdminShellState extends State<AdminShell> {
         Navigator.of(context).pushReplacementNamed(Routes.adminServices);
         break;
       case 5:
-        Navigator.of(context).pushReplacementNamed(Routes.adminSalesReport);
+        Navigator.of(context).pushReplacementNamed(Routes.adminInventory);
         break;
       case 6:
+        Navigator.of(context).pushReplacementNamed(Routes.adminSalesReport);
+        break;
+      case 7:
         context.read<AuthProvider>().logout();
         Navigator.of(context)
             .pushNamedAndRemoveUntil(Routes.login, (route) => false);
@@ -109,8 +124,13 @@ class _AdminShellState extends State<AdminShell> {
           1 => 'Manage Orders',
           2 => 'Schedule',
           3 => 'Customers',
-          4 => 'Laundry Services',
-          5 => 'Sales Reports',
+          4 => currentRoute == Routes.adminServiceUsage
+              ? 'Service Usage Setup'
+              : 'Laundry Services',
+          5 => currentRoute == Routes.adminInventoryDetails
+              ? 'Inventory Item Details'
+              : 'Inventory',
+          6 => 'Sales Reports',
           _ => 'WashNow Admin',
         };
 
@@ -182,7 +202,7 @@ class _AdminShellState extends State<AdminShell> {
                     child: IconButton(
                       icon: const Icon(Icons.logout, color: AppColors.error),
                       tooltip: 'Log Out',
-                      onPressed: () => _onNavigate(6, context),
+                      onPressed: () => _onNavigate(7, context),
                     ),
                   ),
                 ),
@@ -272,7 +292,7 @@ class _AdminShellState extends State<AdminShell> {
                 ),
                 onTap: () {
                   Navigator.of(context).pop();
-                  _onNavigate(6, context);
+                  _onNavigate(7, context);
                 },
               ),
             ),

@@ -22,6 +22,9 @@ import '../features/admin/schedule_page.dart';
 import '../features/admin/customers_page.dart';
 import '../features/admin/services_page.dart';
 import '../features/admin/sales_report_page.dart';
+import '../features/admin/inventory_page.dart';
+import '../features/admin/inventory_item_details_page.dart';
+import '../features/admin/service_usage_setup_page.dart';
 
 /// Named route constants.
 class Routes {
@@ -49,6 +52,9 @@ class Routes {
   static const String adminSchedule = '/admin/schedule';
   static const String adminCustomers = '/admin/customers';
   static const String adminServices = '/admin/services';
+  static const String adminServiceUsage = '/admin/services/usage';
+  static const String adminInventory = '/admin/inventory';
+  static const String adminInventoryDetails = '/admin/inventory/details';
   static const String adminSalesReport = '/admin/reports';
 
   /// Route generator using onGenerateRoute for Navigator.
@@ -119,6 +125,35 @@ class Routes {
       case adminServices:
         return _build(
           const AdminShell(child: ServicesPage()),
+          settings,
+        );
+      case adminServiceUsage:
+        final serviceId = _stringArg(settings);
+        if (serviceId == null) {
+          return _build(
+            const AdminShell(child: ServicesPage()),
+            settings,
+          );
+        }
+        return _build(
+          AdminShell(child: ServiceUsageSetupPage(serviceId: serviceId)),
+          settings,
+        );
+      case adminInventory:
+        return _build(
+          const AdminShell(child: InventoryPage()),
+          settings,
+        );
+      case adminInventoryDetails:
+        final itemId = _stringArg(settings);
+        if (itemId == null) {
+          return _build(
+            const AdminShell(child: InventoryPage()),
+            settings,
+          );
+        }
+        return _build(
+          AdminShell(child: InventoryItemDetailsPage(itemId: itemId)),
           settings,
         );
       case adminSalesReport:

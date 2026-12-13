@@ -1,0 +1,526 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:uuid/uuid.dart';
+import '../../core/formatters.dart';
+import '../../core/routes.dart';
+import '../../core/theme.dart';
+import '../../core/validators.dart';
+import '../../data/models/models.dart';
+import '../../data/services/inventory_rules.dart';
+import '../../data/services/permissions.dart';
+import '../../providers/auth_provider.dart';
+import '../../providers/inventory_provider.dart';
+import '../shared/shared.dart';
+
+class InventoryPage extends StatefulWidget {
+  const InventoryPage({super.key});
+
+  @override
+  State<InventoryPage> createState() => _InventoryPageState();
+}
+
+class _InventoryPageState extends State<InventoryPage> {
+  final _searchController = TextEditingController();
+  InventoryCategory? _selectedCategory;
+
+  static const _quickAddPresets = [
+    (
+      name: 'Detergent',
+      category: InventoryCategory.detergent,
+      unit: InventoryUnit.g,
+    ),
+    (
+      name: 'Fabric Conditioner',
+      category: InventoryCategory.fabricConditioner,
+      unit: InventoryUnit.ml,
+    ),
+    (
+      name: 'Fragrance',
+      category: InventoryCategory.fragrance,
+      unit: InventoryUnit.ml,
+    ),
+    (
+      name: 'Bleach / Stain Remover',
+      category: InventoryCategory.bleachStain,
+      unit: InventoryUnit.ml,
+    ),
+    (
+      name: 'Laundry Bags',
+      category: InventoryCategory.packaging,
+      unit: InventoryUnit.pcs,
+    ),
+    (
+      name: 'Hangers',
+      category: InventoryCategory.packaging,
+      unit: InventoryUnit.pcs,
+    ),
+  ];
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _quickAddItem({
+    required String name,
+    required InventoryCategory category,
+    required InventoryUnit unit,
+  }) async {
+    final item = InventoryItem(
+      id: const Uuid().v4(),
+      name: name,
+      category: category,
+      unit: unit,
+      currentStock: 0,
+      reorderLevel: 0,
+      createdAt: DateTime.now(),
+    );
+    await context.read<InventoryProvider>().addItem(item);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Added "$name" with 0 ${unit.label} stock')),
+    );
+  }
+
+  Future<void> _showAddItemDialog() async {
+    await showDialog<void>(
+      context: context,
+      builder: (_) => const _AddInventoryItemDialog(),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final inv = context.watch<InventoryProvider>();
+    final role = context.select<AuthProvider, UserRole>((a) => a.role);
+    final canManage = Permissions.canManageInventory(role);
+
+    if (inv.isLoading) {
+      return const SkeletonCardList(itemCount: 4);
+    }
+
+    final query = _searchController.text.trim().toLowerCase();
+    final filtered = inv.items.where((item) {
+      final matchesCategory =
+          _selectedCategory == null || item.category == _selectedCategory;
+      final matchesQuery = query.isEmpty ||
+          item.name.toLowerCase().contains(query) ||
+          item.category.label.toLowerCase().contains(query);
+      return matchesCategory && matchesQuery;
+    }).toList();
+
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      floatingActionButton: canManage
+          ? FloatingActionButton.extended(
+              onPressed: _showAddItemDialog,
+              icon: const Icon(Icons.add),
+              label: const Text('Add Item'),
+            )
+          : null,
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.base,
+              AppSpacing.base,
+              AppSpacing.base,
+              AppSpacing.sm,
+            ),
+            child: Column(
+              children: [
+                TextField(
+                  controller: _searchController,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    hintText: 'Search supplies',
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: _searchController.text.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(Icons.clear),
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() {});
+                            },
+                          )
+                        : null,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                SizedBox(
+                  height: 38,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    children: [
+                      ChoiceChip(
+                        label: const Text('All'),
+                        selected: _selectedCategory == null,
+                        onSelected: (_) =>
+                            setState(() => _selectedCategory = null),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      ...InventoryCategory.values.map((cat) {
+                        return Padding(
+                          padding: const EdgeInsets.only(right: AppSpacing.sm),
+                          child: ChoiceChip(
+                            label: Text(cat.label),
+                            selected: _selectedCategory == cat,
+                            onSelected: (_) => setState(
+                              () => _selectedCategory =
+                                  _selectedCategory == cat ? null : cat,
+                            ),
+                          ),
+                        );
+                      }),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: inv.items.isEmpty
+                ? SingleChildScrollView(
+                    padding: AppSpacing.page,
+                    child: Column(
+                      children: [
+                        EmptyState(
+                          icon: Icons.inventory_2_outlined,
+                          title: 'No inventory items yet',
+                          message:
+                              'Add supplies manually or tap a quick-add item below (starts at 0 stock).',
+                          actionLabel: canManage ? 'Add Item' : null,
+                          onAction: canManage ? _showAddItemDialog : null,
+                        ),
+                        if (canManage) ...[
+                          const SizedBox(height: AppSpacing.base),
+                          const Text(
+                            'Quick-add common supplies',
+                            style: AppTextStyles.label,
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                          Wrap(
+                            spacing: AppSpacing.sm,
+                            runSpacing: AppSpacing.sm,
+                            alignment: WrapAlignment.center,
+                            children: _quickAddPresets.map((preset) {
+                              return ActionChip(
+                                avatar: const Icon(Icons.add, size: 16),
+                                label: Text(preset.name),
+                                onPressed: () => _quickAddItem(
+                                  name: preset.name,
+                                  category: preset.category,
+                                  unit: preset.unit,
+                                ),
+                              );
+                            }).toList(),
+                          ),
+                        ],
+                      ],
+                    ),
+                  )
+                : filtered.isEmpty
+                    ? const EmptyState(
+                        icon: Icons.search_off_outlined,
+                        title: 'No matching supplies',
+                        message: 'Try clearing your search or category filter.',
+                      )
+                    : ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.base,
+                          AppSpacing.sm,
+                          AppSpacing.base,
+                          96,
+                        ),
+                        itemCount: filtered.length,
+                        separatorBuilder: (_, _) =>
+                            const SizedBox(height: AppSpacing.md),
+                        itemBuilder: (context, index) {
+                          final item = filtered[index];
+                          final status = InventoryRules.stockStatus(item);
+                          return AppCard(
+                            onTap: () {
+                              Navigator.of(context).pushNamed(
+                                Routes.adminInventoryDetails,
+                                arguments: item.id,
+                              );
+                            },
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            item.name,
+                                            style: AppTextStyles.titleMedium,
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            item.category.label,
+                                            style: AppTextStyles.caption,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    _StockStatusChip(status: status),
+                                  ],
+                                ),
+                                const LaundryTicketDivider(),
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        const Text(
+                                          'Current Stock',
+                                          style: AppTextStyles.label,
+                                        ),
+                                        Text(
+                                          '${item.currentStock.toStringAsFixed(1)} ${item.unit.label}',
+                                          style: AppTextStyles.figure.copyWith(
+                                            color: status == StockStatus.ok
+                                                ? AppColors.navy
+                                                : (status == StockStatus.low
+                                                    ? AppColors.warning
+                                                    : AppColors.error),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.end,
+                                      children: [
+                                        Text(
+                                          'Reorder ≤ ${item.reorderLevel.toStringAsFixed(1)} ${item.unit.label}',
+                                          style: AppTextStyles.label,
+                                        ),
+                                        if (item.unitCost != null)
+                                          Text(
+                                            '${Formatters.peso(item.unitCost!)} / ${item.unit.label}',
+                                            style: AppTextStyles.caption,
+                                          ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StockStatusChip extends StatelessWidget {
+  final StockStatus status;
+
+  const _StockStatusChip({required this.status});
+
+  @override
+  Widget build(BuildContext context) {
+    final (Color bg, Color fg) = switch (status) {
+      StockStatus.ok => (AppColors.successSurface, AppColors.success),
+      StockStatus.low => (AppColors.warningSurface, AppColors.warning),
+      StockStatus.out => (AppColors.errorSurface, AppColors.error),
+    };
+
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.xs,
+      ),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: AppRadius.tagAll,
+      ),
+      child: Text(
+        status.label,
+        style: AppTextStyles.label.copyWith(
+          color: fg,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+}
+
+class _AddInventoryItemDialog extends StatefulWidget {
+  const _AddInventoryItemDialog();
+
+  @override
+  State<_AddInventoryItemDialog> createState() =>
+      _AddInventoryItemDialogState();
+}
+
+class _AddInventoryItemDialogState extends State<_AddInventoryItemDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _nameController = TextEditingController();
+  final _stockController = TextEditingController(text: '0');
+  final _reorderController = TextEditingController(text: '0');
+  final _costController = TextEditingController();
+
+  InventoryCategory _category = InventoryCategory.detergent;
+  InventoryUnit _unit = InventoryUnit.g;
+  bool _isSubmitting = false;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _stockController.dispose();
+    _reorderController.dispose();
+    _costController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_isSubmitting || !_formKey.currentState!.validate()) return;
+    setState(() => _isSubmitting = true);
+
+    try {
+      final stock = double.parse(_stockController.text.trim());
+      final reorder = double.parse(_reorderController.text.trim());
+      final costText = _costController.text.trim();
+      final unitCost = costText.isEmpty ? null : double.tryParse(costText);
+
+      final item = InventoryItem(
+        id: const Uuid().v4(),
+        name: _nameController.text.trim(),
+        category: _category,
+        unit: _unit,
+        currentStock: stock,
+        reorderLevel: reorder,
+        unitCost: unitCost,
+        createdAt: DateTime.now(),
+      );
+
+      await context.read<InventoryProvider>().addItem(item);
+      if (mounted) Navigator.of(context).pop();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to add item: $e'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+      setState(() => _isSubmitting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Add Supply Item'),
+      content: SingleChildScrollView(
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: _nameController,
+                decoration: const InputDecoration(labelText: 'Item Name'),
+                validator: (v) => Validators.required(v, 'Item name'),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              DropdownButtonFormField<InventoryCategory>(
+                initialValue: _category,
+                decoration: const InputDecoration(labelText: 'Category'),
+                items: InventoryCategory.values
+                    .map((c) => DropdownMenuItem(value: c, child: Text(c.label)))
+                    .toList(),
+                onChanged: (v) {
+                  if (v != null) setState(() => _category = v);
+                },
+              ),
+              const SizedBox(height: AppSpacing.md),
+              DropdownButtonFormField<InventoryUnit>(
+                initialValue: _unit,
+                decoration: const InputDecoration(labelText: 'Unit'),
+                items: InventoryUnit.values
+                    .map((u) => DropdownMenuItem(value: u, child: Text(u.label)))
+                    .toList(),
+                onChanged: (v) {
+                  if (v != null) setState(() => _unit = v);
+                },
+              ),
+              const SizedBox(height: AppSpacing.md),
+              TextFormField(
+                controller: _stockController,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(
+                  labelText: 'Starting Stock (${_unit.label})',
+                ),
+                validator: (v) {
+                  final parsed = double.tryParse(v?.trim() ?? '');
+                  if (parsed == null || parsed < 0) {
+                    return 'Enter 0 or a positive number';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: AppSpacing.md),
+              TextFormField(
+                controller: _reorderController,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(
+                  labelText: 'Reorder Level (${_unit.label})',
+                ),
+                validator: (v) {
+                  final parsed = double.tryParse(v?.trim() ?? '');
+                  if (parsed == null || parsed < 0) {
+                    return 'Enter 0 or a positive number';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: AppSpacing.md),
+              TextFormField(
+                controller: _costController,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(
+                  labelText: 'Unit Cost (Optional, ₱/${_unit.label})',
+                ),
+                validator: (v) {
+                  if (v == null || v.trim().isEmpty) return null;
+                  final parsed = double.tryParse(v.trim());
+                  if (parsed == null || parsed < 0) {
+                    return 'Enter a valid cost';
+                  }
+                  return null;
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          onPressed: _isSubmitting ? null : _submit,
+          child: const Text('Save'),
+        ),
+      ],
+    );
+  }
+}

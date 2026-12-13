@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 import '../../core/formatters.dart';
+import '../../core/routes.dart';
 import '../../core/theme.dart';
 import '../../core/validators.dart';
 import '../../data/models/models.dart';
@@ -267,6 +268,20 @@ class _ServicesPageState extends State<ServicesPage> {
                           ),
                           Row(
                             children: [
+                              TextButton.icon(
+                                icon: const Icon(Icons.science_outlined, size: 18),
+                                label: Text(
+                                  svc.consumables.isEmpty
+                                      ? 'Supplies'
+                                      : 'Supplies (${svc.consumables.length})',
+                                ),
+                                onPressed: () {
+                                  Navigator.of(context).pushNamed(
+                                    Routes.adminServiceUsage,
+                                    arguments: svc.id,
+                                  );
+                                },
+                              ),
                               IconButton(
                                 icon: const Icon(Icons.edit_outlined, size: 20),
                                 tooltip: 'Edit Service',
