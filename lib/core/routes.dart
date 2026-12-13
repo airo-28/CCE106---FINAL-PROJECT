@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'motion.dart';
 
 // Customer screens
 import '../features/auth/loading_page.dart';
@@ -177,13 +178,14 @@ class Routes {
   static PageRoute<dynamic> _build(Widget page, RouteSettings settings) {
     return PageRouteBuilder<dynamic>(
       settings: settings,
-      transitionDuration: const Duration(milliseconds: 220),
-      reverseTransitionDuration: const Duration(milliseconds: 180),
+      transitionDuration: AppMotion.normal,
+      reverseTransitionDuration: AppMotion.fast,
       pageBuilder: (_, _, _) => page,
-      transitionsBuilder: (_, animation, _, child) {
+      transitionsBuilder: (context, animation, _, child) {
+        if (AppMotion.reduceMotion(context)) return child;
         final curved = CurvedAnimation(
           parent: animation,
-          curve: Curves.easeOutCubic,
+          curve: AppMotion.curve,
         );
         return FadeTransition(
           opacity: curved,

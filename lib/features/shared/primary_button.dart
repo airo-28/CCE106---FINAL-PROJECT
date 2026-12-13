@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/motion.dart';
 import '../../core/theme.dart';
 
 /// Primary call-to-action button with loading guard against double taps.
@@ -48,12 +49,15 @@ class PrimaryButton extends StatelessWidget {
             ],
           );
 
-    final button = ElevatedButton(
-      onPressed: isLoading ? null : onPressed,
-      style: backgroundColor != null
-          ? ElevatedButton.styleFrom(backgroundColor: backgroundColor)
-          : null,
-      child: child,
+    final button = PressFeedback(
+      enabled: !isLoading && onPressed != null,
+      child: ElevatedButton(
+        onPressed: isLoading ? null : onPressed,
+        style: backgroundColor != null
+            ? ElevatedButton.styleFrom(backgroundColor: backgroundColor)
+            : null,
+        child: child,
+      ),
     );
 
     if (!isFullWidth) return button;

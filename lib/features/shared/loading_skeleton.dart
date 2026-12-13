@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import '../../core/motion.dart';
 import '../../core/theme.dart';
 
-/// Lightweight pulsing placeholder block for loading states.
+/// Lightweight shimmer placeholder block for loading states.
 class LoadingSkeleton extends StatefulWidget {
   final double width;
   final double height;
@@ -21,18 +22,14 @@ class LoadingSkeleton extends StatefulWidget {
 class _LoadingSkeletonState extends State<LoadingSkeleton>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
-  late final Animation<double> _opacity;
 
   @override
   void initState() {
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 900),
-    )..repeat(reverse: true);
-    _opacity = Tween<double>(begin: 0.45, end: 0.95).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-    );
+      duration: const Duration(milliseconds: 1100),
+    )..repeat();
   }
 
   @override
@@ -43,16 +40,38 @@ class _LoadingSkeletonState extends State<LoadingSkeleton>
 
   @override
   Widget build(BuildContext context) {
-    return FadeTransition(
-      opacity: _opacity,
-      child: Container(
+    if (AppMotion.reduceMotion(context)) {
+      return Container(
         width: widget.width,
         height: widget.height,
         decoration: BoxDecoration(
           color: AppColors.surfaceRaised,
           borderRadius: BorderRadius.circular(widget.borderRadius),
         ),
-      ),
+      );
+    }
+
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (_, _) {
+        final t = _controller.value * 2 - 1;
+        return Container(
+          width: widget.width,
+          height: widget.height,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(widget.borderRadius),
+            gradient: LinearGradient(
+              begin: Alignment(t - 1, 0),
+              end: Alignment(t + 1, 0),
+              colors: const [
+                AppColors.surfaceRaised,
+                AppColors.surface,
+                AppColors.surfaceRaised,
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -86,17 +105,11 @@ class SkeletonCardList extends StatelessWidget {
         child: const Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                LoadingSkeleton(width: 96, height: 16),
-                LoadingSkeleton(width: 84, height: 22),
-              ],
-            ),
-            SizedBox(height: AppSpacing.md),
-            LoadingSkeleton(width: 180, height: 14),
+            LoadingSkeleton(width: 140, height: 16),
             SizedBox(height: AppSpacing.sm),
-            LoadingSkeleton(width: 130, height: 12),
+            LoadingSkeleton(height: 14),
+            SizedBox(height: AppSpacing.sm),
+            LoadingSkeleton(width: 200, height: 14),
           ],
         ),
       ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 import '../../core/formatters.dart';
+import '../../core/motion.dart';
 import '../../core/routes.dart';
 import '../../core/theme.dart';
 import '../../core/validators.dart';
@@ -240,7 +241,9 @@ class _InventoryPageState extends State<InventoryPage> {
                         itemBuilder: (context, index) {
                           final item = filtered[index];
                           final status = InventoryRules.stockStatus(item);
-                          return AppCard(
+                          return StaggeredEntrance(
+                            index: index,
+                            child: AppCard(
                             onTap: () {
                               Navigator.of(context).pushNamed(
                                 Routes.adminInventoryDetails,
@@ -333,6 +336,7 @@ class _InventoryPageState extends State<InventoryPage> {
                                   ],
                                 ),
                               ],
+                            ),
                             ),
                           );
                         },

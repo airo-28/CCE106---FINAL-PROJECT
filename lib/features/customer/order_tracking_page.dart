@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/formatters.dart';
+import '../../core/motion.dart';
 import '../../core/theme.dart';
 import '../../data/models/models.dart';
 import '../../providers/orders_provider.dart';
@@ -82,7 +83,11 @@ class OrderTrackingPage extends StatelessWidget {
                           children: List.generate(OrderStatus.values.length, (i) {
                             final reached = i <= currentStepIndex;
                             return Expanded(
-                              child: Container(
+                              child: AnimatedContainer(
+                                duration: AppMotion.reduceMotion(context)
+                                    ? Duration.zero
+                                    : AppMotion.normal,
+                                curve: AppMotion.curve,
                                 height: 5,
                                 margin: EdgeInsets.only(
                                   right: i < OrderStatus.values.length - 1
@@ -147,16 +152,40 @@ class OrderTrackingPage extends StatelessWidget {
                                         : AppColors.textMuted),
                               ),
                             ),
-                            subtitle: Text(
-                              timestamp != null
-                                  ? Formatters.dateTime(timestamp)
-                                  : (isCurrent ? 'In progress' : 'Pending'),
-                              style: AppTextStyles.label.copyWith(
-                                color: isCurrent
-                                    ? AppColors.cobalt
-                                    : AppColors.textMuted,
-                              ),
-                            ),
+                            subtitle: isCurrent && timestamp == null
+                                ? Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      LiveStepPulse(
+                                        active: true,
+                                        child: Container(
+                                          width: 8,
+                                          height: 8,
+                                          decoration: const BoxDecoration(
+                                            color: AppColors.aqua,
+                                            shape: BoxShape.circle,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        'In progress',
+                                        style: AppTextStyles.label.copyWith(
+                                          color: AppColors.cobalt,
+                                        ),
+                                      ),
+                                    ],
+                                  )
+                                : Text(
+                                    timestamp != null
+                                        ? Formatters.dateTime(timestamp)
+                                        : 'Pending',
+                                    style: AppTextStyles.label.copyWith(
+                                      color: isCurrent
+                                          ? AppColors.cobalt
+                                          : AppColors.textMuted,
+                                    ),
+                                  ),
                             isActive: stepIdx <= currentStepIndex,
                             state: state,
                             content: const SizedBox.shrink(),

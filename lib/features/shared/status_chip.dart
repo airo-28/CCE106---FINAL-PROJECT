@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/motion.dart';
 import '../../core/theme.dart';
 import '../../data/models/laundry_order.dart';
 import 'app_svg_icon.dart';
@@ -27,7 +28,12 @@ class StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = getStatusColor(status);
-    return Container(
+    final duration = AppMotion.reduceMotion(context)
+        ? Duration.zero
+        : AppMotion.normal;
+    return AnimatedContainer(
+      duration: duration,
+      curve: AppMotion.curve,
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.sm,
         vertical: AppSpacing.xs,

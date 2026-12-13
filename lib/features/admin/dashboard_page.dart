@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../core/formatters.dart';
+import '../../core/motion.dart';
 import '../../core/routes.dart';
 import '../../core/theme.dart';
 import '../../data/services/inventory_rules.dart';
@@ -92,25 +93,25 @@ class DashboardPage extends StatelessWidget {
                 children: [
                   _StatCard(
                     title: 'New Orders',
-                    value: '${admin.newOrdersCount}',
+                    count: admin.newOrdersCount,
                     icon: Icons.new_releases_outlined,
                     accent: AppColors.textSecondary,
                   ),
                   _StatCard(
                     title: 'Pickups Today',
-                    value: '${admin.pickupsTodayCount}',
+                    count: admin.pickupsTodayCount,
                     icon: Icons.local_shipping_outlined,
                     accent: AppColors.cobalt,
                   ),
                   _StatCard(
                     title: 'In Progress',
-                    value: '${admin.inProgressCount}',
+                    count: admin.inProgressCount,
                     icon: Icons.local_laundry_service_outlined,
                     accent: AppColors.statusWashing,
                   ),
                   _StatCard(
                     title: 'Ready Delivery',
-                    value: '${admin.readyForDeliveryCount}',
+                    count: admin.readyForDeliveryCount,
                     icon: Icons.check_circle_outline,
                     accent: AppColors.warning,
                   ),
@@ -151,8 +152,9 @@ class DashboardPage extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        Formatters.peso(admin.salesInSelectedRange),
+                      CountUpNumber(
+                        value: admin.salesInSelectedRange,
+                        builder: (val) => Formatters.peso(val),
                         style: AppTextStyles.display.copyWith(
                           color: Colors.white,
                           fontSize: 24,
@@ -180,6 +182,10 @@ class DashboardPage extends StatelessWidget {
                 SizedBox(
                   height: 190,
                   child: LineChart(
+                    duration: AppMotion.reduceMotion(context)
+                        ? Duration.zero
+                        : AppMotion.slow,
+                    curve: AppMotion.curve,
                     LineChartData(
                       gridData: FlGridData(
                         show: true,
@@ -420,13 +426,13 @@ class DashboardPage extends StatelessWidget {
 
 class _StatCard extends StatelessWidget {
   final String title;
-  final String value;
+  final int count;
   final IconData icon;
   final Color accent;
 
   const _StatCard({
     required this.title,
-    required this.value,
+    required this.count,
     required this.icon,
     required this.accent,
   });
@@ -452,8 +458,9 @@ class _StatCard extends StatelessWidget {
               Icon(icon, color: accent, size: 18),
             ],
           ),
-          Text(
-            value,
+          CountUpNumber(
+            value: count.toDouble(),
+            builder: (val) => '${val.round()}',
             style: AppTextStyles.figureLarge.copyWith(color: accent),
           ),
         ],

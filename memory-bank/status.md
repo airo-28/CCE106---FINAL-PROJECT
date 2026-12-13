@@ -36,6 +36,10 @@ WashNow is a Flutter mobile app for DC Laundry (Tulunan, Cotabato, Philippines) 
   - Built Concept B (**DC Ripple**) SVG kit (`logo.svg`, `logo_mono.svg`, `logo_loading.svg`, `launcher_foreground.svg`), rendered `logo.png` & `launcher_foreground.png`, and regenerated Android adaptive launcher icons.
   - Added `flutter_svg`, 20 unified-stroke SVG icons in `assets/icons/`, `AppSvgIcon`, and SVG-backed `WashNowLogo`.
   - Verified `flutter analyze` (`No issues found!`) and `flutter test` (40/40 passed).
+- **v3 Phase 5 (Motion System)**:
+  - Added `flutter_animate` and `lib/core/motion.dart` (`AppMotion` tokens, `PressFeedback`, `StaggeredEntrance`, `CountUpNumber`, `LiveStepPulse`) with `MediaQuery.disableAnimationsOf` support.
+  - Wired 1.2s Hero splash intro, 240ms `easeOutCubic` route transitions, button press scale, animated `StatusChip`, shimmer `LoadingSkeleton`, Dashboard count-ups + chart draw-in, Sales Report chart draw-in, and Tracking live step pulse.
+  - Verified `flutter analyze` (`No issues found!`) and `flutter test` (40/40 passed).
 
 ## Remaining (v3-firebase)
-- **Phase 5–7**: Motion system (`core/motion.dart`), full-screen redesign pass, final docs & verification.
+- **Phase 6–7**: Full-screen redesign pass (23 screens), final docs & verification.

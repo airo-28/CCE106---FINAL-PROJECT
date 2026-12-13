@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../core/motion.dart';
 import '../../core/routes.dart';
 import '../../core/theme.dart';
 import '../../providers/auth_provider.dart';
@@ -38,7 +39,7 @@ class _LoadingPageState extends State<LoadingPage>
   }
 
   Future<void> _navigateAfterDelay() async {
-    await Future.delayed(const Duration(milliseconds: 2500));
+    await Future.delayed(AppMotion.logoIntro);
     if (!mounted) return;
 
     final auth = context.read<AuthProvider>();

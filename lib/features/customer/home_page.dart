@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/formatters.dart';
+import '../../core/motion.dart';
 import '../../core/routes.dart';
 import '../../core/theme.dart';
 import '../../data/models/models.dart';
@@ -235,9 +236,12 @@ class _HomePageState extends State<HomePage> {
                   message: 'DC Laundry is setting up its service catalog.',
                 )
               else
-                ...servicesProv.activeServices.map((service) {
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                ...servicesProv.activeServices.asMap().entries.map((entry) {
+                  final service = entry.value;
+                  return StaggeredEntrance(
+                    index: entry.key,
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.md),
                     child: AppCard(
                       onTap: () => _startBooking(service),
                       child: Row(
@@ -289,6 +293,7 @@ class _HomePageState extends State<HomePage> {
                           ),
                         ],
                       ),
+                    ),
                     ),
                   );
                 }),

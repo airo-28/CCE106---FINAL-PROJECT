@@ -5,6 +5,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:provider/provider.dart';
 import '../../core/formatters.dart';
+import '../../core/motion.dart';
 import '../../core/theme.dart';
 import '../../data/models/models.dart';
 import '../../providers/admin_provider.dart';
@@ -463,6 +464,10 @@ class _SalesReportPageState extends State<SalesReportPage> {
                           message: 'No paid orders found in this date range.',
                         )
                       : BarChart(
+                          duration: AppMotion.reduceMotion(context)
+                              ? Duration.zero
+                              : AppMotion.slow,
+                          curve: AppMotion.curve,
                           BarChartData(
                             alignment: BarChartAlignment.spaceAround,
                             maxY: (serviceTotals.values.fold<double>(
