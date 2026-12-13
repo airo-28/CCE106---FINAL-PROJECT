@@ -73,8 +73,9 @@ class _CheckoutPaymentPageState extends State<CheckoutPaymentPage> {
       draft.reset();
 
       if (!mounted) return;
-      Navigator.of(context).pushReplacementNamed(
+      Navigator.of(context).pushNamedAndRemoveUntil(
         Routes.orderConfirmation,
+        (route) => route.settings.name == Routes.home || route.isFirst,
         arguments: created.id,
       );
     } catch (e) {
