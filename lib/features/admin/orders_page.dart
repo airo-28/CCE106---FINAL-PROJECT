@@ -82,29 +82,25 @@ class _OrdersPageState extends State<OrdersPage> {
                   onChanged: admin.setOrdersSearchQuery,
                 ),
                 const SizedBox(height: AppSpacing.sm),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
+                SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.sm,
                     children: [
-                      Padding(
-                        padding: const EdgeInsets.only(right: AppSpacing.sm),
-                        child: ChoiceChip(
-                          label: const Text('All'),
-                          selected: admin.statusFilter == null,
-                          onSelected: (val) {
-                            if (val) admin.setStatusFilter(null);
-                          },
-                        ),
+                      ChoiceChip(
+                        label: const Text('All'),
+                        selected: admin.statusFilter == null,
+                        onSelected: (val) {
+                          if (val) admin.setStatusFilter(null);
+                        },
                       ),
                       ...OrderStatus.values.map((status) {
-                        return Padding(
-                          padding: const EdgeInsets.only(right: AppSpacing.sm),
-                          child: ChoiceChip(
-                            label: Text(status.label),
-                            selected: admin.statusFilter == status,
-                            onSelected: (val) =>
-                                admin.setStatusFilter(val ? status : null),
-                          ),
+                        return ChoiceChip(
+                          label: Text(status.label),
+                          selected: admin.statusFilter == status,
+                          onSelected: (val) =>
+                              admin.setStatusFilter(val ? status : null),
                         );
                       }),
                     ],

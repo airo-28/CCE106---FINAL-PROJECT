@@ -158,9 +158,10 @@ class _InventoryPageState extends State<InventoryPage> {
                 ),
                 const SizedBox(height: AppSpacing.md),
                 SizedBox(
-                  height: 38,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
+                  width: double.infinity,
+                  child: Wrap(
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.sm,
                     children: [
                       ChoiceChip(
                         label: const Text('All'),
@@ -168,17 +169,13 @@ class _InventoryPageState extends State<InventoryPage> {
                         onSelected: (_) =>
                             setState(() => _selectedCategory = null),
                       ),
-                      const SizedBox(width: AppSpacing.sm),
                       ...InventoryCategory.values.map((cat) {
-                        return Padding(
-                          padding: const EdgeInsets.only(right: AppSpacing.sm),
-                          child: ChoiceChip(
-                            label: Text(cat.label),
-                            selected: _selectedCategory == cat,
-                            onSelected: (_) => setState(
-                              () => _selectedCategory =
-                                  _selectedCategory == cat ? null : cat,
-                            ),
+                        return ChoiceChip(
+                          label: Text(cat.label),
+                          selected: _selectedCategory == cat,
+                          onSelected: (_) => setState(
+                            () => _selectedCategory =
+                                _selectedCategory == cat ? null : cat,
                           ),
                         );
                       }),
