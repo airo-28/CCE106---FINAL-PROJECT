@@ -57,6 +57,14 @@ class ServicesProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Re-fetches delivery fee and latest services from the repository.
+  Future<void> refresh() async {
+    _deliveryFee = await _servicesRepository.getDeliveryFee();
+    AppConfig.defaultDeliveryFee = _deliveryFee;
+    _services = await _servicesRepository.watchServices().first;
+    notifyListeners();
+  }
+
   @override
   void dispose() {
     _sub?.cancel();

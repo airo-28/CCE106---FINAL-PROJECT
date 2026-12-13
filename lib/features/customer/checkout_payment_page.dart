@@ -7,6 +7,7 @@ import '../../data/models/models.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/order_draft_provider.dart';
 import '../../providers/orders_provider.dart';
+import '../../providers/services_provider.dart';
 import '../shared/mock_gcash_sheet.dart';
 import '../shared/shared.dart';
 
@@ -78,9 +79,30 @@ class _CheckoutPaymentPageState extends State<CheckoutPaymentPage> {
       );
     } catch (e) {
       if (!mounted) return;
+      final isPermissionDenied = e.toString().contains('permission-denied');
+      if (isPermissionDenied) {
+        try {
+          final servicesProv = context.read<ServicesProvider>();
+          await servicesProv.refresh();
+          final selectedId = draft.selectedService?.id;
+          if (selectedId != null) {
+            final updated = servicesProv.services
+                .where((s) => s.id == selectedId)
+                .firstOrNull;
+            if (updated != null) {
+              draft.setService(updated);
+            }
+          }
+        } catch (_) {}
+      }
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Failed to place order: $e'),
+          content: Text(
+            isPermissionDenied
+                ? 'Prices changed, please review and try again'
+                : 'Failed to place order: $e',
+          ),
           backgroundColor: AppColors.error,
         ),
       );

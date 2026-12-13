@@ -6,20 +6,17 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function userDocExists() {
-      return exists(/databases/$(database)/documents/users/$(request.auth.uid));
-    }
-
+    // Single get() lookup; missing users/{uid} doc evaluates to error/deny.
     function userRole() {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
     }
 
     function isAdmin() {
-      return isSignedIn() && userDocExists() && userRole() == 'admin';
+      return isSignedIn() && userRole() == 'admin';
     }
 
     function isCashier() {
-      return isSignedIn() && userDocExists() && userRole() == 'cashier';
+      return isSignedIn() && userRole() == 'cashier';
     }
 
     function isStaff() {
@@ -35,6 +32,23 @@ service cloud.firestore {
              (current == 'pickedUp' && next == 'washing') ||
              (current == 'washing' && next == 'readyForDelivery') ||
              (current == 'readyForDelivery' && next == 'completed');
+    }
+
+    function expectedDeliveryFee() {
+      return exists(/databases/$(database)/documents/settings/deliveryFee)
+        ? get(/databases/$(database)/documents/settings/deliveryFee).data.fee
+        : 30.0;
+    }
+
+    function matchesServiceRate(data) {
+      return data.serviceId is string &&
+        exists(/databases/$(database)/documents/services/$(data.serviceId)) &&
+        data.serviceRate == get(/databases/$(database)/documents/services/$(data.serviceId)).data.rate;
+    }
+
+    function validDeliveryFee(data) {
+      return (data.returnMethod == 'shopPickup' && data.deliveryFee == 0) ||
+        (data.returnMethod == 'delivery' && data.deliveryFee == expectedDeliveryFee());
     }
 
     // Users: read/write own doc only; self-registration is always 'customer'; role cannot be changed by user.
@@ -53,12 +67,29 @@ service cloud.firestore {
         isSignedIn() &&
         request.resource.data.customerId == request.auth.uid &&
         request.resource.data.status == 'orderPlaced' &&
-        request.resource.data.isPaid == false &&
-        request.resource.data.isWalkIn == false
+        request.resource.data.isWalkIn == false &&
+        request.resource.data.inventoryDeducted == false &&
+        request.resource.data.estimatedQuantity is number &&
+        request.resource.data.estimatedQuantity > 0 &&
+        request.resource.data.finalQuantity == null &&
+        (
+          (request.resource.data.paymentMethod == 'cash' && request.resource.data.isPaid == false) ||
+          (request.resource.data.paymentMethod == 'gcash' && request.resource.data.isPaid is bool)
+        ) &&
+        matchesServiceRate(request.resource.data) &&
+        validDeliveryFee(request.resource.data)
       ) || (
         isCashier() &&
         request.resource.data.isWalkIn == true &&
-        request.resource.data.status == 'pickedUp'
+        request.resource.data.status == 'pickedUp' &&
+        request.resource.data.inventoryDeducted == false &&
+        request.resource.data.estimatedQuantity is number &&
+        request.resource.data.estimatedQuantity > 0 &&
+        (
+          request.resource.data.finalQuantity == null ||
+          (request.resource.data.finalQuantity is number && request.resource.data.finalQuantity > 0)
+        ) &&
+        matchesServiceRate(request.resource.data)
       ) || isAdmin();
 
       allow update: if (
@@ -69,6 +100,10 @@ service cloud.firestore {
         (
           request.resource.data.status == resource.data.status ||
           isValidNextStatus(resource.data.status, request.resource.data.status)
+        ) &&
+        (
+          resource.data.inventoryDeducted == false ||
+          request.resource.data.inventoryDeducted == true
         )
       );
 
@@ -90,13 +125,13 @@ service cloud.firestore {
       allow update: if isSignedIn() &&
         request.resource.data.keys().hasOnly(['lastNumber']) &&
         request.resource.data.lastNumber == resource.data.lastNumber + 1;
-      allow delete: if isAdmin();
+      allow delete: if false;
     }
 
-    // Other settings (e.g. deliveryFee): signed-in read, admin write.
+    // Other settings (e.g. deliveryFee): signed-in read, admin write (excluding orderCounter).
     match /settings/{settingId} {
       allow read: if isSignedIn();
-      allow write: if isAdmin();
+      allow write: if settingId != 'orderCounter' && isAdmin();
     }
 
     // Inventory items: staff (admin, cashier) read; admin write.
