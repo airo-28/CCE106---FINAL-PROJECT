@@ -51,61 +51,28 @@ class OrderTrackingPage extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Order Header Card with Aqua Progress Track
+                  // Order Header Card
                   AppCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  order.orderNo,
-                                  style: AppTextStyles.figureLarge.copyWith(
-                                    color: AppColors.cobalt,
-                                  ),
-                                ),
-                                const SizedBox(height: AppSpacing.xs),
-                                Text(
-                                  '${order.serviceName} • ${order.effectiveQuantity.toStringAsFixed(1)} ${order.serviceUnit}',
-                                  style: AppTextStyles.caption,
-                                ),
-                              ],
+                            Text(
+                              order.orderNo,
+                              style: AppTextStyles.figureLarge.copyWith(
+                                color: AppColors.cobalt,
+                              ),
                             ),
-                            StatusChip(status: order.status),
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(
+                              '${order.serviceName} • ${order.effectiveQuantity.toStringAsFixed(1)} ${order.serviceUnit}',
+                              style: AppTextStyles.caption,
+                            ),
                           ],
                         ),
-                        const SizedBox(height: AppSpacing.base),
-                        Row(
-                          children: List.generate(OrderStatus.values.length, (i) {
-                            final reached = i <= currentStepIndex;
-                            return Expanded(
-                              child: AnimatedContainer(
-                                duration: AppMotion.reduceMotion(context)
-                                    ? Duration.zero
-                                    : AppMotion.normal,
-                                curve: AppMotion.curve,
-                                height: 5,
-                                margin: EdgeInsets.only(
-                                  right: i < OrderStatus.values.length - 1
-                                      ? AppSpacing.xs
-                                      : 0,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: reached
-                                      ? (i == currentStepIndex
-                                          ? AppColors.aqua
-                                          : AppColors.cobalt)
-                                      : AppColors.surfaceRaised,
-                                  borderRadius: BorderRadius.circular(3),
-                                ),
-                              ),
-                            );
-                          }),
-                        ),
+                        StatusChip(status: order.status),
                       ],
                     ),
                   ),
@@ -134,8 +101,6 @@ class OrderTrackingPage extends StatelessWidget {
                           if (isDone ||
                               (status == OrderStatus.completed && isCurrent)) {
                             state = StepState.complete;
-                          } else if (isCurrent) {
-                            state = StepState.editing;
                           }
 
                           return Step(

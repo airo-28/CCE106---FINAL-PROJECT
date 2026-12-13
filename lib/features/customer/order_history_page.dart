@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/formatters.dart';
+import '../../core/motion.dart';
 import '../../core/routes.dart';
 import '../../core/theme.dart';
 import '../../data/models/models.dart';
@@ -116,18 +117,21 @@ class _OrderHistoryPageState extends State<OrderHistoryPage>
         onDestinationSelected: _onNavigationItemTapped,
         destinations: const [
           NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home_rounded),
+            icon: AppSvgIcon('nav_home', size: 22, color: AppColors.textMuted),
+            selectedIcon:
+                AppSvgIcon('nav_home', size: 22, color: AppColors.cobalt),
             label: 'Home',
           ),
           NavigationDestination(
-            icon: Icon(Icons.receipt_long_outlined),
-            selectedIcon: Icon(Icons.receipt_long_rounded),
+            icon: AppSvgIcon('nav_orders', size: 22, color: AppColors.textMuted),
+            selectedIcon:
+                AppSvgIcon('nav_orders', size: 22, color: AppColors.cobalt),
             label: 'Orders',
           ),
           NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person_rounded),
+            icon: AppSvgIcon('nav_profile', size: 22, color: AppColors.textMuted),
+            selectedIcon:
+                AppSvgIcon('nav_profile', size: 22, color: AppColors.cobalt),
             label: 'Profile',
           ),
         ],
@@ -139,6 +143,7 @@ class _OrderHistoryPageState extends State<OrderHistoryPage>
     if (orders.isEmpty) {
       return EmptyState(
         icon: Icons.local_laundry_service_outlined,
+        svgIcon: 'empty_orders',
         title: isActiveTab ? 'No active orders' : 'No orders yet',
         message: isActiveTab
             ? 'You do not have any orders in progress right now.'
@@ -154,7 +159,9 @@ class _OrderHistoryPageState extends State<OrderHistoryPage>
       separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
       itemBuilder: (context, index) {
         final order = orders[index];
-        return AppCard(
+        return StaggeredEntrance(
+          index: index,
+          child: AppCard(
           onTap: () {
             Navigator.of(context).pushNamed(
               Routes.orderTracking,
@@ -239,6 +246,7 @@ class _OrderHistoryPageState extends State<OrderHistoryPage>
                 ],
               ),
             ],
+          ),
           ),
         );
       },

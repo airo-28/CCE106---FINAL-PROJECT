@@ -104,9 +104,12 @@ class _HomePageState extends State<HomePage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Hello, $userName', style: AppTextStyles.titleLarge),
-                        const Text(
-                          'DC Laundry • Tulunan, Cotabato',
+                        Text(
+                          'DC Laundry • Tulunan',
+                          style: AppTextStyles.titleLarge,
+                        ),
+                        Text(
+                          '$userName • Pickup & Delivery',
                           style: AppTextStyles.caption,
                         ),
                       ],
@@ -232,6 +235,7 @@ class _HomePageState extends State<HomePage> {
               else if (servicesProv.activeServices.isEmpty)
                 const EmptyState(
                   icon: Icons.local_laundry_service_outlined,
+                  svgIcon: 'empty_orders',
                   title: 'No services available yet',
                   message: 'DC Laundry is setting up its service catalog.',
                 )

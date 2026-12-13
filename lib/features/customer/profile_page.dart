@@ -246,18 +246,21 @@ class _ProfilePageState extends State<ProfilePage> {
         onDestinationSelected: _onNavigationItemTapped,
         destinations: const [
           NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home_rounded),
+            icon: AppSvgIcon('nav_home', size: 22, color: AppColors.textMuted),
+            selectedIcon:
+                AppSvgIcon('nav_home', size: 22, color: AppColors.cobalt),
             label: 'Home',
           ),
           NavigationDestination(
-            icon: Icon(Icons.receipt_long_outlined),
-            selectedIcon: Icon(Icons.receipt_long_rounded),
+            icon: AppSvgIcon('nav_orders', size: 22, color: AppColors.textMuted),
+            selectedIcon:
+                AppSvgIcon('nav_orders', size: 22, color: AppColors.cobalt),
             label: 'Orders',
           ),
           NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person_rounded),
+            icon: AppSvgIcon('nav_profile', size: 22, color: AppColors.textMuted),
+            selectedIcon:
+                AppSvgIcon('nav_profile', size: 22, color: AppColors.cobalt),
             label: 'Profile',
           ),
         ],

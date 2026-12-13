@@ -178,6 +178,7 @@ class _ServicesPageState extends State<ServicesPage> {
           else if (services.isEmpty)
             EmptyState(
               icon: Icons.local_laundry_service_outlined,
+              svgIcon: 'empty_orders',
               title: 'No services configured yet',
               message: 'Add your first laundry service so customers can book.',
               actionLabel: 'Add your first service',

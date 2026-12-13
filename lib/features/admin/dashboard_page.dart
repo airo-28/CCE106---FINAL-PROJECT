@@ -123,21 +123,19 @@ class DashboardPage extends StatelessWidget {
 
           // Total Sales Highlight Card
           AppCard(
-            backgroundColor: AppColors.navy,
-            borderColor: AppColors.navy,
             padding: const EdgeInsets.all(AppSpacing.lg),
             child: Row(
               children: [
                 Container(
                   padding: const EdgeInsets.all(AppSpacing.md),
                   decoration: BoxDecoration(
-                    color: AppColors.aqua.withAlpha(35),
+                    color: AppColors.cobaltTint,
                     borderRadius: AppRadius.controlAll,
                   ),
                   child: const Icon(
                     Icons.payments_outlined,
-                    color: AppColors.aqua,
-                    size: 28,
+                    color: AppColors.cobalt,
+                    size: 26,
                   ),
                 ),
                 const SizedBox(width: AppSpacing.base),
@@ -147,16 +145,14 @@ class DashboardPage extends StatelessWidget {
                     children: [
                       Text(
                         'Total Sales ($rangeLabel)',
-                        style: AppTextStyles.caption.copyWith(
-                          color: Colors.white70,
-                        ),
+                        style: AppTextStyles.caption,
                       ),
                       const SizedBox(height: AppSpacing.xs),
                       CountUpNumber(
                         value: admin.salesInSelectedRange,
                         builder: (val) => Formatters.peso(val),
                         style: AppTextStyles.display.copyWith(
-                          color: Colors.white,
+                          color: AppColors.navy,
                           fontSize: 24,
                           fontFeatures: AppTextStyles.tabular,
                         ),
@@ -254,7 +250,7 @@ class DashboardPage extends StatelessWidget {
                             show: true,
                             color: AppColors.cobalt.withAlpha(24),
                           ),
-                          dotData: const FlDotData(show: true),
+                          dotData: const FlDotData(show: false),
                         ),
                       ],
                     ),

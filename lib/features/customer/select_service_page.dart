@@ -74,12 +74,26 @@ class _SelectServicePageState extends State<SelectServicePage> {
                             onTap: () => draft.setService(svc),
                             child: Row(
                               children: [
-                                Radio<String>(
-                                  value: svc.id,
-                                  groupValue: draft.selectedService?.id,
-                                  onChanged: (_) => draft.setService(svc),
+                                Container(
+                                  width: 44,
+                                  height: 44,
+                                  decoration: BoxDecoration(
+                                    color: isSelected
+                                        ? AppColors.cobalt
+                                        : AppColors.cobaltTint,
+                                    borderRadius: AppRadius.controlAll,
+                                  ),
+                                  child: Center(
+                                    child: AppSvgIcon(
+                                      AppSvgIcon.forService(svc.iconKey),
+                                      size: 20,
+                                      color: isSelected
+                                          ? Colors.white
+                                          : AppColors.cobalt,
+                                    ),
+                                  ),
                                 ),
-                                const SizedBox(width: AppSpacing.sm),
+                                const SizedBox(width: AppSpacing.md),
                                 Expanded(
                                   child: Column(
                                     crossAxisAlignment:
@@ -105,6 +119,11 @@ class _SelectServicePageState extends State<SelectServicePage> {
                                     ],
                                   ),
                                 ),
+                                Radio<String>(
+                                  value: svc.id,
+                                  groupValue: draft.selectedService?.id,
+                                  onChanged: (_) => draft.setService(svc),
+                                ),
                               ],
                             ),
                           ),
@@ -125,7 +144,11 @@ class _SelectServicePageState extends State<SelectServicePage> {
                         child: Row(
                           children: [
                             IconButton.filledTonal(
-                              onPressed: () => _updateQuantity(-0.5),
+                              onPressed: () => _updateQuantity(
+                                draft.selectedService?.unit == ServiceUnit.piece
+                                    ? -1.0
+                                    : -0.5,
+                              ),
                               icon: const Icon(Icons.remove),
                             ),
                             const SizedBox(width: AppSpacing.base),
@@ -154,7 +177,11 @@ class _SelectServicePageState extends State<SelectServicePage> {
                             ),
                             const SizedBox(width: AppSpacing.base),
                             IconButton.filled(
-                              onPressed: () => _updateQuantity(0.5),
+                              onPressed: () => _updateQuantity(
+                                draft.selectedService?.unit == ServiceUnit.piece
+                                    ? 1.0
+                                    : 0.5,
+                              ),
                               icon: const Icon(Icons.add),
                             ),
                           ],

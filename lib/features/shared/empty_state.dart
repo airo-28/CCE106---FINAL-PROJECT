@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/motion.dart';
 import '../../core/theme.dart';
 import 'app_svg_icon.dart';
 import 'primary_button.dart';
@@ -29,7 +30,7 @@ class EmptyState extends StatelessWidget {
     final accent = isError ? AppColors.error : AppColors.cobalt;
     final bg = isError ? AppColors.errorSurface : AppColors.cobaltTint;
 
-    return Center(
+    final content = Center(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.xxl),
         child: ConstrainedBox(
@@ -75,6 +76,22 @@ class EmptyState extends StatelessWidget {
           ),
         ),
       ),
+    );
+
+    if (AppMotion.reduceMotion(context)) return content;
+
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0, end: 1),
+      duration: AppMotion.normal,
+      curve: AppMotion.curve,
+      builder: (_, val, child) => Opacity(
+        opacity: val,
+        child: Transform.translate(
+          offset: Offset(0, (1 - val) * 8),
+          child: child,
+        ),
+      ),
+      child: content,
     );
   }
 }
