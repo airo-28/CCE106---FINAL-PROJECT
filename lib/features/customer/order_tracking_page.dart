@@ -57,22 +57,25 @@ class OrderTrackingPage extends StatelessWidget {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              order.orderNo,
-                              style: AppTextStyles.figureLarge.copyWith(
-                                color: AppColors.cobalt,
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                order.orderNo,
+                                style: AppTextStyles.figureLarge.copyWith(
+                                  color: AppColors.cobalt,
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: AppSpacing.xs),
-                            Text(
-                              '${order.serviceName} • ${order.effectiveQuantity.toStringAsFixed(1)} ${order.serviceUnit}',
-                              style: AppTextStyles.caption,
-                            ),
-                          ],
+                              const SizedBox(height: AppSpacing.xs),
+                              Text(
+                                '${order.serviceName} • ${order.effectiveQuantity.toStringAsFixed(1)} ${order.serviceUnit}',
+                                style: AppTextStyles.caption,
+                              ),
+                            ],
+                          ),
                         ),
+                        const SizedBox(width: AppSpacing.sm),
                         StatusChip(status: order.status),
                       ],
                     ),
@@ -256,11 +259,13 @@ class OrderTrackingPage extends StatelessWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              order.isEstimated
-                                  ? 'Estimated Total'
-                                  : 'Final Total',
-                              style: AppTextStyles.titleMedium,
+                            Expanded(
+                              child: Text(
+                                order.isEstimated
+                                    ? 'Estimated Total'
+                                    : 'Final Total',
+                                style: AppTextStyles.titleMedium,
+                              ),
                             ),
                             Text(
                               Formatters.peso(order.total),
