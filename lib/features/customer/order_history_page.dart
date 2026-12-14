@@ -159,6 +159,8 @@ class _OrderHistoryPageState extends State<OrderHistoryPage>
       separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
       itemBuilder: (context, index) {
         final order = orders[index];
+        final timeLabel = order.isActive ? 'Pickup' : 'Placed';
+        final orderTime = order.isActive ? order.scheduledAt : order.createdAt;
         return StaggeredEntrance(
           index: index,
           child: AppCard(
@@ -197,9 +199,13 @@ class _OrderHistoryPageState extends State<OrderHistoryPage>
                     color: AppColors.textMuted,
                   ),
                   const SizedBox(width: AppSpacing.xs),
-                  Text(
-                    Formatters.dateTime(order.createdAt),
-                    style: AppTextStyles.label,
+                  Expanded(
+                    child: Text(
+                      '$timeLabel: ${Formatters.dateTime(orderTime)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.label,
+                    ),
                   ),
                 ],
               ),
