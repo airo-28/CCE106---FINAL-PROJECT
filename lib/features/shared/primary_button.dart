@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/motion.dart';
 import '../../core/theme.dart';
 
@@ -23,13 +24,17 @@ class PrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isEnabled = isLoading || onPressed != null;
+    final foregroundColor = isEnabled || backgroundColor != null
+        ? Colors.white
+        : AppColors.textMuted;
     final child = isLoading
-        ? const SizedBox(
+        ? SizedBox(
             width: 20,
             height: 20,
             child: CircularProgressIndicator(
               strokeWidth: 2,
-              color: Colors.white,
+              color: foregroundColor,
             ),
           )
         : Row(
@@ -40,23 +45,34 @@ class PrimaryButton extends StatelessWidget {
                 Icon(icon, size: 18),
                 const SizedBox(width: AppSpacing.sm),
               ],
-              Flexible(
-                child: Text(
-                  label,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
+              Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
             ],
           );
 
+    final isBrandButton = backgroundColor == null && isEnabled;
     final button = PressFeedback(
       enabled: !isLoading && onPressed != null,
-      child: ElevatedButton(
-        onPressed: isLoading ? null : onPressed,
-        style: backgroundColor != null
-            ? ElevatedButton.styleFrom(backgroundColor: backgroundColor)
-            : null,
-        child: child,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: isBrandButton
+              ? null
+              : (backgroundColor ?? AppColors.surfaceRaised),
+          gradient: isBrandButton ? AppGradients.brand : null,
+          borderRadius: AppRadius.controlAll,
+          boxShadow: isBrandButton ? AppShadows.button : null,
+        ),
+        child: ElevatedButton(
+          onPressed: isLoading ? null : onPressed,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.transparent,
+            foregroundColor: foregroundColor,
+            disabledBackgroundColor: Colors.transparent,
+            disabledForegroundColor: foregroundColor,
+            shadowColor: Colors.transparent,
+            elevation: 0,
+          ),
+          child: child,
+        ),
       ),
     );
 
@@ -103,12 +119,7 @@ class SecondaryButton extends StatelessWidget {
             Icon(icon, size: 18),
             const SizedBox(width: AppSpacing.sm),
           ],
-          Flexible(
-            child: Text(
-              label,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
+          Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
         ],
       ),
     );

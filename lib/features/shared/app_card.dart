@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
+
 import '../../core/theme.dart';
 
-/// Standard WashNow card with consistent 16px radius, 1px hairline border,
-/// and optional tap or selected styling.
+/// Standard WashNow card with a soft tinted shadow and optional selection.
 class AppCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -25,21 +25,24 @@ class AppCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final resolvedBorder = borderColor ??
-        (selected ? AppColors.cobalt : AppColors.border);
-    final resolvedBg = backgroundColor ??
-        (selected ? AppColors.cobaltTint : AppColors.surface);
+    final resolvedBorder =
+        borderColor ?? (selected ? AppColors.cobalt : AppColors.border);
+    final resolvedBg =
+        backgroundColor ?? (selected ? AppColors.aquaTint : AppColors.surface);
 
     return Card(
       margin: margin,
-      elevation: 0,
+      elevation: 1,
       color: resolvedBg,
       surfaceTintColor: Colors.transparent,
       clipBehavior: Clip.antiAlias,
+      shadowColor: AppShadows.tint,
       shape: RoundedRectangleBorder(
         borderRadius: AppRadius.cardAll,
         side: BorderSide(
-          color: resolvedBorder,
+          color:
+              borderColor ??
+              (selected ? resolvedBorder : const Color(0xFFEAF1F6)),
           width: selected ? 1.5 : 1.0,
         ),
       ),

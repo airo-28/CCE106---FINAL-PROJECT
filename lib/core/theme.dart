@@ -13,7 +13,7 @@ class AppColors {
   static const Color aquaTint = Color(0xFFE8F7FD);
 
   // Cool-tinted light neutrals
-  static const Color canvas = Color(0xFFF6F8FB);
+  static const Color canvas = Color(0xFFF0FAFD);
   static const Color surface = Color(0xFFFFFFFF);
   static const Color surfaceRaised = Color(0xFFEEF3F9);
   static const Color border = Color(0xFFE2E8F0);
@@ -38,6 +38,30 @@ class AppColors {
   static const Color statusCompleted = Color(0xFF15803D);
 }
 
+/// Shared brand gradient for primary actions and future hero surfaces.
+class AppGradients {
+  AppGradients._();
+
+  static const LinearGradient brand = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [AppColors.navy, AppColors.cobalt],
+  );
+}
+
+/// Soft navy-tinted shadows used for cards and primary actions.
+class AppShadows {
+  AppShadows._();
+
+  static const Color tint = Color(0x1407254E);
+  static const List<BoxShadow> card = [
+    BoxShadow(color: tint, blurRadius: 14, offset: Offset(0, 4)),
+  ];
+  static const List<BoxShadow> button = [
+    BoxShadow(color: Color(0x1A07254E), blurRadius: 12, offset: Offset(0, 4)),
+  ];
+}
+
 /// Spacing tokens on a strict 4px grid.
 class AppSpacing {
   AppSpacing._();
@@ -58,9 +82,9 @@ class AppSpacing {
 class AppRadius {
   AppRadius._();
 
-  static const double tag = 8.0;
-  static const double control = 12.0;
-  static const double card = 16.0;
+  static const double tag = 10.0;
+  static const double control = 16.0;
+  static const double card = 18.0;
   static const double sheet = 20.0;
 
   static final BorderRadius tagAll = BorderRadius.circular(tag);
@@ -196,9 +220,7 @@ class WashNowTheme {
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        shape: Border(
-          bottom: BorderSide(color: AppColors.border, width: 1),
-        ),
+        shape: Border(bottom: BorderSide(color: AppColors.border, width: 1)),
         titleTextStyle: TextStyle(
           fontFamily: AppTextStyles.fontFamily,
           fontSize: 18,
@@ -208,13 +230,31 @@ class WashNowTheme {
         iconTheme: IconThemeData(color: AppColors.navy),
         actionsIconTheme: IconThemeData(color: AppColors.navy),
       ),
+      tabBarTheme: const TabBarThemeData(
+        labelColor: AppColors.navy,
+        unselectedLabelColor: AppColors.textMuted,
+        indicatorColor: AppColors.cobalt,
+        indicatorSize: TabBarIndicatorSize.label,
+        dividerColor: Colors.transparent,
+        labelStyle: TextStyle(
+          fontFamily: AppTextStyles.fontFamily,
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+        ),
+        unselectedLabelStyle: TextStyle(
+          fontFamily: AppTextStyles.fontFamily,
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
       cardTheme: CardThemeData(
         color: AppColors.surface,
         surfaceTintColor: Colors.transparent,
-        elevation: 0,
+        shadowColor: AppShadows.tint,
+        elevation: 1,
         shape: RoundedRectangleBorder(
           borderRadius: AppRadius.cardAll,
-          side: const BorderSide(color: AppColors.border),
+          side: const BorderSide(color: Color(0xFFEAF1F6)),
         ),
         margin: const EdgeInsets.symmetric(
           horizontal: AppSpacing.base,
@@ -318,13 +358,45 @@ class WashNowTheme {
       ),
       chipTheme: ChipThemeData(
         backgroundColor: AppColors.surface,
-        selectedColor: AppColors.cobaltTint,
-        side: const BorderSide(color: AppColors.border),
+        selectedColor: AppColors.aquaTint,
+        checkmarkColor: AppColors.cobalt,
+        side: const BorderSide(color: Color(0xFFEAF1F6)),
         labelStyle: AppTextStyles.caption.copyWith(
           color: AppColors.textPrimary,
           fontWeight: FontWeight.w500,
         ),
         shape: RoundedRectangleBorder(borderRadius: AppRadius.tagAll),
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          backgroundColor: WidgetStateProperty.resolveWith((states) {
+            return states.contains(WidgetState.selected)
+                ? AppColors.aquaTint
+                : AppColors.surface;
+          }),
+          foregroundColor: WidgetStateProperty.resolveWith((states) {
+            return states.contains(WidgetState.selected)
+                ? AppColors.cobalt
+                : AppColors.textSecondary;
+          }),
+          side: WidgetStateProperty.resolveWith((states) {
+            return BorderSide(
+              color: states.contains(WidgetState.selected)
+                  ? AppColors.cobalt
+                  : AppColors.border,
+            );
+          }),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(borderRadius: AppRadius.controlAll),
+          ),
+          textStyle: const WidgetStatePropertyAll(
+            TextStyle(
+              fontFamily: AppTextStyles.fontFamily,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: AppColors.surface,
