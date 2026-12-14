@@ -154,7 +154,7 @@ void main() {
       await tester.pumpWidget(wrap(const OrderHistoryPage()));
       await tester.pumpAndSettle();
       expect(find.textContaining('Pickup:'), findsOneWidget);
-      await tester.tap(find.text('Past Orders'));
+      await tester.tap(find.text('Past'));
       await tester.pumpAndSettle();
       expect(
         find.text('Placed: ${Formatters.dateTime(DateTime(2026, 12, 14, 10))}'),

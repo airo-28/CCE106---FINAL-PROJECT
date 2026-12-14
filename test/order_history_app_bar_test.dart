@@ -8,8 +8,9 @@ import 'package:washnow/providers/auth_provider.dart';
 import 'package:washnow/providers/orders_provider.dart';
 
 void main() {
-  testWidgets('My Orders tabs stay visible on the white AppBar at 360x640',
-      (tester) async {
+  testWidgets('My Orders segmented control and empty art fit at 360x640', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(360, 640);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(() {
@@ -38,12 +39,23 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final tabBar = tester.widget<TabBar>(find.byType(TabBar));
-    expect(tabBar.labelColor, AppColors.cobalt);
-    expect(tabBar.unselectedLabelColor, AppColors.textMuted);
-    expect(tabBar.indicatorColor, AppColors.cobalt);
-    expect(find.text('Active Orders'), findsOneWidget);
-    expect(find.text('Past Orders'), findsOneWidget);
+    expect(find.byType(TabBar), findsNothing);
+    expect(find.text('Active'), findsOneWidget);
+    expect(find.text('Past'), findsOneWidget);
+    expect(find.byKey(const ValueKey('orders-active-count')), findsOneWidget);
+    expect(find.byKey(const ValueKey('orders-past-count')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('empty-active-illustration')),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Past'));
+    await tester.pumpAndSettle();
+    expect(find.text('No orders yet'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('empty-past-illustration')),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 }
