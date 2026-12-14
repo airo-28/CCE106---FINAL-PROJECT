@@ -13,87 +13,115 @@ import 'package:washnow/providers/inventory_provider.dart';
 import 'package:washnow/providers/services_provider.dart';
 
 void main() {
-  testWidgets('OrdersPage displays all status chips without clipping at 360x640',
-      (tester) async {
-    tester.view.physicalSize = const Size(360, 640);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(() {
-      tester.view.resetPhysicalSize();
-      tester.view.resetDevicePixelRatio();
-    });
+  testWidgets(
+    'OrdersPage displays all status chips without clipping at 360x640',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
 
-    final authRepo = MockAuthRepository();
-    final ordersRepo = MockOrdersRepository();
-    final servicesRepo = MockServicesRepository();
-    final customersRepo = MockCustomersRepository(authRepo, ordersRepo);
-    addTearDown(() {
-      ordersRepo.dispose();
-      servicesRepo.dispose();
-    });
+      final authRepo = MockAuthRepository();
+      final ordersRepo = MockOrdersRepository();
+      final servicesRepo = MockServicesRepository();
+      final customersRepo = MockCustomersRepository(authRepo, ordersRepo);
+      addTearDown(() {
+        ordersRepo.dispose();
+        servicesRepo.dispose();
+      });
 
-    await tester.pumpWidget(
-      MultiProvider(
-        providers: [
-          ChangeNotifierProvider(create: (_) => AuthProvider(authRepository: authRepo)),
-          ChangeNotifierProvider(create: (_) => ServicesProvider(servicesRepository: servicesRepo)),
-          ChangeNotifierProvider(
-            create: (_) => AdminProvider(
-              ordersRepository: ordersRepo,
-              customersRepository: customersRepo,
-              servicesRepository: servicesRepo,
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider(
+              create: (_) => AuthProvider(authRepository: authRepo),
             ),
-          ),
-        ],
-        child: const MaterialApp(home: Scaffold(body: OrdersPage())),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    for (final status in OrderStatus.values) {
-      expect(find.text(status.label), findsOneWidget);
-    }
-    final statusFilterChips = tester
-        .widgetList<ChoiceChip>(find.byType(ChoiceChip))
-        .skip(1);
-    for (final (index, status) in OrderStatus.values.indexed) {
-      final avatar = statusFilterChips.elementAt(index).avatar;
-      expect(avatar, isA<AppSvgIcon>());
-      expect(
-        (avatar! as AppSvgIcon).color,
-        StatusChip.getStatusColor(status),
+            ChangeNotifierProvider(
+              create: (_) => ServicesProvider(servicesRepository: servicesRepo),
+            ),
+            ChangeNotifierProvider(
+              create: (_) => AdminProvider(
+                ordersRepository: ordersRepo,
+                customersRepository: customersRepo,
+                servicesRepository: servicesRepo,
+              ),
+            ),
+          ],
+          child: const MaterialApp(home: Scaffold(body: OrdersPage())),
+        ),
       );
-    }
-    expect(tester.takeException(), isNull);
-  });
+      await tester.pumpAndSettle();
 
-  testWidgets('InventoryPage displays all category chips without clipping at 360x640',
-      (tester) async {
-    tester.view.physicalSize = const Size(360, 640);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(() {
-      tester.view.resetPhysicalSize();
-      tester.view.resetDevicePixelRatio();
-    });
+      const shortLabels = [
+        'Placed',
+        'Picked up',
+        'Washing',
+        'Ready',
+        'Completed',
+      ];
+      for (final label in shortLabels) {
+        expect(find.text(label), findsOneWidget);
+      }
+      // Every chip stays inside the 360 px viewport (wraps instead of clipping).
+      for (final chip in find.byType(ChoiceChip).evaluate()) {
+        final rect = tester.getRect(find.byWidget(chip.widget));
+        expect(rect.left, greaterThanOrEqualTo(0));
+        expect(rect.right, lessThanOrEqualTo(360));
+      }
+      final statusFilterChips = tester
+          .widgetList<ChoiceChip>(find.byType(ChoiceChip))
+          .skip(1);
+      for (final chip in statusFilterChips) {
+        expect(chip.visualDensity, VisualDensity.compact);
+        expect(chip.materialTapTargetSize, MaterialTapTargetSize.shrinkWrap);
+        expect(chip.labelStyle?.fontSize, 11);
+      }
+      for (final (index, status) in OrderStatus.values.indexed) {
+        final avatar = statusFilterChips.elementAt(index).avatar;
+        expect(avatar, isA<AppSvgIcon>());
+        expect(
+          (avatar! as AppSvgIcon).color,
+          StatusChip.getStatusColor(status),
+        );
+      }
+      expect(tester.takeException(), isNull);
+    },
+  );
 
-    final authRepo = MockAuthRepository();
-    final invRepo = FakeInventoryRepository();
-    addTearDown(invRepo.dispose);
+  testWidgets(
+    'InventoryPage displays all category chips without clipping at 360x640',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
 
-    await tester.pumpWidget(
-      MultiProvider(
-        providers: [
-          ChangeNotifierProvider(create: (_) => AuthProvider(authRepository: authRepo)),
-          ChangeNotifierProvider(
-            create: (_) => InventoryProvider(inventoryRepository: invRepo),
-          ),
-        ],
-        child: const MaterialApp(home: Scaffold(body: InventoryPage())),
-      ),
-    );
-    await tester.pumpAndSettle();
+      final authRepo = MockAuthRepository();
+      final invRepo = FakeInventoryRepository();
+      addTearDown(invRepo.dispose);
 
-    for (final cat in InventoryCategory.values) {
-      expect(find.text(cat.label), findsOneWidget);
-    }
-  });
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider(
+              create: (_) => AuthProvider(authRepository: authRepo),
+            ),
+            ChangeNotifierProvider(
+              create: (_) => InventoryProvider(inventoryRepository: invRepo),
+            ),
+          ],
+          child: const MaterialApp(home: Scaffold(body: InventoryPage())),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      for (final cat in InventoryCategory.values) {
+        expect(find.text(cat.label), findsOneWidget);
+      }
+    },
+  );
 }
