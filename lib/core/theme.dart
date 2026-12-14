@@ -190,17 +190,23 @@ class WashNowTheme {
         space: 1,
       ),
       appBarTheme: const AppBarTheme(
-        backgroundColor: AppColors.navy,
-        foregroundColor: Colors.white,
+        backgroundColor: AppColors.surface,
+        foregroundColor: AppColors.navy,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        centerTitle: true,
+        scrolledUnderElevation: 0,
+        centerTitle: false,
+        shape: Border(
+          bottom: BorderSide(color: AppColors.border, width: 1),
+        ),
         titleTextStyle: TextStyle(
           fontFamily: AppTextStyles.fontFamily,
           fontSize: 18,
           fontWeight: FontWeight.w600,
-          color: Colors.white,
+          color: AppColors.navy,
         ),
+        iconTheme: IconThemeData(color: AppColors.navy),
+        actionsIconTheme: IconThemeData(color: AppColors.navy),
       ),
       cardTheme: CardThemeData(
         color: AppColors.surface,
