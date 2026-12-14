@@ -135,7 +135,9 @@ void main() {
         );
         expect(
           (segment.decoration! as BoxDecoration).color,
-          StatusChip.getStatusColor(stage),
+          stage.stepIndex < OrderStatus.washing.stepIndex
+              ? AppColors.cobalt
+              : StatusChip.getStatusColor(stage),
         );
       }
       expect(tester.takeException(), isNull);

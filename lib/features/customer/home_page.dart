@@ -530,8 +530,10 @@ class _MiniOrderProgress extends StatelessWidget {
           children: [
             Row(
               children: List.generate(OrderStatus.values.length, (index) {
-                final color = index <= currentStep
-                    ? StatusChip.getStatusColor(OrderStatus.values[index])
+                final color = index < currentStep
+                    ? AppColors.cobalt
+                    : index == currentStep
+                    ? StatusChip.getStatusColor(status)
                     : AppColors.border;
                 return Expanded(
                   child: Padding(

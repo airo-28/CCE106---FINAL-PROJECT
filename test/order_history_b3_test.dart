@@ -114,7 +114,9 @@ void main() {
         );
         expect(
           (segment.decoration! as BoxDecoration).color,
-          StatusChip.getStatusColor(stage),
+          stage.stepIndex < OrderStatus.washing.stepIndex
+              ? AppColors.cobalt
+              : StatusChip.getStatusColor(stage),
         );
       }
       expect(find.text('Washing · Step 3 of 5'), findsOneWidget);

@@ -243,6 +243,7 @@ class _PickupDeliveryPageState extends State<PickupDeliveryPage> {
                       title: 'Drop-off at shop',
                       description: 'Bring laundry to the shop',
                       icon: Icons.store_outlined,
+                      detail: 'Free',
                       selected:
                           draft.pickupMethod == PickupMethod.dropOffAtShop,
                       onTap: () =>
