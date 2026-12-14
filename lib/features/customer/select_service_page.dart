@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../../core/formatters.dart';
+import '../../core/motion.dart';
 import '../../core/routes.dart';
 import '../../core/theme.dart';
 import '../../core/validators.dart';
@@ -49,7 +51,7 @@ class _SelectServicePageState extends State<SelectServicePage> {
     final services = context.watch<ServicesProvider>().activeServices;
 
     return Scaffold(
-      appBar: const WashNowAppBar(title: 'Select Service (1 of 3)'),
+      appBar: const WashNowAppBar(title: 'Select Service'),
       body: SafeArea(
         child: Column(
           children: [
@@ -133,8 +135,8 @@ class _SelectServicePageState extends State<SelectServicePage> {
                       const SizedBox(height: AppSpacing.sm),
                       SectionHeader(
                         title: 'Estimated Quantity',
-                        subtitle: draft.selectedService?.unit ==
-                                ServiceUnit.piece
+                        subtitle:
+                            draft.selectedService?.unit == ServiceUnit.piece
                             ? 'Specify number of pieces (confirmed at shop)'
                             : 'Specify estimated kilograms (re-weighed at shop)',
                       ),
@@ -158,8 +160,8 @@ class _SelectServicePageState extends State<SelectServicePage> {
                                 textAlign: TextAlign.center,
                                 keyboardType:
                                     const TextInputType.numberWithOptions(
-                                  decimal: true,
-                                ),
+                                      decimal: true,
+                                    ),
                                 decoration: InputDecoration(
                                   labelText: 'Quantity',
                                   suffixText:
@@ -197,8 +199,7 @@ class _SelectServicePageState extends State<SelectServicePage> {
                         controller: _instructionsController,
                         maxLines: 3,
                         decoration: const InputDecoration(
-                          hintText:
-                              'e.g. Separate white clothes, delicate fabric, extra conditioner',
+                          hintText: 'e.g. Separate white clothes, delicate fabric, extra conditioner',
                         ),
                         onChanged: draft.setSpecialInstructions,
                       ),
@@ -231,8 +232,9 @@ class _SelectServicePageState extends State<SelectServicePage> {
                             'Estimated Subtotal',
                             style: AppTextStyles.label,
                           ),
-                          Text(
-                            Formatters.peso(draft.subtotal),
+                          CountUpNumber(
+                            value: draft.subtotal,
+                            builder: Formatters.peso,
                             style: AppTextStyles.figureLarge.copyWith(
                               color: AppColors.cobalt,
                             ),

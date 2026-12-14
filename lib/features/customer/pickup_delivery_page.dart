@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
+
 import '../../core/formatters.dart';
+import '../../core/motion.dart';
 import '../../core/routes.dart';
 import '../../core/theme.dart';
 import '../../core/validators.dart';
@@ -97,8 +99,9 @@ class _PickupDeliveryPageState extends State<PickupDeliveryPage> {
     if (!mounted) return;
     setState(() {
       _municipalities = muns;
-      final tulunan =
-          muns.where((m) => m.name.toLowerCase() == 'tulunan').firstOrNull;
+      final tulunan = muns
+          .where((m) => m.name.toLowerCase() == 'tulunan')
+          .firstOrNull;
       if (tulunan != null) _onMunicipalityChanged(tulunan);
     });
   }
@@ -204,13 +207,14 @@ class _PickupDeliveryPageState extends State<PickupDeliveryPage> {
         }
       });
     }
-    final deliveryFee =
-        context.select<ServicesProvider, double>((s) => s.deliveryFee);
+    final deliveryFee = context.select<ServicesProvider, double>(
+      (s) => s.deliveryFee,
+    );
 
     final isNextEnabled = draft.isStep2Valid && _scheduleError == null;
 
     return Scaffold(
-      appBar: const WashNowAppBar(title: 'Pickup & Delivery (2 of 3)'),
+      appBar: const WashNowAppBar(title: 'Pickup & Delivery'),
       body: SafeArea(
         child: Column(
           children: [
@@ -221,53 +225,52 @@ class _PickupDeliveryPageState extends State<PickupDeliveryPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const SectionHeader(title: 'Pickup Method'),
+                    const SectionHeader(title: 'Pickup method'),
                     const SizedBox(height: AppSpacing.sm),
-                    SizedBox(
-                      width: double.infinity,
-                      child: SegmentedButton<PickupMethod>(
-                        segments: const [
-                          ButtonSegment(
-                            value: PickupMethod.homePickup,
-                            label: Text('Home Pickup (Free)'),
-                            icon: Icon(Icons.home_outlined),
-                          ),
-                          ButtonSegment(
-                            value: PickupMethod.dropOffAtShop,
-                            label: Text('Drop-off at Shop'),
-                            icon: Icon(Icons.store_outlined),
-                          ),
-                        ],
-                        selected: {draft.pickupMethod},
-                        onSelectionChanged: (newSet) =>
-                            draft.setPickupMethod(newSet.first),
-                      ),
+                    _MethodChoiceCard(
+                      key: const ValueKey('pickup-home-card'),
+                      title: 'Home pickup',
+                      description: 'Pickup from your address',
+                      icon: Icons.home_outlined,
+                      detail: 'Free',
+                      selected: draft.pickupMethod == PickupMethod.homePickup,
+                      onTap: () =>
+                          draft.setPickupMethod(PickupMethod.homePickup),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    _MethodChoiceCard(
+                      key: const ValueKey('pickup-dropoff-card'),
+                      title: 'Drop-off at shop',
+                      description: 'Bring laundry to the shop',
+                      icon: Icons.store_outlined,
+                      selected:
+                          draft.pickupMethod == PickupMethod.dropOffAtShop,
+                      onTap: () =>
+                          draft.setPickupMethod(PickupMethod.dropOffAtShop),
                     ),
                     const SizedBox(height: AppSpacing.lg),
 
-                    const SectionHeader(title: 'Return Method'),
+                    const SectionHeader(title: 'Return method'),
                     const SizedBox(height: AppSpacing.sm),
-                    SizedBox(
-                      width: double.infinity,
-                      child: SegmentedButton<ReturnMethod>(
-                        segments: [
-                          ButtonSegment(
-                            value: ReturnMethod.delivery,
-                            label: Text(
-                              'Delivery (+${Formatters.peso(deliveryFee)})',
-                            ),
-                            icon: const Icon(Icons.delivery_dining_outlined),
-                          ),
-                          const ButtonSegment(
-                            value: ReturnMethod.shopPickup,
-                            label: Text('Pickup at Shop (₱0)'),
-                            icon: Icon(Icons.storefront_outlined),
-                          ),
-                        ],
-                        selected: {draft.returnMethod},
-                        onSelectionChanged: (newSet) =>
-                            draft.setReturnMethod(newSet.first),
-                      ),
+                    _MethodChoiceCard(
+                      key: const ValueKey('return-delivery-card'),
+                      title: 'Delivery',
+                      description: 'Return to your address',
+                      icon: Icons.delivery_dining_outlined,
+                      detail: '+ ${Formatters.peso(deliveryFee)}',
+                      selected: draft.returnMethod == ReturnMethod.delivery,
+                      onTap: () => draft.setReturnMethod(ReturnMethod.delivery),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    _MethodChoiceCard(
+                      key: const ValueKey('return-shop-card'),
+                      title: 'Shop pickup',
+                      description: 'Pick up at the shop',
+                      icon: Icons.storefront_outlined,
+                      detail: 'Free',
+                      selected: draft.returnMethod == ReturnMethod.shopPickup,
+                      onTap: () =>
+                          draft.setReturnMethod(ReturnMethod.shopPickup),
                     ),
                     const SizedBox(height: AppSpacing.xl),
 
@@ -353,10 +356,12 @@ class _PickupDeliveryPageState extends State<PickupDeliveryPage> {
                       const SizedBox(height: AppSpacing.sm),
                       if (!_isNewAddress && savedAddresses.isNotEmpty) ...[
                         ...savedAddresses.map((addr) {
-                          final isSelected = draft.selectedAddress?.id == addr.id;
+                          final isSelected =
+                              draft.selectedAddress?.id == addr.id;
                           return Padding(
-                            padding:
-                                const EdgeInsets.only(bottom: AppSpacing.sm),
+                            padding: const EdgeInsets.only(
+                              bottom: AppSpacing.sm,
+                            ),
                             child: AppCard(
                               selected: isSelected,
                               padding: const EdgeInsets.symmetric(
@@ -518,12 +523,17 @@ class _PickupDeliveryPageState extends State<PickupDeliveryPage> {
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            'Estimated Total (Delivery: ${Formatters.peso(draft.deliveryFee)})',
+                          const Text(
+                            'Estimated total',
                             style: AppTextStyles.label,
                           ),
                           Text(
-                            Formatters.peso(draft.total),
+                            'Delivery fee: ${Formatters.peso(draft.deliveryFee)}',
+                            style: AppTextStyles.label,
+                          ),
+                          CountUpNumber(
+                            value: draft.total,
+                            builder: Formatters.peso,
                             style: AppTextStyles.figureLarge.copyWith(
                               color: AppColors.cobalt,
                             ),
@@ -536,8 +546,9 @@ class _PickupDeliveryPageState extends State<PickupDeliveryPage> {
                       icon: Icons.arrow_forward,
                       isFullWidth: false,
                       onPressed: isNextEnabled
-                          ? () => Navigator.of(context)
-                              .pushNamed(Routes.checkoutPayment)
+                          ? () =>
+                                Navigator.of(context)
+                                    .pushNamed(Routes.checkoutPayment)
                           : null,
                     ),
                   ],
@@ -545,6 +556,115 @@ class _PickupDeliveryPageState extends State<PickupDeliveryPage> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MethodChoiceCard extends StatelessWidget {
+  final String title;
+  final String description;
+  final IconData icon;
+  final String? detail;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _MethodChoiceCard({
+    super.key,
+    required this.title,
+    required this.description,
+    required this.icon,
+    this.detail,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = selected ? AppColors.cobalt : AppColors.textMuted;
+
+    return AppCard(
+      key: key,
+      selected: selected,
+      padding: EdgeInsets.zero,
+      onTap: onTap,
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: detail == null ? title : '$title, $detail',
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.sm,
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: selected
+                      ? AppColors.cobaltTint
+                      : AppColors.surfaceRaised,
+                  borderRadius: AppRadius.controlAll,
+                ),
+                child: Icon(icon, size: 21, color: accent),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.bodyMedium.copyWith(
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      description,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.label,
+                    ),
+                  ],
+                ),
+              ),
+              if (detail != null) ...[
+                const SizedBox(width: AppSpacing.sm),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.sm,
+                    vertical: AppSpacing.xs,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.aquaTint,
+                    borderRadius: AppRadius.tagAll,
+                  ),
+                  child: Text(
+                    detail!,
+                    maxLines: 1,
+                    style: AppTextStyles.label.copyWith(
+                      color: AppColors.navy,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(width: AppSpacing.sm),
+              Icon(
+                selected
+                    ? Icons.check_circle_rounded
+                    : Icons.radio_button_unchecked_rounded,
+                size: 20,
+                color: accent,
+              ),
+            ],
+          ),
         ),
       ),
     );

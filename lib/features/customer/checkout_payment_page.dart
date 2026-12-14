@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/formatters.dart';
+import '../../core/motion.dart';
 import '../../core/routes.dart';
 import '../../core/theme.dart';
 import '../../data/models/models.dart';
@@ -118,7 +119,7 @@ class _CheckoutPaymentPageState extends State<CheckoutPaymentPage> {
     final draft = context.watch<OrderDraftProvider>();
 
     return Scaffold(
-      appBar: const WashNowAppBar(title: 'Checkout & Payment (3 of 3)'),
+      appBar: const WashNowAppBar(title: 'Checkout & Payment'),
       body: SafeArea(
         child: Column(
           children: [
@@ -134,9 +135,27 @@ class _CheckoutPaymentPageState extends State<CheckoutPaymentPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'Order Summary',
-                            style: AppTextStyles.titleMedium,
+                          Row(
+                            children: [
+                              Container(
+                                width: 36,
+                                height: 36,
+                                decoration: BoxDecoration(
+                                  color: AppColors.aquaTint,
+                                  borderRadius: AppRadius.tagAll,
+                                ),
+                                child: const Icon(
+                                  Icons.receipt_long_outlined,
+                                  size: 20,
+                                  color: AppColors.cobalt,
+                                ),
+                              ),
+                              const SizedBox(width: AppSpacing.md),
+                              const Text(
+                                'Order receipt',
+                                style: AppTextStyles.titleMedium,
+                              ),
+                            ],
                           ),
                           const LaundryTicketDivider(),
                           _SummaryRow(
@@ -332,12 +351,37 @@ class _CheckoutPaymentPageState extends State<CheckoutPaymentPage> {
               ),
               child: SafeArea(
                 top: false,
-                child: PrimaryButton(
-                  label: draft.paymentMethod == PaymentMethod.gcash
-                      ? 'Proceed to GCash (${Formatters.peso(draft.total)})'
-                      : 'Place Order (${Formatters.peso(draft.total)})',
-                  isLoading: _isSubmitting,
-                  onPressed: _handlePlaceOrder,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Estimated total',
+                            style: AppTextStyles.label,
+                          ),
+                          CountUpNumber(
+                            value: draft.total,
+                            builder: Formatters.peso,
+                            style: AppTextStyles.figureLarge.copyWith(
+                              color: AppColors.cobalt,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    PrimaryButton(
+                      label: draft.paymentMethod == PaymentMethod.gcash
+                          ? 'Pay with GCash'
+                          : 'Place Order',
+                      isFullWidth: false,
+                      isLoading: _isSubmitting,
+                      onPressed: _handlePlaceOrder,
+                    ),
+                  ],
                 ),
               ),
             ),

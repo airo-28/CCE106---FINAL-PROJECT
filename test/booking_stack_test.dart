@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:washnow/core/motion.dart';
 import 'package:washnow/core/routes.dart';
 import 'package:washnow/data/models/models.dart';
 import 'package:washnow/data/repositories/repositories.dart';
@@ -106,14 +107,24 @@ void main() {
     nav.pushNamed(Routes.selectService);
     await tester.pumpAndSettle();
     expect(find.byType(SelectServicePage), findsOneWidget);
+    expect(find.text('Step 1 of 3'), findsOneWidget);
+    expect(find.byType(CountUpNumber), findsOneWidget);
 
     nav.pushNamed(Routes.pickupDelivery);
     await tester.pumpAndSettle();
     expect(find.byType(PickupDeliveryPage), findsOneWidget);
+    expect(find.text('Step 2 of 3'), findsOneWidget);
+    expect(find.byType(SegmentedButton), findsNothing);
+    expect(find.byType(CountUpNumber), findsOneWidget);
+    expect(find.text('+ ₱30.00'), findsOneWidget);
 
     nav.pushNamed(Routes.checkoutPayment);
     await tester.pumpAndSettle();
     expect(find.byType(CheckoutPaymentPage), findsOneWidget);
+    expect(find.text('Step 3 of 3'), findsOneWidget);
+    expect(find.text('Order receipt'), findsOneWidget);
+    expect(find.byType(CountUpNumber), findsOneWidget);
+    expect(find.text('Place Order'), findsOneWidget);
 
     // Place Cash order
     await tester.tap(find.byType(PrimaryButton));
@@ -142,8 +153,14 @@ void main() {
     expect(activeOrderCard.right - trackButton.right, closeTo(17, 2));
   });
 
-  testWidgets('PickupDeliveryPage preselects single saved address so Next is enabled',
+  testWidgets('PickupDeliveryPage selectable cards and running total fit at 360x640',
       (tester) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
     SharedPreferences.setMockInitialValues({});
     final authRepo = MockAuthRepository(
       initialUsers: const [
@@ -202,5 +219,57 @@ void main() {
     expect(draft.isStep2Valid, isTrue);
     final nextButton = tester.widget<ElevatedButton>(find.byType(ElevatedButton));
     expect(nextButton.onPressed, isNotNull);
+    expect(find.byType(SegmentedButton), findsNothing);
+    expect(find.byType(CountUpNumber), findsOneWidget);
+    expect(
+      tester.widget<CountUpNumber>(find.byType(CountUpNumber)).value,
+      draft.total,
+    );
+    expect(find.text('Delivery'), findsOneWidget);
+    expect(find.text('+ ₱30.00'), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.text('Return to your address')).maxLines,
+      1,
+    );
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const ValueKey('pickup-dropoff-card')),
+        matching: find.byType(AppCard),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(draft.pickupMethod, PickupMethod.dropOffAtShop);
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const ValueKey('return-shop-card')),
+        matching: find.byType(AppCard),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(draft.returnMethod, ReturnMethod.shopPickup);
+    expect(
+      tester.widget<CountUpNumber>(find.byType(CountUpNumber)).value,
+      draft.total,
+    );
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const ValueKey('pickup-home-card')),
+        matching: find.byType(AppCard),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const ValueKey('return-delivery-card')),
+        matching: find.byType(AppCard),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(draft.pickupMethod, PickupMethod.homePickup);
+    expect(draft.returnMethod, ReturnMethod.delivery);
+    expect(draft.isStep2Valid, isTrue);
+    expect(tester.takeException(), isNull);
   });
 }
