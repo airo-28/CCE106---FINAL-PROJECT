@@ -47,7 +47,12 @@ class OrderConfirmationPage extends StatelessWidget {
 
           return SafeArea(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(AppSpacing.xl),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.xl,
+                AppSpacing.xl,
+                AppSpacing.xl,
+                AppSpacing.xxl,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
@@ -74,74 +79,35 @@ class OrderConfirmationPage extends StatelessWidget {
                   ),
                   const SizedBox(height: AppSpacing.xl),
 
+                  _ConfirmationTicketCard(order: order),
+                  const SizedBox(height: AppSpacing.md),
                   AppCard(
-                    child: Column(
+                    backgroundColor: AppColors.aquaTint,
+                    borderColor: AppColors.aqua.withAlpha(90),
+                    child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Wrap(
-                          alignment: WrapAlignment.spaceBetween,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: AppSpacing.md,
-                          runSpacing: AppSpacing.sm,
-                          children: [
-                            const Text(
-                              'Order Status',
-                              style: AppTextStyles.bodyMedium,
-                            ),
-                            StatusChip(status: order.status),
-                          ],
+                        const Icon(
+                          Icons.local_laundry_service_outlined,
+                          size: 20,
+                          color: AppColors.cobalt,
                         ),
-                        const LaundryTicketDivider(),
-                        _DetailRow(label: 'Service', value: order.serviceName),
-                        _DetailRow(
-                          label: 'Estimated Quantity',
-                          value:
-                              '${order.estimatedQuantity.toStringAsFixed(1)} ${order.serviceUnit}',
-                        ),
-                        _DetailRow(
-                          label: 'Pickup / Drop-off',
-                          value: order.pickupMethod == PickupMethod.homePickup
-                              ? 'Home Pickup'
-                              : 'Drop-off at Shop',
-                        ),
-                        _DetailRow(
-                          label: 'Return Method',
-                          value: order.returnMethod == ReturnMethod.delivery
-                              ? 'Delivery (+${Formatters.peso(order.deliveryFee)})'
-                              : 'Pickup at Shop',
-                        ),
-                        _DetailRow(
-                          label: 'Scheduled Date',
-                          value: Formatters.dateTime(order.scheduledAt),
-                        ),
-                        if (order.address != null)
-                          _DetailRow(
-                            label: 'Address',
-                            value: order.address!.displayFull,
-                          ),
-                        _DetailRow(
-                          label: 'Payment',
-                          value:
-                              '${order.paymentMethod == PaymentMethod.gcash ? "GCash" : "Cash"} • ${order.isPaid ? "Paid" : "Unpaid"}',
-                        ),
-                        const LaundryTicketDivider(),
-                        Wrap(
-                          alignment: WrapAlignment.spaceBetween,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: AppSpacing.md,
-                          runSpacing: AppSpacing.xs,
-                          children: [
-                            const Text(
-                              'Total Amount',
-                              style: AppTextStyles.titleMedium,
-                            ),
-                            Text(
-                              Formatters.peso(order.total),
-                              style: AppTextStyles.figureLarge.copyWith(
-                                color: AppColors.cobalt,
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'What happens next',
+                                style: AppTextStyles.bodyMedium,
                               ),
-                            ),
-                          ],
+                              const SizedBox(height: AppSpacing.xs),
+                              Text(
+                                'Track your order here as it moves through each step.',
+                                style: AppTextStyles.caption,
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
@@ -175,6 +141,140 @@ class OrderConfirmationPage extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Height reserved for the total row so the ticket notches can be cut
+/// exactly where the dashed divider meets the edges.
+const double _ticketFooterHeight = 44;
+
+class _ConfirmationTicketCard extends StatelessWidget {
+  final LaundryOrder order;
+
+  const _ConfirmationTicketCard({required this.order});
+
+  @override
+  Widget build(BuildContext context) {
+    return PhysicalShape(
+      key: const ValueKey('confirmation-ticket'),
+      clipper: const _ConfirmationTicketClipper(),
+      clipBehavior: Clip.antiAlias,
+      color: AppColors.surface,
+      shadowColor: AppShadows.tint,
+      elevation: 1,
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.base),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: AppSpacing.md,
+              runSpacing: AppSpacing.sm,
+              children: [
+                const Text('Order receipt', style: AppTextStyles.titleMedium),
+                StatusChip(status: order.status),
+              ],
+            ),
+            const LaundryTicketDivider(),
+            _DetailRow(label: 'Service', value: order.serviceName),
+            _DetailRow(
+              label: 'Estimated Quantity',
+              value:
+                  '${order.estimatedQuantity.toStringAsFixed(1)} ${order.serviceUnit}',
+            ),
+            _DetailRow(
+              label: 'Pickup / Drop-off',
+              value: order.pickupMethod == PickupMethod.homePickup
+                  ? 'Home Pickup'
+                  : 'Drop-off at Shop',
+            ),
+            _DetailRow(
+              label: 'Return Method',
+              value: order.returnMethod == ReturnMethod.delivery
+                  ? 'Delivery (+${Formatters.peso(order.deliveryFee)})'
+                  : 'Pickup at Shop',
+            ),
+            _DetailRow(
+              label: 'Scheduled Date',
+              value: Formatters.dateTime(order.scheduledAt),
+            ),
+            if (order.address != null)
+              _DetailRow(label: 'Address', value: order.address!.displayFull),
+            _DetailRow(
+              label: 'Payment',
+              value:
+                  '${order.paymentMethod == PaymentMethod.gcash ? "GCash" : "Cash"} • ${order.isPaid ? "Paid" : "Unpaid"}',
+            ),
+            const LaundryTicketDivider(verticalPadding: AppSpacing.sm),
+            SizedBox(
+              height: _ticketFooterHeight,
+              child: Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Total Amount',
+                      style: AppTextStyles.titleMedium,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        Formatters.peso(order.total),
+                        maxLines: 1,
+                        style: AppTextStyles.figureLarge.copyWith(fontSize: 28),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ConfirmationTicketClipper extends CustomClipper<Path> {
+  const _ConfirmationTicketClipper();
+
+  @override
+  Path getClip(Size size) {
+    final ticket = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          Offset.zero & size,
+          const Radius.circular(AppRadius.card),
+        ),
+      );
+    final notches = Path()
+      ..addOval(
+        Rect.fromCircle(
+          center: Offset(
+            0,
+            size.height - AppSpacing.base - _ticketFooterHeight - AppSpacing.sm,
+          ),
+          radius: AppSpacing.sm,
+        ),
+      )
+      ..addOval(
+        Rect.fromCircle(
+          center: Offset(
+            size.width,
+            size.height - AppSpacing.base - _ticketFooterHeight - AppSpacing.sm,
+          ),
+          radius: AppSpacing.sm,
+        ),
+      );
+    return Path.combine(PathOperation.difference, ticket, notches);
+  }
+
+  @override
+  bool shouldReclip(covariant _ConfirmationTicketClipper oldClipper) => false;
 }
 
 class _AnimatedSuccessCheckmark extends StatelessWidget {

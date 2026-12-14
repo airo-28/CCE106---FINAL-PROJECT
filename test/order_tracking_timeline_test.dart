@@ -42,15 +42,37 @@ void main() {
       for (final status in OrderStatus.values) {
         expect(find.text(status.label), findsWidgets);
       }
-      expect(find.byIcon(Icons.check), findsNWidgets(2));
+      expect(find.byIcon(Icons.check), findsNWidgets(3));
+      expect(
+        find.byIcon(Icons.local_laundry_service_outlined),
+        findsNWidgets(2),
+      );
+      expect(find.byIcon(Icons.inventory_2_outlined), findsOneWidget);
       expect(find.text('Pending'), findsNWidgets(2));
       expect(find.text('In progress'), findsOneWidget);
+      expect(find.text('Current status'), findsOneWidget);
+      expect(
+        find.text('Your laundry is being washed at DC Laundry'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Last updated:'), findsOneWidget);
       final currentMarker = tester.widget<Container>(
         find.byKey(const ValueKey('tracking-status-marker-washing')),
       );
       expect(
         (currentMarker.decoration! as BoxDecoration).border!.top.color,
-        AppColors.statusWashing,
+        AppColors.aqua,
+      );
+      final upcomingMarker = tester.widget<Container>(
+        find.byKey(const ValueKey('tracking-status-marker-readyForDelivery')),
+      );
+      expect(
+        (upcomingMarker.decoration! as BoxDecoration).color,
+        AppColors.surface,
+      );
+      expect(
+        (upcomingMarker.decoration! as BoxDecoration).border!.top.color,
+        AppColors.border,
       );
       for (final completedStage in [
         OrderStatus.orderPlaced,

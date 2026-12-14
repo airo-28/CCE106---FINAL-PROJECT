@@ -218,13 +218,25 @@ void _expectBottomContentVisible(
       );
     case 'Order Confirmation':
       expect(
+        tester.getRect(find.text('Track Order')).bottom,
+        lessThanOrEqualTo(size.height - AppSpacing.xs),
+      );
+      expect(
         tester.getRect(find.text('Back to Home')).bottom,
-        lessThan(size.height),
+        lessThanOrEqualTo(size.height - AppSpacing.xs),
       );
     case 'Order Tracking':
       expect(
         tester.getRect(find.text('Estimated Total')).bottom,
         lessThan(size.height),
+      );
+      final orderInfoCard = find.ancestor(
+        of: find.text('Order Information'),
+        matching: find.byType(AppCard),
+      );
+      expect(
+        tester.getRect(orderInfoCard.first).bottom,
+        lessThanOrEqualTo(size.height - AppSpacing.xs),
       );
     case 'My Orders':
       expect(

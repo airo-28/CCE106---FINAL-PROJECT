@@ -43,6 +43,29 @@ void main() {
       );
       expect(successMark.painter, isNotNull);
       expect(find.text('Order Placed Successfully'), findsOneWidget);
+      expect(find.byKey(const ValueKey('confirmation-ticket')), findsOneWidget);
+      expect(find.text('Order receipt'), findsOneWidget);
+      expect(find.text('What happens next'), findsOneWidget);
+      expect(find.text('Track Order'), findsOneWidget);
+      expect(find.text('Back to Home'), findsOneWidget);
+
+      final scrollable = tester.state<ScrollableState>(
+        find.byType(Scrollable).first,
+      );
+      scrollable.position.jumpTo(scrollable.position.maxScrollExtent);
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .getRect(find.widgetWithText(ElevatedButton, 'Track Order'))
+            .bottom,
+        lessThanOrEqualTo(640),
+      );
+      expect(
+        tester
+            .getRect(find.widgetWithText(OutlinedButton, 'Back to Home'))
+            .bottom,
+        lessThanOrEqualTo(640),
+      );
       expect(tester.takeException(), isNull);
     },
   );
