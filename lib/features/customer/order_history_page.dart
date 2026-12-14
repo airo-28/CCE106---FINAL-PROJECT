@@ -70,9 +70,9 @@ class _OrderHistoryPageState extends State<OrderHistoryPage>
         title: 'My Orders',
         bottom: TabBar(
           controller: _tabController,
-          labelColor: Colors.white,
-          unselectedLabelColor: Colors.white70,
-          indicatorColor: AppColors.aqua,
+          labelColor: AppColors.cobalt,
+          unselectedLabelColor: AppColors.textMuted,
+          indicatorColor: AppColors.cobalt,
           indicatorWeight: 3,
           tabs: const [
             Tab(text: 'Active Orders'),
