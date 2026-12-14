@@ -96,6 +96,22 @@ void main() {
         );
       }
 
+      for (final size in [const Size(360, 640), const Size(412, 915)]) {
+        tester.view.physicalSize = size;
+        await tester.pumpWidget(wrap(const HomePage()));
+        await tester.pumpAndSettle();
+
+        final hero = find.byKey(const ValueKey('home-hero'));
+        expect(tester.getRect(hero).width, size.width);
+        final bubbles = find.descendant(
+          of: hero,
+          matching: find.byType(CustomPaint),
+        );
+        expect(tester.getSize(bubbles.first).width, size.width);
+        expect(tester.takeException(), isNull);
+      }
+
+      tester.view.physicalSize = const Size(360, 640);
       await tester.pumpWidget(wrap(const HomePage()));
       await tester.pumpAndSettle();
 

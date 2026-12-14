@@ -280,24 +280,25 @@ class _HomeHeroHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
+    return SizedBox(
       key: const ValueKey('home-hero'),
-      borderRadius: const BorderRadius.vertical(
-        bottom: Radius.circular(AppRadius.sheet),
-      ),
+      width: double.infinity,
       child: Container(
+        width: double.infinity,
         height: 220,
         decoration: const BoxDecoration(gradient: AppGradients.brand),
         child: Stack(
           children: [
             const Positioned.fill(
-              child: CustomPaint(painter: _HeroBubblePainter()),
+              child: ClipRect(
+                child: CustomPaint(painter: _HeroBubblePainter()),
+              ),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(
+                AppSpacing.xxl,
                 AppSpacing.xl,
-                AppSpacing.xl,
-                AppSpacing.xl,
+                AppSpacing.xxl,
                 AppSpacing.xl,
               ),
               child: Column(
