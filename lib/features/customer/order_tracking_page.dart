@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../../core/formatters.dart';
 import '../../core/motion.dart';
 import '../../core/theme.dart';
@@ -78,85 +79,136 @@ class OrderTrackingPage extends StatelessWidget {
                   ),
                   const SizedBox(height: AppSpacing.base),
 
-                  // Stepper Card
+                  // Tracking Timeline
                   AppCard(
-                    padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-                    child: Theme(
-                      data: Theme.of(context).copyWith(
-                        colorScheme: Theme.of(context).colorScheme.copyWith(
-                              primary: AppColors.cobalt,
-                            ),
-                      ),
-                      child: Stepper(
-                        physics: const NeverScrollableScrollPhysics(),
-                        currentStep: currentStepIndex,
-                        controlsBuilder: (_, _) => const SizedBox.shrink(),
-                        steps: OrderStatus.values.map((status) {
-                          final stepIdx = status.stepIndex;
-                          final isDone = stepIdx < currentStepIndex;
-                          final isCurrent = stepIdx == currentStepIndex;
-                          final timestamp = order.statusHistory[status];
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.base,
+                      horizontal: AppSpacing.sm,
+                    ),
+                    child: Column(
+                      children: List.generate(OrderStatus.values.length, (
+                        index,
+                      ) {
+                        final status = OrderStatus.values[index];
+                        final stepIdx = status.stepIndex;
+                        final isDone = stepIdx < currentStepIndex;
+                        final isCurrent = stepIdx == currentStepIndex;
+                        final timestamp = order.statusHistory[status];
+                        final isLast = index == OrderStatus.values.length - 1;
 
-                          StepState state = StepState.indexed;
-                          if (isDone ||
-                              (status == OrderStatus.completed && isCurrent)) {
-                            state = StepState.complete;
-                          }
-
-                          return Step(
-                            title: Text(
-                              status.label,
-                              style: AppTextStyles.bodyMedium.copyWith(
-                                fontWeight: isCurrent
-                                    ? FontWeight.w600
-                                    : FontWeight.w500,
-                                color: isCurrent
-                                    ? AppColors.cobalt
-                                    : (isDone
-                                        ? AppColors.textPrimary
-                                        : AppColors.textMuted),
-                              ),
-                            ),
-                            subtitle: isCurrent && timestamp == null
-                                ? Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      LiveStepPulse(
-                                        active: true,
+                        return SizedBox(
+                          height: isLast ? 52 : 68,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              SizedBox(
+                                width: 36,
+                                height: isLast ? 52 : 68,
+                                child: Stack(
+                                  alignment: Alignment.topCenter,
+                                  clipBehavior: Clip.none,
+                                  children: [
+                                    if (!isLast)
+                                      Positioned(
+                                        top: 28,
+                                        bottom: 0,
                                         child: Container(
-                                          width: 8,
-                                          height: 8,
-                                          decoration: const BoxDecoration(
-                                            color: AppColors.aqua,
-                                            shape: BoxShape.circle,
+                                          width: 2,
+                                          decoration: BoxDecoration(
+                                            color: isDone
+                                                ? AppColors.cobalt
+                                                : AppColors.border,
+                                            borderRadius: BorderRadius.circular(
+                                              1,
+                                            ),
                                           ),
                                         ),
                                       ),
-                                      const SizedBox(width: 6),
+                                    Container(
+                                      width: 28,
+                                      height: 28,
+                                      decoration: BoxDecoration(
+                                        color: isDone
+                                            ? AppColors.cobalt
+                                            : (isCurrent
+                                                  ? AppColors.aquaTint
+                                                  : AppColors.surface),
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: isDone
+                                              ? AppColors.cobalt
+                                              : (isCurrent
+                                                    ? AppColors.aqua
+                                                    : AppColors.border),
+                                          width: isCurrent ? 2 : 1,
+                                        ),
+                                      ),
+                                      child: isDone
+                                          ? const Icon(
+                                              Icons.check,
+                                              size: 16,
+                                              color: Colors.white,
+                                            )
+                                          : isCurrent
+                                          ? LiveStepPulse(
+                                              active: true,
+                                              child: Container(
+                                                width: 8,
+                                                height: 8,
+                                                decoration: const BoxDecoration(
+                                                  color: AppColors.aqua,
+                                                  shape: BoxShape.circle,
+                                                ),
+                                              ),
+                                            )
+                                          : null,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: AppSpacing.sm),
+                              Expanded(
+                                child: Padding(
+                                  padding: const EdgeInsets.only(top: 3),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
                                       Text(
-                                        'In progress',
+                                        status.label,
+                                        style: AppTextStyles.bodyMedium
+                                            .copyWith(
+                                              fontWeight: isCurrent
+                                                  ? FontWeight.w600
+                                                  : FontWeight.w500,
+                                              color: isCurrent
+                                                  ? AppColors.cobalt
+                                                  : (isDone
+                                                        ? AppColors.textPrimary
+                                                        : AppColors.textMuted),
+                                            ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        timestamp != null
+                                            ? Formatters.dateTime(timestamp)
+                                            : (isCurrent
+                                                  ? 'In progress'
+                                                  : 'Pending'),
                                         style: AppTextStyles.label.copyWith(
-                                          color: AppColors.cobalt,
+                                          color: isCurrent
+                                              ? AppColors.cobalt
+                                              : AppColors.textMuted,
                                         ),
                                       ),
                                     ],
-                                  )
-                                : Text(
-                                    timestamp != null
-                                        ? Formatters.dateTime(timestamp)
-                                        : 'Pending',
-                                    style: AppTextStyles.label.copyWith(
-                                      color: isCurrent
-                                          ? AppColors.cobalt
-                                          : AppColors.textMuted,
-                                    ),
                                   ),
-                            isActive: stepIdx <= currentStepIndex,
-                            state: state,
-                            content: const SizedBox.shrink(),
-                          );
-                        }).toList(),
-                      ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      }),
                     ),
                   ),
                   const SizedBox(height: AppSpacing.base),

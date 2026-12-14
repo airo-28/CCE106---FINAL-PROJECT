@@ -25,11 +25,7 @@ class PressFeedback extends StatefulWidget {
   final Widget child;
   final bool enabled;
 
-  const PressFeedback({
-    super.key,
-    required this.child,
-    this.enabled = true,
-  });
+  const PressFeedback({super.key, required this.child, this.enabled = true});
 
   @override
   State<PressFeedback> createState() => _PressFeedbackState();
@@ -87,7 +83,8 @@ class _StaggeredEntranceState extends State<StaggeredEntrance> {
       return widget.child;
     }
 
-    final delayMs = (widget.index.clamp(0, 6)) * AppMotion.staggerStep.inMilliseconds;
+    final delayMs =
+        (widget.index.clamp(0, 6)) * AppMotion.staggerStep.inMilliseconds;
     return widget.child
         .animate(delay: Duration(milliseconds: delayMs))
         .fadeIn(duration: AppMotion.normal, curve: AppMotion.curve)
@@ -132,11 +129,7 @@ class LiveStepPulse extends StatelessWidget {
   final Widget child;
   final bool active;
 
-  const LiveStepPulse({
-    super.key,
-    required this.child,
-    required this.active,
-  });
+  const LiveStepPulse({super.key, required this.child, required this.active});
 
   @override
   Widget build(BuildContext context) {
@@ -144,7 +137,7 @@ class LiveStepPulse extends StatelessWidget {
       return child;
     }
     return child
-        .animate(onPlay: (c) => c.repeat(reverse: true))
+        .animate()
         .scaleXY(
           begin: 1.0,
           end: 1.08,
