@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../core/config.dart';
 import '../../core/routes.dart';
 import '../../core/theme.dart';
 import '../../data/models/models.dart';
@@ -349,11 +350,7 @@ class _AddressFormSheetState extends State<_AddressFormSheet> {
   late TextEditingController _streetController;
   late TextEditingController _landmarkController;
 
-  List<PSGCItem> _provinces = [];
-  List<PSGCItem> _municipalities = [];
   List<PSGCItem> _barangays = [];
-  PSGCItem? _selectedProvince;
-  PSGCItem? _selectedMunicipality;
   PSGCItem? _selectedBarangay;
 
   bool _loading = true;
@@ -378,118 +375,37 @@ class _AddressFormSheetState extends State<_AddressFormSheet> {
   }
 
   Future<void> _loadPSGC() async {
-    final provs = await PSGCService.getProvinces();
-    if (!mounted) return;
-    setState(() {
-      _provinces = provs;
-      _selectedProvince =
-          provs
-              .where(
-                (p) =>
-                    widget.existingAddress != null &&
-                    widget.existingAddress!.province.contains(p.name),
-              )
-              .firstOrNull ??
-          provs.where((p) => p.name.contains('Cotabato')).firstOrNull ??
-          (provs.isNotEmpty ? provs.first : null);
-    });
-
-    if (_selectedProvince != null) {
-      final muns = await PSGCService.getCitiesMunicipalities(
-        _selectedProvince!.code,
-      );
-      if (!mounted) return;
-      setState(() {
-        _municipalities = muns;
-        _selectedMunicipality =
-            muns
-                .where(
-                  (m) =>
-                      widget.existingAddress != null &&
-                      widget.existingAddress!.municipality.toLowerCase() ==
-                          m.name.toLowerCase(),
-                )
-                .firstOrNull ??
-            muns.where((m) => m.name.toLowerCase() == 'tulunan').firstOrNull ??
-            (muns.isNotEmpty ? muns.first : null);
-      });
-
-      if (_selectedMunicipality != null) {
-        final brgys = await PSGCService.getBarangays(
-          _selectedMunicipality!.code,
-        );
-        if (!mounted) return;
-        setState(() {
-          _barangays = brgys;
-          _selectedBarangay =
-              brgys
-                  .where(
-                    (b) =>
-                        widget.existingAddress != null &&
-                        widget.existingAddress!.barangay.toLowerCase() ==
-                            b.name.toLowerCase(),
-                  )
-                  .firstOrNull ??
-              (brgys.isNotEmpty ? brgys.first : null);
-          _loading = false;
-        });
-      }
-    }
-  }
-
-  Future<void> _onProvinceChanged(PSGCItem? prov) async {
-    if (prov == null) return;
-    setState(() {
-      _selectedProvince = prov;
-      _selectedMunicipality = null;
-      _selectedBarangay = null;
-      _municipalities = [];
-      _barangays = [];
-    });
-    final muns = await PSGCService.getCitiesMunicipalities(prov.code);
-    if (!mounted) return;
-    setState(() {
-      _municipalities = muns;
-      if (muns.isNotEmpty) {
-        _onMunicipalityChanged(muns.first);
-      }
-    });
-  }
-
-  Future<void> _onMunicipalityChanged(PSGCItem? mun) async {
-    if (mun == null) return;
-    setState(() {
-      _selectedMunicipality = mun;
-      _selectedBarangay = null;
-      _barangays = [];
-    });
-    final brgys = await PSGCService.getBarangays(mun.code);
+    final brgys = await PSGCService.getServiceAreaBarangays();
     if (!mounted) return;
     setState(() {
       _barangays = brgys;
-      if (brgys.isNotEmpty) {
-        _selectedBarangay = brgys.first;
-      }
+      _selectedBarangay =
+          brgys
+              .where(
+                (b) =>
+                    widget.existingAddress != null &&
+                    widget.existingAddress!.barangay.toLowerCase() ==
+                        b.name.toLowerCase(),
+              )
+              .firstOrNull ??
+          (brgys.isNotEmpty ? brgys.first : null);
+      _loading = false;
     });
   }
 
   void _handleSave() {
     if (!_formKey.currentState!.validate()) return;
-    if (_selectedProvince == null ||
-        _selectedMunicipality == null ||
-        _selectedBarangay == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please select Province, Municipality, and Barangay'),
-        ),
-      );
+    if (_selectedBarangay == null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Please select a barangay')));
       return;
     }
 
     final address = Address(
       id: widget.existingAddress?.id ?? const Uuid().v4(),
-      province: _selectedProvince!.name,
-      municipality: _selectedMunicipality!.name,
+      province: AppConfig.serviceProvinceDisplayName,
+      municipality: AppConfig.serviceMunicipalityName,
       barangay: _selectedBarangay!.name,
       street: _streetController.text.trim(),
       landmark: _landmarkController.text.trim(),
@@ -542,49 +458,11 @@ class _AddressFormSheetState extends State<_AddressFormSheet> {
                   borderRadius: AppRadius.control,
                 )
               else ...[
-                DropdownButtonFormField<PSGCItem>(
-                  isExpanded: true,
-                  initialValue: _selectedProvince,
-                  decoration: const InputDecoration(labelText: 'Province'),
-                  items: _provinces
-                      .map(
-                        (p) => DropdownMenuItem(
-                          value: p,
-                          child: Text(p.name, overflow: TextOverflow.ellipsis),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: _onProvinceChanged,
-                ),
-                const SizedBox(height: AppSpacing.md),
-                DropdownButtonFormField<PSGCItem>(
-                  isExpanded: true,
-                  initialValue: _selectedMunicipality,
-                  decoration: const InputDecoration(labelText: 'Municipality'),
-                  items: _municipalities
-                      .map(
-                        (m) => DropdownMenuItem(
-                          value: m,
-                          child: Text(m.name, overflow: TextOverflow.ellipsis),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: _onMunicipalityChanged,
-                ),
-                const SizedBox(height: AppSpacing.md),
-                DropdownButtonFormField<PSGCItem>(
-                  isExpanded: true,
-                  initialValue: _selectedBarangay,
-                  decoration: const InputDecoration(labelText: 'Barangay'),
-                  items: _barangays
-                      .map(
-                        (b) => DropdownMenuItem(
-                          value: b,
-                          child: Text(b.name, overflow: TextOverflow.ellipsis),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (b) => setState(() => _selectedBarangay = b),
+                ServiceAreaFields(
+                  barangays: _barangays,
+                  selectedBarangay: _selectedBarangay,
+                  onBarangayChanged: (b) =>
+                      setState(() => _selectedBarangay = b),
                 ),
                 const SizedBox(height: AppSpacing.md),
                 TextFormField(

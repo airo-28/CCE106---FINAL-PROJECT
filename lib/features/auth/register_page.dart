@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../core/config.dart';
 import '../../core/routes.dart';
 import '../../core/theme.dart';
 import '../../core/validators.dart';
@@ -30,24 +31,17 @@ class _RegisterPageState extends State<RegisterPage> {
   final _streetController = TextEditingController();
   final _landmarkController = TextEditingController();
 
-  List<PSGCItem> _provinces = [];
-  List<PSGCItem> _municipalities = [];
   List<PSGCItem> _barangays = [];
-
-  PSGCItem? _selectedProvince;
-  PSGCItem? _selectedMunicipality;
   PSGCItem? _selectedBarangay;
 
-  bool _loadingProvinces = true;
-  bool _loadingMunicipalities = false;
-  bool _loadingBarangays = false;
+  bool _loadingBarangays = true;
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
 
   @override
   void initState() {
     super.initState();
-    _loadProvinces();
+    _loadBarangays();
   }
 
   @override
@@ -63,57 +57,9 @@ class _RegisterPageState extends State<RegisterPage> {
     super.dispose();
   }
 
-  Future<void> _loadProvinces() async {
-    setState(() => _loadingProvinces = true);
-    final list = await PSGCService.getProvinces();
-    if (!mounted) return;
-    setState(() {
-      _provinces = list;
-      _loadingProvinces = false;
-      final cotabato = list
-          .where((p) => p.name.contains('Cotabato'))
-          .firstOrNull;
-      if (cotabato != null) {
-        _onProvinceChanged(cotabato);
-      }
-    });
-  }
-
-  Future<void> _onProvinceChanged(PSGCItem? prov) async {
-    if (prov == null) return;
-    setState(() {
-      _selectedProvince = prov;
-      _selectedMunicipality = null;
-      _selectedBarangay = null;
-      _municipalities = [];
-      _barangays = [];
-      _loadingMunicipalities = true;
-    });
-
-    final list = await PSGCService.getCitiesMunicipalities(prov.code);
-    if (!mounted) return;
-    setState(() {
-      _municipalities = list;
-      _loadingMunicipalities = false;
-      final tulunan = list
-          .where((m) => m.name.toLowerCase() == 'tulunan')
-          .firstOrNull;
-      if (tulunan != null) {
-        _onMunicipalityChanged(tulunan);
-      }
-    });
-  }
-
-  Future<void> _onMunicipalityChanged(PSGCItem? mun) async {
-    if (mun == null) return;
-    setState(() {
-      _selectedMunicipality = mun;
-      _selectedBarangay = null;
-      _barangays = [];
-      _loadingBarangays = true;
-    });
-
-    final list = await PSGCService.getBarangays(mun.code);
+  Future<void> _loadBarangays() async {
+    setState(() => _loadingBarangays = true);
+    final list = await PSGCService.getServiceAreaBarangays();
     if (!mounted) return;
     setState(() {
       _barangays = list;
@@ -127,21 +73,17 @@ class _RegisterPageState extends State<RegisterPage> {
   Future<void> _handleRegister() async {
     if (!_formKey.currentState!.validate()) return;
 
-    if (_selectedProvince == null ||
-        _selectedMunicipality == null ||
-        _selectedBarangay == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please select Province, Municipality, and Barangay'),
-        ),
-      );
+    if (_selectedBarangay == null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Please select a barangay')));
       return;
     }
 
     final defaultAddress = Address(
       id: const Uuid().v4(),
-      province: _selectedProvince!.name,
-      municipality: _selectedMunicipality!.name,
+      province: AppConfig.serviceProvinceDisplayName,
+      municipality: AppConfig.serviceMunicipalityName,
       barangay: _selectedBarangay!.name,
       street: _streetController.text.trim(),
       landmark: _landmarkController.text.trim(),
@@ -336,88 +278,15 @@ class _RegisterPageState extends State<RegisterPage> {
                                   'Philippine Standard Geographic Code (PSGC)',
                             ),
                             const SizedBox(height: AppSpacing.md),
-                            _loadingProvinces
-                                ? const LoadingSkeleton(
-                                    height: 48,
-                                    borderRadius: AppRadius.control,
-                                  )
-                                : DropdownButtonFormField<PSGCItem>(
-                                    isExpanded: true,
-                                    initialValue: _selectedProvince,
-                                    decoration: const InputDecoration(
-                                      labelText: 'Province',
-                                    ),
-                                    items: _provinces
-                                        .map(
-                                          (p) => DropdownMenuItem(
-                                            value: p,
-                                            child: Text(
-                                              p.name,
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                          ),
-                                        )
-                                        .toList(),
-                                    onChanged: _onProvinceChanged,
-                                    validator: (v) =>
-                                        v == null ? 'Select province' : null,
-                                  ),
-                            const SizedBox(height: AppSpacing.md),
-                            _loadingMunicipalities
-                                ? const LoadingSkeleton(
-                                    height: 48,
-                                    borderRadius: AppRadius.control,
-                                  )
-                                : DropdownButtonFormField<PSGCItem>(
-                                    isExpanded: true,
-                                    initialValue: _selectedMunicipality,
-                                    decoration: const InputDecoration(
-                                      labelText: 'Municipality / City',
-                                    ),
-                                    items: _municipalities
-                                        .map(
-                                          (m) => DropdownMenuItem(
-                                            value: m,
-                                            child: Text(
-                                              m.name,
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                          ),
-                                        )
-                                        .toList(),
-                                    onChanged: _onMunicipalityChanged,
-                                    validator: (v) => v == null
-                                        ? 'Select municipality'
-                                        : null,
-                                  ),
-                            const SizedBox(height: AppSpacing.md),
-                            _loadingBarangays
-                                ? const LoadingSkeleton(
-                                    height: 48,
-                                    borderRadius: AppRadius.control,
-                                  )
-                                : DropdownButtonFormField<PSGCItem>(
-                                    isExpanded: true,
-                                    initialValue: _selectedBarangay,
-                                    decoration: const InputDecoration(
-                                      labelText: 'Barangay',
-                                    ),
-                                    items: _barangays
-                                        .map(
-                                          (b) => DropdownMenuItem(
-                                            value: b,
-                                            child: Text(
-                                              b.name,
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                          ),
-                                        )
-                                        .toList(),
-                                    onChanged: (b) =>
-                                        setState(() => _selectedBarangay = b),
-                                    validator: (v) =>
-                                        v == null ? 'Select barangay' : null,
-                                  ),
+                            ServiceAreaFields(
+                              isLoadingBarangays: _loadingBarangays,
+                              barangays: _barangays,
+                              selectedBarangay: _selectedBarangay,
+                              onBarangayChanged: (b) =>
+                                  setState(() => _selectedBarangay = b),
+                              validator: (v) =>
+                                  v == null ? 'Select barangay' : null,
+                            ),
                             const SizedBox(height: AppSpacing.md),
                             TextFormField(
                               controller: _streetController,
