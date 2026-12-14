@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../../core/formatters.dart';
 import '../../core/motion.dart';
 import '../../core/routes.dart';
@@ -87,7 +88,7 @@ class _HomePageState extends State<HomePage> {
               AppSpacing.base,
               AppSpacing.base,
               AppSpacing.base,
-              96,
+              AppSpacing.base,
             ),
             children: [
               // Branded Header
@@ -253,58 +254,58 @@ class _HomePageState extends State<HomePage> {
                     index: entry.key,
                     child: Padding(
                       padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                    child: AppCard(
-                      onTap: () => _startBooking(service),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 48,
-                            height: 48,
-                            decoration: BoxDecoration(
-                              color: AppColors.cobaltTint,
-                              borderRadius: AppRadius.controlAll,
-                            ),
-                            child: Center(
-                              child: AppSvgIcon(
-                                AppSvgIcon.forService(service.iconKey),
-                                color: AppColors.cobalt,
-                                size: 22,
+                      child: AppCard(
+                        onTap: () => _startBooking(service),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 48,
+                              height: 48,
+                              decoration: BoxDecoration(
+                                color: AppColors.cobaltTint,
+                                borderRadius: AppRadius.controlAll,
+                              ),
+                              child: Center(
+                                child: AppSvgIcon(
+                                  AppSvgIcon.forService(service.iconKey),
+                                  color: AppColors.cobalt,
+                                  size: 22,
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: AppSpacing.base),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  service.name,
-                                  style: AppTextStyles.titleMedium,
-                                ),
-                                const SizedBox(height: AppSpacing.xs),
-                                Text(
-                                  service.description,
-                                  style: AppTextStyles.caption,
-                                ),
-                                const SizedBox(height: AppSpacing.sm),
-                                Text(
-                                  '${Formatters.peso(service.rate)} / ${service.unitLabel}',
-                                  style: AppTextStyles.figure.copyWith(
-                                    fontSize: 14,
-                                    color: AppColors.cobalt,
+                            const SizedBox(width: AppSpacing.base),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    service.name,
+                                    style: AppTextStyles.titleMedium,
                                   ),
-                                ),
-                              ],
+                                  const SizedBox(height: AppSpacing.xs),
+                                  Text(
+                                    service.description,
+                                    style: AppTextStyles.caption,
+                                  ),
+                                  const SizedBox(height: AppSpacing.sm),
+                                  Text(
+                                    '${Formatters.peso(service.rate)} / ${service.unitLabel}',
+                                    style: AppTextStyles.figure.copyWith(
+                                      fontSize: 14,
+                                      color: AppColors.cobalt,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                          const Icon(
-                            Icons.chevron_right,
-                            size: 20,
-                            color: AppColors.textMuted,
-                          ),
-                        ],
+                            const Icon(
+                              Icons.chevron_right,
+                              size: 20,
+                              color: AppColors.textMuted,
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
                     ),
                   );
                 }),
@@ -353,32 +354,67 @@ class _HomePageState extends State<HomePage> {
           );
         },
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        icon: const Icon(Icons.local_shipping_outlined),
-        label: const Text('Book a Pickup'),
-        onPressed: () => _startBooking(),
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _navIndex,
-        onDestinationSelected: _onNavigationItemTapped,
-        destinations: const [
-          NavigationDestination(
-            icon: AppSvgIcon('nav_home', size: 22, color: AppColors.textMuted),
-            selectedIcon:
-                AppSvgIcon('nav_home', size: 22, color: AppColors.cobalt),
-            label: 'Home',
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ColoredBox(
+            color: AppColors.surface,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.base,
+                vertical: AppSpacing.sm,
+              ),
+              child: PrimaryButton(
+                label: 'Book a Pickup',
+                icon: Icons.local_shipping_outlined,
+                onPressed: () => _startBooking(),
+              ),
+            ),
           ),
-          NavigationDestination(
-            icon: AppSvgIcon('nav_orders', size: 22, color: AppColors.textMuted),
-            selectedIcon:
-                AppSvgIcon('nav_orders', size: 22, color: AppColors.cobalt),
-            label: 'Orders',
-          ),
-          NavigationDestination(
-            icon: AppSvgIcon('nav_profile', size: 22, color: AppColors.textMuted),
-            selectedIcon:
-                AppSvgIcon('nav_profile', size: 22, color: AppColors.cobalt),
-            label: 'Profile',
+          NavigationBar(
+            selectedIndex: _navIndex,
+            onDestinationSelected: _onNavigationItemTapped,
+            destinations: const [
+              NavigationDestination(
+                icon: AppSvgIcon(
+                  'nav_home',
+                  size: 22,
+                  color: AppColors.textMuted,
+                ),
+                selectedIcon: AppSvgIcon(
+                  'nav_home',
+                  size: 22,
+                  color: AppColors.cobalt,
+                ),
+                label: 'Home',
+              ),
+              NavigationDestination(
+                icon: AppSvgIcon(
+                  'nav_orders',
+                  size: 22,
+                  color: AppColors.textMuted,
+                ),
+                selectedIcon: AppSvgIcon(
+                  'nav_orders',
+                  size: 22,
+                  color: AppColors.cobalt,
+                ),
+                label: 'Orders',
+              ),
+              NavigationDestination(
+                icon: AppSvgIcon(
+                  'nav_profile',
+                  size: 22,
+                  color: AppColors.textMuted,
+                ),
+                selectedIcon: AppSvgIcon(
+                  'nav_profile',
+                  size: 22,
+                  color: AppColors.cobalt,
+                ),
+                label: 'Profile',
+              ),
+            ],
           ),
         ],
       ),
