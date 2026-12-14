@@ -454,7 +454,7 @@ class _OrderHistoryCard extends StatelessWidget {
                           Formatters.peso(order.total),
                           style: AppTextStyles.figure.copyWith(
                             color: order.status == OrderStatus.completed
-                                ? AppColors.statusCompleted
+                                ? AppColors.success
                                 : AppColors.textPrimary,
                           ),
                         ),

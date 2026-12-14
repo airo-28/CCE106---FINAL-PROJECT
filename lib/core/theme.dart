@@ -30,12 +30,19 @@ class AppColors {
   static const Color errorSurface = Color(0xFFFEF2F2);
   static const Color gcashBlue = Color(0xFF005CEE);
 
-  // Order status colors, dark enough for readable text on tinted chip surfaces.
-  static const Color statusOrderPlaced = Color(0xFF92400E); // Amber
-  static const Color statusPickedUp = Color(0xFF4F46E5); // Indigo
-  static const Color statusWashing = Color(0xFF006D7A); // Aqua
-  static const Color statusReadyForDelivery = Color(0xFF0F766E); // Teal
-  static const Color statusCompleted = Color(0xFF166534); // Green
+  // Vivid order status colors for rails, progress, dots, and chip borders.
+  static const Color statusOrderPlaced = Color(0xFFF59E0B); // Amber
+  static const Color statusPickedUp = Color(0xFF6366F1); // Indigo
+  static const Color statusWashing = aqua; // Bright aqua
+  static const Color statusReadyForDelivery = Color(0xFF14B8A6); // Teal
+  static const Color statusCompleted = Color(0xFF22C55E); // Green
+
+  // Darker status text colors for chip labels on tinted surfaces.
+  static const Color statusOrderPlacedText = Color(0xFF92400E);
+  static const Color statusPickedUpText = Color(0xFF4338CA);
+  static const Color statusWashingText = Color(0xFF006D7A);
+  static const Color statusReadyForDeliveryText = Color(0xFF0F766E);
+  static const Color statusCompletedText = Color(0xFF166534);
 }
 
 /// Shared brand gradient for primary actions and future hero surfaces.

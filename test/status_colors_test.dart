@@ -15,23 +15,33 @@ void main() {
     OrderStatus.readyForDelivery: AppColors.statusReadyForDelivery,
     OrderStatus.completed: AppColors.statusCompleted,
   };
+  const expectedTextColors = <OrderStatus, Color>{
+    OrderStatus.orderPlaced: AppColors.statusOrderPlacedText,
+    OrderStatus.pickedUp: AppColors.statusPickedUpText,
+    OrderStatus.washing: AppColors.statusWashingText,
+    OrderStatus.readyForDelivery: AppColors.statusReadyForDeliveryText,
+    OrderStatus.completed: AppColors.statusCompletedText,
+  };
 
-  test('status tokens are distinct and meet chip text contrast', () {
+  test('status tokens separate vivid fills from high-contrast chip text', () {
     final seenColors = <Color>{};
-    for (final entry in expectedColors.entries) {
-      final color = StatusChip.getStatusColor(entry.key);
-      expect(color, entry.value);
+    for (final status in OrderStatus.values) {
+      final color = StatusChip.getStatusColor(status);
+      final textColor = StatusChip.getStatusTextColor(status);
+      expect(color, expectedColors[status]);
+      expect(textColor, expectedTextColors[status]);
+      expect(color, isNot(textColor));
       expect(
         seenColors.add(color),
         isTrue,
-        reason: '${entry.key} has a unique color',
+        reason: '$status has a unique vivid color',
       );
 
       final chipSurface = Color.alphaBlend(color.withAlpha(22), Colors.white);
       expect(
-        _contrastRatio(color, chipSurface),
+        _contrastRatio(textColor, chipSurface),
         greaterThanOrEqualTo(4.5),
-        reason: '${entry.key} chip text should meet WCAG AA contrast',
+        reason: '$status chip text should meet WCAG AA contrast',
       );
     }
   });
@@ -55,10 +65,19 @@ void main() {
       ),
     );
 
-    for (final status in OrderStatus.values) {
+    final statusIcons = tester.widgetList<AppSvgIcon>(find.byType(AppSvgIcon));
+    for (final (index, status) in OrderStatus.values.indexed) {
       expect(find.text(status.label), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.text(status.label)).style?.color,
+        StatusChip.getStatusTextColor(status),
+      );
+      expect(
+        statusIcons.elementAt(index).color,
+        StatusChip.getStatusColor(status),
+      );
     }
-    expect(find.byType(AppSvgIcon), findsNWidgets(OrderStatus.values.length));
+    expect(statusIcons.length, OrderStatus.values.length);
   });
 }
 

@@ -26,6 +26,21 @@ class StatusChip extends StatelessWidget {
     }
   }
 
+  static Color getStatusTextColor(OrderStatus status) {
+    switch (status) {
+      case OrderStatus.orderPlaced:
+        return AppColors.statusOrderPlacedText;
+      case OrderStatus.pickedUp:
+        return AppColors.statusPickedUpText;
+      case OrderStatus.washing:
+        return AppColors.statusWashingText;
+      case OrderStatus.readyForDelivery:
+        return AppColors.statusReadyForDeliveryText;
+      case OrderStatus.completed:
+        return AppColors.statusCompletedText;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final color = getStatusColor(status);
@@ -52,7 +67,7 @@ class StatusChip extends StatelessWidget {
           Text(
             status.label,
             style: AppTextStyles.label.copyWith(
-              color: color,
+              color: getStatusTextColor(status),
               fontWeight: FontWeight.w600,
             ),
           ),

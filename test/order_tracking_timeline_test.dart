@@ -52,6 +52,24 @@ void main() {
         (currentMarker.decoration! as BoxDecoration).border!.top.color,
         AppColors.statusWashing,
       );
+      for (final completedStage in [
+        OrderStatus.orderPlaced,
+        OrderStatus.pickedUp,
+      ]) {
+        final marker = tester.widget<Container>(
+          find.byKey(ValueKey('tracking-status-marker-${completedStage.name}')),
+        );
+        final connector = tester.widget<Container>(
+          find.byKey(
+            ValueKey('tracking-status-connector-${completedStage.name}'),
+          ),
+        );
+        expect((marker.decoration! as BoxDecoration).color, AppColors.cobalt);
+        expect(
+          (connector.decoration! as BoxDecoration).color,
+          AppColors.cobalt,
+        );
+      }
       expect(
         find.byWidgetPredicate(
           (widget) => widget.runtimeType.toString() == 'Animate',

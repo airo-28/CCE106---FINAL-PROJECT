@@ -108,7 +108,7 @@ class _OrdersPageState extends State<OrdersPage> {
                           label: Text(status.label),
                           labelStyle: AppTextStyles.label.copyWith(
                             color: selected
-                                ? statusColor
+                                ? StatusChip.getStatusTextColor(status)
                                 : AppColors.textSecondary,
                             fontWeight: selected
                                 ? FontWeight.w600
