@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -18,6 +19,7 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       tester.view.physicalSize = const Size(360, 640);
       tester.view.devicePixelRatio = 1;
+      final semanticsHandle = tester.ensureSemantics();
       addTearDown(() {
         tester.view.resetPhysicalSize();
         tester.view.resetDevicePixelRatio();
@@ -71,9 +73,50 @@ void main() {
       expect(find.text('Past'), findsOneWidget);
       expect(find.text('1'), findsNWidgets(2));
       expect(
-        find.byKey(const ValueKey('order-status-rail-active-1')),
-        findsOneWidget,
+        tester
+            .getSemantics(find.byKey(const ValueKey('orders-active-segment')))
+            .hasFlag(SemanticsFlag.isSelected),
+        isTrue,
       );
+      expect(
+        tester
+            .widget<AnimatedAlign>(
+              find.byKey(const ValueKey('orders-selected-pill')),
+            )
+            .duration,
+        const Duration(milliseconds: 200),
+      );
+      expect(
+        (tester
+                    .widget<AnimatedContainer>(
+                      find.byKey(const ValueKey('orders-active-count')),
+                    )
+                    .decoration
+                as BoxDecoration)
+            .color,
+        Colors.white.withAlpha(64),
+      );
+      final activeRail = tester.widget<Container>(
+        find.descendant(
+          of: find.byKey(const ValueKey('order-status-rail-active-1')),
+          matching: find.byType(Container),
+        ),
+      );
+      expect(
+        (activeRail.decoration! as BoxDecoration).color,
+        AppColors.statusWashing,
+      );
+      for (final stage in OrderStatus.values.take(
+        OrderStatus.washing.stepIndex + 1,
+      )) {
+        final segment = tester.widget<Container>(
+          find.byKey(ValueKey('history-status-progress-${stage.name}')),
+        );
+        expect(
+          (segment.decoration! as BoxDecoration).color,
+          StatusChip.getStatusColor(stage),
+        );
+      }
       expect(find.text('Washing · Step 3 of 5'), findsOneWidget);
       expect(find.textContaining('Pickup:'), findsOneWidget);
       expect(find.byType(StatusChip), findsOneWidget);
@@ -81,6 +124,22 @@ void main() {
 
       await tester.tap(find.text('Past'));
       await tester.pumpAndSettle();
+      expect(
+        tester
+            .getSemantics(find.byKey(const ValueKey('orders-past-segment')))
+            .hasFlag(SemanticsFlag.isSelected),
+        isTrue,
+      );
+      expect(
+        (tester
+                    .widget<AnimatedContainer>(
+                      find.byKey(const ValueKey('orders-past-count')),
+                    )
+                    .decoration
+                as BoxDecoration)
+            .color,
+        Colors.white.withAlpha(64),
+      );
       expect(
         find.byKey(const ValueKey('order-status-rail-past-1')),
         findsOneWidget,
@@ -91,6 +150,7 @@ void main() {
       );
       expect(find.text('Completed · Step 5 of 5'), findsNothing);
       expect(tester.takeException(), isNull);
+      semanticsHandle.dispose();
     },
   );
 }

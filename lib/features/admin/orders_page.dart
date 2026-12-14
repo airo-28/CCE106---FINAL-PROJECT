@@ -96,9 +96,31 @@ class _OrdersPageState extends State<OrdersPage> {
                         },
                       ),
                       ...OrderStatus.values.map((status) {
+                        final selected = admin.statusFilter == status;
+                        final statusColor = StatusChip.getStatusColor(status);
                         return ChoiceChip(
+                          key: ValueKey('admin-status-filter-${status.name}'),
+                          avatar: AppSvgIcon(
+                            AppSvgIcon.forStatus(status),
+                            size: 16,
+                            color: statusColor,
+                          ),
                           label: Text(status.label),
-                          selected: admin.statusFilter == status,
+                          labelStyle: AppTextStyles.label.copyWith(
+                            color: selected
+                                ? statusColor
+                                : AppColors.textSecondary,
+                            fontWeight: selected
+                                ? FontWeight.w600
+                                : FontWeight.w500,
+                          ),
+                          selected: selected,
+                          selectedColor: statusColor.withAlpha(22),
+                          side: BorderSide(
+                            color: selected
+                                ? statusColor.withAlpha(110)
+                                : AppColors.border,
+                          ),
                           onSelected: (val) =>
                               admin.setStatusFilter(val ? status : null),
                         );

@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+
 import '../../core/motion.dart';
 import '../../core/theme.dart';
 import '../../data/models/laundry_order.dart';
 import 'app_svg_icon.dart';
 
-/// Compact status badge using semantic colors and an 8px tag radius.
+/// Compact status badge using accessible status colors and the shared tag radius.
 class StatusChip extends StatelessWidget {
   final OrderStatus status;
 
@@ -46,11 +47,7 @@ class StatusChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          AppSvgIcon(
-            AppSvgIcon.forStatus(status),
-            size: 13,
-            color: color,
-          ),
+          AppSvgIcon(AppSvgIcon.forStatus(status), size: 13, color: color),
           const SizedBox(width: 6),
           Text(
             status.label,

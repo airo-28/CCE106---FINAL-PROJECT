@@ -33,13 +33,24 @@ void main() {
         ],
         child: MaterialApp(
           theme: WashNowTheme.lightTheme,
-          home: const OrderHistoryPage(),
+          home: MediaQuery(
+            data: const MediaQueryData(disableAnimations: true),
+            child: const OrderHistoryPage(),
+          ),
         ),
       ),
     );
     await tester.pumpAndSettle();
 
     expect(find.byType(TabBar), findsNothing);
+    expect(
+      tester
+          .widget<AnimatedAlign>(
+            find.byKey(const ValueKey('orders-selected-pill')),
+          )
+          .duration,
+      Duration.zero,
+    );
     expect(find.text('Active'), findsOneWidget);
     expect(find.text('Past'), findsOneWidget);
     expect(find.byKey(const ValueKey('orders-active-count')), findsOneWidget);

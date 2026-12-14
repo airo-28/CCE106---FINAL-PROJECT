@@ -93,6 +93,7 @@ class OrderTrackingPage extends StatelessWidget {
                         index,
                       ) {
                         final status = OrderStatus.values[index];
+                        final statusColor = StatusChip.getStatusColor(status);
                         final stepIdx = status.stepIndex;
                         final isDone = stepIdx < currentStepIndex;
                         final isCurrent = stepIdx == currentStepIndex;
@@ -119,7 +120,7 @@ class OrderTrackingPage extends StatelessWidget {
                                           width: 2,
                                           decoration: BoxDecoration(
                                             color: isDone
-                                                ? AppColors.cobalt
+                                                ? statusColor
                                                 : AppColors.border,
                                             borderRadius: BorderRadius.circular(
                                               1,
@@ -128,21 +129,22 @@ class OrderTrackingPage extends StatelessWidget {
                                         ),
                                       ),
                                     Container(
+                                      key: ValueKey(
+                                        'tracking-status-marker-${status.name}',
+                                      ),
                                       width: 28,
                                       height: 28,
                                       decoration: BoxDecoration(
                                         color: isDone
-                                            ? AppColors.cobalt
+                                            ? statusColor
                                             : (isCurrent
-                                                  ? AppColors.aquaTint
+                                                  ? statusColor.withAlpha(22)
                                                   : AppColors.surface),
                                         shape: BoxShape.circle,
                                         border: Border.all(
-                                          color: isDone
-                                              ? AppColors.cobalt
-                                              : (isCurrent
-                                                    ? AppColors.aqua
-                                                    : AppColors.border),
+                                          color: isDone || isCurrent
+                                              ? statusColor
+                                              : AppColors.border,
                                           width: isCurrent ? 2 : 1,
                                         ),
                                       ),
@@ -158,8 +160,8 @@ class OrderTrackingPage extends StatelessWidget {
                                               child: Container(
                                                 width: 8,
                                                 height: 8,
-                                                decoration: const BoxDecoration(
-                                                  color: AppColors.aqua,
+                                                decoration: BoxDecoration(
+                                                  color: statusColor,
                                                   shape: BoxShape.circle,
                                                 ),
                                               ),
@@ -185,7 +187,7 @@ class OrderTrackingPage extends StatelessWidget {
                                                   ? FontWeight.w600
                                                   : FontWeight.w500,
                                               color: isCurrent
-                                                  ? AppColors.cobalt
+                                                  ? statusColor
                                                   : (isDone
                                                         ? AppColors.textPrimary
                                                         : AppColors.textMuted),
@@ -200,7 +202,7 @@ class OrderTrackingPage extends StatelessWidget {
                                                   : 'Pending'),
                                         style: AppTextStyles.label.copyWith(
                                           color: isCurrent
-                                              ? AppColors.cobalt
+                                              ? statusColor
                                               : AppColors.textMuted,
                                         ),
                                       ),

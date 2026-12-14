@@ -45,6 +45,13 @@ void main() {
       expect(find.byIcon(Icons.check), findsNWidgets(2));
       expect(find.text('Pending'), findsNWidgets(2));
       expect(find.text('In progress'), findsOneWidget);
+      final currentMarker = tester.widget<Container>(
+        find.byKey(const ValueKey('tracking-status-marker-washing')),
+      );
+      expect(
+        (currentMarker.decoration! as BoxDecoration).border!.top.color,
+        AppColors.statusWashing,
+      );
       expect(
         find.byWidgetPredicate(
           (widget) => widget.runtimeType.toString() == 'Animate',

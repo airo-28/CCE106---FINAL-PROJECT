@@ -233,6 +233,10 @@ class _OrdersSegmentedControl extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final duration = AppMotion.reduceMotion(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 200);
+
     return Container(
       height: 48,
       padding: const EdgeInsets.all(AppSpacing.xs),
@@ -240,21 +244,42 @@ class _OrdersSegmentedControl extends StatelessWidget {
         color: AppColors.surfaceRaised,
         borderRadius: BorderRadius.circular(24),
       ),
-      child: Row(
+      child: Stack(
+        fit: StackFit.expand,
         children: [
-          _OrdersSegment(
-            key: const ValueKey('orders-active-segment'),
-            label: 'Active',
-            count: activeCount,
-            isSelected: selectedIndex == 0,
-            onTap: () => onSelected(0),
+          AnimatedAlign(
+            key: const ValueKey('orders-selected-pill'),
+            alignment: selectedIndex == 0
+                ? Alignment.centerLeft
+                : Alignment.centerRight,
+            duration: duration,
+            curve: AppMotion.curve,
+            child: FractionallySizedBox(
+              widthFactor: 0.5,
+              heightFactor: 1,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: AppColors.cobalt,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+              ),
+            ),
           ),
-          _OrdersSegment(
-            key: const ValueKey('orders-past-segment'),
-            label: 'Past',
-            count: pastCount,
-            isSelected: selectedIndex == 1,
-            onTap: () => onSelected(1),
+          Row(
+            children: [
+              _OrdersSegment(
+                label: 'Active',
+                count: activeCount,
+                isSelected: selectedIndex == 0,
+                onTap: () => onSelected(0),
+              ),
+              _OrdersSegment(
+                label: 'Past',
+                count: pastCount,
+                isSelected: selectedIndex == 1,
+                onTap: () => onSelected(1),
+              ),
+            ],
           ),
         ],
       ),
@@ -269,7 +294,6 @@ class _OrdersSegment extends StatelessWidget {
   final VoidCallback onTap;
 
   const _OrdersSegment({
-    super.key,
     required this.label,
     required this.count,
     required this.isSelected,
@@ -280,62 +304,55 @@ class _OrdersSegment extends StatelessWidget {
   Widget build(BuildContext context) {
     final duration = AppMotion.reduceMotion(context)
         ? Duration.zero
-        : AppMotion.fast;
+        : const Duration(milliseconds: 200);
+    final textColor = isSelected ? Colors.white : AppColors.textSecondary;
 
     return Expanded(
       child: Semantics(
+        key: ValueKey('orders-${label.toLowerCase()}-segment'),
         button: true,
         selected: isSelected,
         label: '$label orders, $count',
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(20),
-          child: AnimatedContainer(
-            duration: duration,
-            curve: AppMotion.curve,
-            decoration: BoxDecoration(
-              color: isSelected ? AppColors.surface : Colors.transparent,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: isSelected ? AppShadows.card : null,
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          child: Center(
             child: Row(
+              mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(
-                  label,
-                  style: AppTextStyles.bodyMedium.copyWith(
-                    color: isSelected
-                        ? AppColors.navy
-                        : AppColors.textSecondary,
-                  ),
+                AnimatedDefaultTextStyle(
+                  duration: duration,
+                  curve: AppMotion.curve,
+                  style: AppTextStyles.bodyMedium.copyWith(color: textColor),
+                  child: Text(label),
                 ),
                 const SizedBox(width: AppSpacing.sm),
-                Container(
+                AnimatedContainer(
                   key: ValueKey(
                     label == 'Active'
                         ? 'orders-active-count'
                         : 'orders-past-count',
                   ),
-                  constraints: const BoxConstraints(minWidth: 24),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.xs,
-                    vertical: 2,
-                  ),
+                  duration: duration,
+                  curve: AppMotion.curve,
+                  width: 22,
+                  height: 22,
                   decoration: BoxDecoration(
                     color: isSelected
-                        ? AppColors.cobaltTint
-                        : AppColors.surface,
-                    borderRadius: AppRadius.tagAll,
+                        ? Colors.white.withAlpha(64)
+                        : AppColors.border,
+                    shape: BoxShape.circle,
                   ),
                   alignment: Alignment.center,
-                  child: Text(
-                    '$count',
-                    style: AppTextStyles.label.copyWith(
-                      color: isSelected
-                          ? AppColors.cobalt
-                          : AppColors.textMuted,
-                      fontWeight: FontWeight.w600,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      '$count',
+                      style: AppTextStyles.label.copyWith(
+                        color: isSelected ? Colors.white : AppColors.textMuted,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ),
@@ -437,7 +454,7 @@ class _OrderHistoryCard extends StatelessWidget {
                           Formatters.peso(order.total),
                           style: AppTextStyles.figure.copyWith(
                             color: order.status == OrderStatus.completed
-                                ? AppColors.success
+                                ? AppColors.statusCompleted
                                 : AppColors.textPrimary,
                           ),
                         ),
@@ -501,10 +518,8 @@ class _OrderHistoryProgress extends StatelessWidget {
           children: [
             Row(
               children: List.generate(OrderStatus.values.length, (index) {
-                final color = index < step
-                    ? AppColors.cobalt
-                    : index == step
-                    ? StatusChip.getStatusColor(status)
+                final color = index <= step
+                    ? StatusChip.getStatusColor(OrderStatus.values[index])
                     : AppColors.border;
                 return Expanded(
                   child: Padding(
@@ -514,6 +529,9 @@ class _OrderHistoryProgress extends StatelessWidget {
                           : AppSpacing.xs,
                     ),
                     child: Container(
+                      key: ValueKey(
+                        'history-status-progress-${OrderStatus.values[index].name}',
+                      ),
                       height: AppSpacing.xs,
                       decoration: BoxDecoration(
                         color: color,

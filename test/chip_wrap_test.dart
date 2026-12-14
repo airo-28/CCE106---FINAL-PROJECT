@@ -5,6 +5,8 @@ import 'package:washnow/data/models/models.dart';
 import 'package:washnow/data/repositories/repositories.dart';
 import 'package:washnow/features/admin/inventory_page.dart';
 import 'package:washnow/features/admin/orders_page.dart';
+import 'package:washnow/features/shared/app_svg_icon.dart';
+import 'package:washnow/features/shared/status_chip.dart';
 import 'package:washnow/providers/admin_provider.dart';
 import 'package:washnow/providers/auth_provider.dart';
 import 'package:washnow/providers/inventory_provider.dart';
@@ -50,6 +52,18 @@ void main() {
     for (final status in OrderStatus.values) {
       expect(find.text(status.label), findsOneWidget);
     }
+    final statusFilterChips = tester
+        .widgetList<ChoiceChip>(find.byType(ChoiceChip))
+        .skip(1);
+    for (final (index, status) in OrderStatus.values.indexed) {
+      final avatar = statusFilterChips.elementAt(index).avatar;
+      expect(avatar, isA<AppSvgIcon>());
+      expect(
+        (avatar! as AppSvgIcon).color,
+        StatusChip.getStatusColor(status),
+      );
+    }
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('InventoryPage displays all category chips without clipping at 360x640',

@@ -9,6 +9,7 @@ import 'package:washnow/data/models/models.dart';
 import 'package:washnow/data/repositories/repositories.dart';
 import 'package:washnow/features/customer/home_page.dart';
 import 'package:washnow/features/customer/order_history_page.dart';
+import 'package:washnow/features/shared/status_chip.dart';
 import 'package:washnow/providers/auth_provider.dart';
 import 'package:washnow/providers/order_draft_provider.dart';
 import 'package:washnow/providers/orders_provider.dart';
@@ -126,6 +127,17 @@ void main() {
       expect(find.text('Student · ${AppConfig.studentName}'), findsOneWidget);
       expect(find.textContaining('Pickup:'), findsOneWidget);
       expect(find.text('Washing · Step 3 of 5'), findsOneWidget);
+      for (final stage in OrderStatus.values.take(
+        OrderStatus.washing.stepIndex + 1,
+      )) {
+        final segment = tester.widget<Container>(
+          find.byKey(ValueKey('home-status-progress-${stage.name}')),
+        );
+        expect(
+          (segment.decoration! as BoxDecoration).color,
+          StatusChip.getStatusColor(stage),
+        );
+      }
       expect(tester.takeException(), isNull);
 
       final heroRect = tester.getRect(find.byKey(const ValueKey('home-hero')));
