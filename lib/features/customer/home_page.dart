@@ -286,7 +286,10 @@ class _HomeHeroHeader extends StatelessWidget {
       child: Container(
         width: double.infinity,
         height: 220,
-        decoration: const BoxDecoration(gradient: AppGradients.brand),
+        decoration: const BoxDecoration(
+          gradient: AppGradients.brand,
+          borderRadius: AppRadius.heroBottom,
+        ),
         child: Stack(
           children: [
             const Positioned.fill(

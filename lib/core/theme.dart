@@ -94,9 +94,15 @@ class AppRadius {
   static const double card = 18.0;
   static const double sheet = 20.0;
 
+  /// Soft curve for the bottom of full-bleed hero areas.
+  static const double hero = 14.0;
+
   static final BorderRadius tagAll = BorderRadius.circular(tag);
   static final BorderRadius controlAll = BorderRadius.circular(control);
   static final BorderRadius cardAll = BorderRadius.circular(card);
+  static const BorderRadius heroBottom = BorderRadius.vertical(
+    bottom: Radius.circular(hero),
+  );
   static const BorderRadius sheetTop = BorderRadius.vertical(
     top: Radius.circular(sheet),
   );

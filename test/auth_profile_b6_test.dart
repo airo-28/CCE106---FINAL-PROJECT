@@ -8,6 +8,7 @@ import 'package:washnow/data/repositories/repositories.dart';
 import 'package:washnow/features/auth/login_page.dart';
 import 'package:washnow/features/auth/register_page.dart';
 import 'package:washnow/features/customer/profile_page.dart';
+import 'package:washnow/features/shared/shared.dart';
 import 'package:washnow/providers/auth_provider.dart';
 
 void main() {
@@ -55,6 +56,38 @@ void main() {
     expect(
       (heroContainer.decoration! as BoxDecoration).gradient,
       AppGradients.brand,
+    );
+
+    // Login content is centered like Register, not pushed to the left edge.
+    final heroClip = tester.widget<ClipRRect>(
+      find.descendant(of: hero, matching: find.byType(ClipRRect)).first,
+    );
+    expect(heroClip.borderRadius, AppRadius.heroBottom);
+    expect(AppRadius.hero, lessThan(AppRadius.card));
+    expect(
+      tester
+          .getCenter(find.descendant(of: hero, matching: find.text('WashNow')))
+          .dx,
+      moreOrLessEquals(180, epsilon: 0.5),
+    );
+    expect(
+      tester
+          .getCenter(
+            find.descendant(of: hero, matching: find.byType(WashNowLogo)),
+          )
+          .dx,
+      moreOrLessEquals(180, epsilon: 0.5),
+    );
+    expect(
+      tester
+          .getCenter(
+            find.descendant(
+              of: hero,
+              matching: find.text('Fresh laundry from DC Laundry Tulunan'),
+            ),
+          )
+          .dx,
+      moreOrLessEquals(180, epsilon: 0.5),
     );
 
     // Rounded inputs keep an obvious focus ring and error ring from the theme.
@@ -111,6 +144,24 @@ void main() {
       expect(
         find.descendant(of: hero, matching: find.byType(CustomPaint)),
         findsWidgets,
+      );
+
+      // Hero content is horizontally centered at both widths.
+      expect(
+        tester
+            .getCenter(
+              find.descendant(of: hero, matching: find.text('Join WashNow')),
+            )
+            .dx,
+        moreOrLessEquals(size.width / 2, epsilon: 0.5),
+      );
+      expect(
+        tester
+            .getCenter(
+              find.descendant(of: hero, matching: find.byType(WashNowLogo)),
+            )
+            .dx,
+        moreOrLessEquals(size.width / 2, epsilon: 0.5),
       );
 
       final scrollable = tester.state<ScrollableState>(
@@ -170,6 +221,14 @@ void main() {
 
       final hero = find.byKey(const ValueKey('profile-hero'));
       expect(hero, findsOneWidget);
+      expect(
+        tester
+            .widget<ClipRRect>(
+              find.descendant(of: hero, matching: find.byType(ClipRRect)).first,
+            )
+            .borderRadius,
+        AppRadius.heroBottom,
+      );
       expect(
         find.descendant(of: hero, matching: find.text('M')),
         findsOneWidget,

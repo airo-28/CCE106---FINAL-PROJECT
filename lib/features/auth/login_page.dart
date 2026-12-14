@@ -61,7 +61,6 @@ class _LoginPageState extends State<LoginPage> {
     final auth = context.watch<AuthProvider>();
 
     return Scaffold(
-      appBar: const WashNowAppBar(title: 'WashNow Login'),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: EdgeInsets.zero,

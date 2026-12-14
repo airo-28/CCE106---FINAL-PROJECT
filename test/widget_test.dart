@@ -12,18 +12,20 @@ void main() {
     AppConfig.useMockData = false;
   });
 
-  testWidgets('App opens, waits through loading splash, and reaches Login page',
-      (tester) async {
-    await tester.pumpWidget(const WashNowApp());
+  testWidgets(
+    'App opens, waits through loading splash, and reaches Login page',
+    (tester) async {
+      await tester.pumpWidget(const WashNowApp());
 
-    // Advance through the splash timer (2500 ms) and animation
-    await tester.pump(const Duration(milliseconds: 2600));
-    await tester.pumpAndSettle();
+      // Advance through the splash timer (2500 ms) and animation
+      await tester.pump(const Duration(milliseconds: 2600));
+      await tester.pumpAndSettle();
 
-    // Verify it reaches the Login page
-    expect(find.byType(LoginPage), findsOneWidget);
-    expect(find.text('WashNow Login'), findsOneWidget);
-    expect(find.text('Log In'), findsOneWidget);
-    expect(find.text('Demo accounts'), findsNothing);
-  });
+      // Verify it reaches the Login page
+      expect(find.byType(LoginPage), findsOneWidget);
+      expect(find.text('WashNow'), findsOneWidget);
+      expect(find.text('Log In'), findsOneWidget);
+      expect(find.text('Demo accounts'), findsNothing);
+    },
+  );
 }

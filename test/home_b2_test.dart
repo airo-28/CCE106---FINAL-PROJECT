@@ -109,6 +109,13 @@ void main() {
           matching: find.byType(CustomPaint),
         );
         expect(tester.getSize(bubbles.first).width, size.width);
+        final heroContainer = tester.widget<Container>(
+          find.descendant(of: hero, matching: find.byType(Container)).first,
+        );
+        expect(
+          (heroContainer.decoration! as BoxDecoration).borderRadius,
+          AppRadius.heroBottom,
+        );
         expect(tester.takeException(), isNull);
       }
 

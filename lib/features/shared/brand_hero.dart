@@ -19,10 +19,7 @@ class BrandHero extends StatelessWidget {
       AppSpacing.xl,
       AppSpacing.xxl,
     ),
-    this.borderRadius = const BorderRadius.only(
-      bottomLeft: Radius.circular(AppRadius.card),
-      bottomRight: Radius.circular(AppRadius.card),
-    ),
+    this.borderRadius = AppRadius.heroBottom,
   });
 
   @override
@@ -41,7 +38,10 @@ class BrandHero extends StatelessWidget {
                 ),
               ),
             ),
-            Padding(padding: padding, child: child),
+            Padding(
+              padding: padding,
+              child: SizedBox(width: double.infinity, child: child),
+            ),
           ],
         ),
       ),
