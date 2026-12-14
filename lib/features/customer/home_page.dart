@@ -186,11 +186,9 @@ class _HomePageState extends State<HomePage> {
                         ],
                       ),
                       const LaundryTicketDivider(),
-                      Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: AppSpacing.md,
-                        runSpacing: AppSpacing.sm,
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -207,16 +205,22 @@ class _HomePageState extends State<HomePage> {
                               ),
                             ],
                           ),
-                          PrimaryButton(
-                            label: 'Track Order',
-                            icon: Icons.track_changes,
-                            isFullWidth: false,
-                            onPressed: () {
-                              Navigator.of(context).pushNamed(
-                                Routes.orderTracking,
-                                arguments: activeOrder.id,
-                              );
-                            },
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.only(
+                                left: AppSpacing.md,
+                              ),
+                              child: PrimaryButton(
+                                label: 'Track Order',
+                                icon: Icons.track_changes,
+                                onPressed: () {
+                                  Navigator.of(context).pushNamed(
+                                    Routes.orderTracking,
+                                    arguments: activeOrder.id,
+                                  );
+                                },
+                              ),
+                            ),
                           ),
                         ],
                       ),

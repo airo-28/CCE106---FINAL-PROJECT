@@ -133,6 +133,13 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(HomePage), findsOneWidget);
+    await tester.pumpAndSettle();
+
+    final activeOrderCard = tester.getRect(find.byType(AppCard).first);
+    final trackButton = tester.getRect(
+      find.widgetWithText(ElevatedButton, 'Track Order'),
+    );
+    expect(activeOrderCard.right - trackButton.right, closeTo(17, 2));
   });
 
   testWidgets('PickupDeliveryPage preselects single saved address so Next is enabled',
