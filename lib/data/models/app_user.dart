@@ -90,7 +90,7 @@ class Address {
   String get displayFull {
     final parts = <String>[];
     if (street.isNotEmpty) parts.add(street);
-    if (landmark.isNotEmpty) parts.add('(near $landmark)');
+    if (landmark.isNotEmpty) parts.add('Landmark: $landmark');
     if (barangay.isNotEmpty) parts.add('Brgy. $barangay');
     if (municipality.isNotEmpty) parts.add(municipality);
     if (province.isNotEmpty) parts.add(province);

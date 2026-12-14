@@ -117,7 +117,7 @@ class OrderConfirmationPage extends StatelessWidget {
                         if (order.address != null)
                           _DetailRow(
                             label: 'Address',
-                            value: order.address!.displayShort,
+                            value: order.address!.displayFull,
                           ),
                         _DetailRow(
                           label: 'Payment',
