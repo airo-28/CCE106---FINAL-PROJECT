@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
+
 import '../../core/routes.dart';
 import '../../core/theme.dart';
 import '../../data/models/models.dart';
@@ -99,22 +100,34 @@ class _ProfilePageState extends State<ProfilePage> {
       appBar: const WashNowAppBar(title: 'My Profile'),
       body: SafeArea(
         child: ListView(
-          padding: AppSpacing.page,
+          padding: EdgeInsets.zero,
           children: [
-            // User Identity Card
-            AppCard(
-              padding: const EdgeInsets.all(AppSpacing.lg),
+            BrandHero(
+              key: const ValueKey('profile-hero'),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.base,
+                AppSpacing.xl,
+                AppSpacing.base,
+                AppSpacing.xl,
+              ),
               child: Row(
                 children: [
-                  CircleAvatar(
-                    radius: 30,
-                    backgroundColor: AppColors.cobaltTint,
+                  Container(
+                    width: 64,
+                    height: 64,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withAlpha(32),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white.withAlpha(90)),
+                    ),
                     child: Text(
                       user.firstName.isNotEmpty
                           ? user.firstName[0].toUpperCase()
                           : 'U',
-                      style: AppTextStyles.titleLarge.copyWith(
-                        color: AppColors.cobalt,
+                      style: AppTextStyles.display.copyWith(
+                        color: Colors.white,
+                        fontSize: 26,
                       ),
                     ),
                   ),
@@ -123,121 +136,156 @@ class _ProfilePageState extends State<ProfilePage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(user.fullName, style: AppTextStyles.titleMedium),
+                        Text(
+                          user.fullName,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.titleLarge.copyWith(
+                            color: Colors.white,
+                          ),
+                        ),
                         const SizedBox(height: AppSpacing.xs),
-                        Text(user.email, style: AppTextStyles.caption),
+                        Text(
+                          user.email,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.bodyMedium.copyWith(
+                            color: Colors.white.withAlpha(230),
+                          ),
+                        ),
                         const SizedBox(height: 2),
-                        Text(user.mobile, style: AppTextStyles.label),
+                        Text(
+                          user.mobile,
+                          style: AppTextStyles.label.copyWith(
+                            color: Colors.white.withAlpha(200),
+                          ),
+                        ),
                       ],
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: AppSpacing.lg),
-
-            SectionHeader(
-              title: 'Saved Addresses',
-              trailing: TextButton.icon(
-                icon: const Icon(Icons.add, size: 18),
-                label: const Text('Add Address'),
-                onPressed: () => _showAddressBottomSheet(),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.base,
+                AppSpacing.lg,
+                AppSpacing.base,
+                AppSpacing.base,
               ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-
-            if (user.savedAddresses.isEmpty)
-              const AppCard(
-                padding: EdgeInsets.zero,
-                child: EmptyState(
-                  icon: Icons.location_off_outlined,
-                  title: 'No saved addresses yet',
-                  message: 'Add an address in Tulunan for quick checkout.',
-                ),
-              )
-            else
-              ...user.savedAddresses.map((addr) {
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                  child: AppCard(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.sm,
-                      vertical: AppSpacing.xs,
-                    ),
-                    child: ListTile(
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.sm,
-                      ),
-                      leading: const Icon(
-                        Icons.location_on_outlined,
-                        color: AppColors.cobalt,
-                      ),
-                      title: Text(
-                        addr.displayShort,
-                        style: AppTextStyles.bodyMedium,
-                      ),
-                      subtitle: Text(
-                        addr.landmark.isNotEmpty
-                            ? 'Landmark: ${addr.landmark}'
-                            : addr.province,
-                        style: AppTextStyles.label,
-                      ),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            icon: const Icon(Icons.edit_outlined, size: 20),
-                            tooltip: 'Edit',
-                            onPressed: () => _showAddressBottomSheet(addr),
-                          ),
-                          IconButton(
-                            icon: const Icon(
-                              Icons.delete_outline,
-                              size: 20,
-                              color: AppColors.error,
-                            ),
-                            tooltip: 'Delete',
-                            onPressed: () => _confirmDeleteAddress(addr),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-              }),
-
-            const SizedBox(height: AppSpacing.lg),
-
-            // Shop Information Card
-            AppCard(
-              backgroundColor: AppColors.cobaltTint,
-              borderColor: AppColors.cobalt.withAlpha(50),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    'DC Laundry Tulunan',
-                    style: AppTextStyles.titleMedium.copyWith(
-                      color: AppColors.navy,
+                  SectionHeader(
+                    title: 'Saved Addresses',
+                    trailing: TextButton.icon(
+                      icon: const Icon(Icons.add, size: 18),
+                      label: const Text('Add Address'),
+                      onPressed: () => _showAddressBottomSheet(),
                     ),
                   ),
-                  const SizedBox(height: AppSpacing.xs),
-                  const Text(
-                    'Tulunan, Cotabato (North Cotabato), Philippines\nOpen: Monday to Saturday, 7:00 AM – 6:00 PM\nPhone: (0917) 123-4567',
-                    style: AppTextStyles.caption,
+                  const SizedBox(height: AppSpacing.sm),
+
+                  if (user.savedAddresses.isEmpty)
+                    const AppCard(
+                      padding: EdgeInsets.zero,
+                      child: EmptyState(
+                        icon: Icons.location_off_outlined,
+                        title: 'No saved addresses yet',
+                        message:
+                            'Add an address in Tulunan for quick checkout.',
+                      ),
+                    )
+                  else
+                    ...user.savedAddresses.map((addr) {
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                        child: AppCard(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.sm,
+                            vertical: AppSpacing.xs,
+                          ),
+                          child: ListTile(
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.sm,
+                            ),
+                            leading: const Icon(
+                              Icons.location_on_outlined,
+                              color: AppColors.cobalt,
+                            ),
+                            title: Text(
+                              addr.displayShort,
+                              style: AppTextStyles.bodyMedium,
+                            ),
+                            subtitle: Text(
+                              addr.landmark.isNotEmpty
+                                  ? 'Landmark: ${addr.landmark}'
+                                  : addr.province,
+                              style: AppTextStyles.label,
+                            ),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  icon: const Icon(
+                                    Icons.edit_outlined,
+                                    size: 20,
+                                  ),
+                                  tooltip: 'Edit',
+                                  onPressed: () =>
+                                      _showAddressBottomSheet(addr),
+                                ),
+                                IconButton(
+                                  icon: const Icon(
+                                    Icons.delete_outline,
+                                    size: 20,
+                                    color: AppColors.error,
+                                  ),
+                                  tooltip: 'Delete',
+                                  onPressed: () => _confirmDeleteAddress(addr),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    }),
+
+                  const SizedBox(height: AppSpacing.lg),
+
+                  // Shop Information Card
+                  AppCard(
+                    backgroundColor: AppColors.cobaltTint,
+                    borderColor: AppColors.cobalt.withAlpha(50),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'DC Laundry Tulunan',
+                          style: AppTextStyles.titleMedium.copyWith(
+                            color: AppColors.navy,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        const Text(
+                          'Tulunan, Cotabato (North Cotabato), Philippines\nOpen: Monday to Saturday, 7:00 AM – 6:00 PM\nPhone: (0917) 123-4567',
+                          style: AppTextStyles.caption,
+                        ),
+                      ],
+                    ),
                   ),
+                  const SizedBox(height: AppSpacing.xl),
+
+                  SecondaryButton(
+                    icon: Icons.logout,
+                    label: 'Log Out',
+                    foregroundColor: AppColors.error,
+                    onPressed: _handleLogout,
+                  ),
+                  const SizedBox(height: AppSpacing.base),
                 ],
               ),
             ),
-            const SizedBox(height: AppSpacing.xl),
-
-            SecondaryButton(
-              icon: Icons.logout,
-              label: 'Log Out',
-              foregroundColor: AppColors.error,
-              onPressed: _handleLogout,
-            ),
-            const SizedBox(height: AppSpacing.base),
           ],
         ),
       ),
@@ -247,20 +295,37 @@ class _ProfilePageState extends State<ProfilePage> {
         destinations: const [
           NavigationDestination(
             icon: AppSvgIcon('nav_home', size: 22, color: AppColors.textMuted),
-            selectedIcon:
-                AppSvgIcon('nav_home', size: 22, color: AppColors.cobalt),
+            selectedIcon: AppSvgIcon(
+              'nav_home',
+              size: 22,
+              color: AppColors.cobalt,
+            ),
             label: 'Home',
           ),
           NavigationDestination(
-            icon: AppSvgIcon('nav_orders', size: 22, color: AppColors.textMuted),
-            selectedIcon:
-                AppSvgIcon('nav_orders', size: 22, color: AppColors.cobalt),
+            icon: AppSvgIcon(
+              'nav_orders',
+              size: 22,
+              color: AppColors.textMuted,
+            ),
+            selectedIcon: AppSvgIcon(
+              'nav_orders',
+              size: 22,
+              color: AppColors.cobalt,
+            ),
             label: 'Orders',
           ),
           NavigationDestination(
-            icon: AppSvgIcon('nav_profile', size: 22, color: AppColors.textMuted),
-            selectedIcon:
-                AppSvgIcon('nav_profile', size: 22, color: AppColors.cobalt),
+            icon: AppSvgIcon(
+              'nav_profile',
+              size: 22,
+              color: AppColors.textMuted,
+            ),
+            selectedIcon: AppSvgIcon(
+              'nav_profile',
+              size: 22,
+              color: AppColors.cobalt,
+            ),
             label: 'Profile',
           ),
         ],
@@ -296,10 +361,12 @@ class _AddressFormSheetState extends State<_AddressFormSheet> {
   @override
   void initState() {
     super.initState();
-    _streetController =
-        TextEditingController(text: widget.existingAddress?.street ?? '');
-    _landmarkController =
-        TextEditingController(text: widget.existingAddress?.landmark ?? '');
+    _streetController = TextEditingController(
+      text: widget.existingAddress?.street ?? '',
+    );
+    _landmarkController = TextEditingController(
+      text: widget.existingAddress?.landmark ?? '',
+    );
     _loadPSGC();
   }
 
@@ -315,7 +382,8 @@ class _AddressFormSheetState extends State<_AddressFormSheet> {
     if (!mounted) return;
     setState(() {
       _provinces = provs;
-      _selectedProvince = provs
+      _selectedProvince =
+          provs
               .where(
                 (p) =>
                     widget.existingAddress != null &&
@@ -327,12 +395,14 @@ class _AddressFormSheetState extends State<_AddressFormSheet> {
     });
 
     if (_selectedProvince != null) {
-      final muns =
-          await PSGCService.getCitiesMunicipalities(_selectedProvince!.code);
+      final muns = await PSGCService.getCitiesMunicipalities(
+        _selectedProvince!.code,
+      );
       if (!mounted) return;
       setState(() {
         _municipalities = muns;
-        _selectedMunicipality = muns
+        _selectedMunicipality =
+            muns
                 .where(
                   (m) =>
                       widget.existingAddress != null &&
@@ -345,12 +415,14 @@ class _AddressFormSheetState extends State<_AddressFormSheet> {
       });
 
       if (_selectedMunicipality != null) {
-        final brgys =
-            await PSGCService.getBarangays(_selectedMunicipality!.code);
+        final brgys = await PSGCService.getBarangays(
+          _selectedMunicipality!.code,
+        );
         if (!mounted) return;
         setState(() {
           _barangays = brgys;
-          _selectedBarangay = brgys
+          _selectedBarangay =
+              brgys
                   .where(
                     (b) =>
                         widget.existingAddress != null &&
@@ -533,10 +605,7 @@ class _AddressFormSheetState extends State<_AddressFormSheet> {
                   ),
                 ),
                 const SizedBox(height: AppSpacing.lg),
-                PrimaryButton(
-                  label: 'Save Address',
-                  onPressed: _handleSave,
-                ),
+                PrimaryButton(label: 'Save Address', onPressed: _handleSave),
               ],
             ],
           ),
