@@ -177,15 +177,20 @@ class _HomePageState extends State<HomePage> {
                             color: AppColors.textMuted,
                           ),
                           const SizedBox(width: AppSpacing.sm),
-                          Text(
-                            'Scheduled: ${Formatters.dateTime(activeOrder.scheduledAt)}',
-                            style: AppTextStyles.caption,
+                          Expanded(
+                            child: Text(
+                              'Scheduled: ${Formatters.dateTime(activeOrder.scheduledAt)}',
+                              style: AppTextStyles.caption,
+                            ),
                           ),
                         ],
                       ),
                       const LaundryTicketDivider(),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: AppSpacing.md,
+                        runSpacing: AppSpacing.sm,
                         children: [
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,

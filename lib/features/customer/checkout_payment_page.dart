@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../../core/formatters.dart';
 import '../../core/routes.dart';
 import '../../core/theme.dart';
@@ -140,7 +141,8 @@ class _CheckoutPaymentPageState extends State<CheckoutPaymentPage> {
                           const LaundryTicketDivider(),
                           _SummaryRow(
                             label:
-                                draft.selectedService?.name ?? 'Laundry Service',
+                                draft.selectedService?.name ??
+                                'Laundry Service',
                             value:
                                 '${Formatters.peso(draft.selectedService?.rate ?? 0)} / ${draft.selectedService?.unitLabel ?? "kg"}',
                             emphasizeLabel: true,
@@ -163,8 +165,11 @@ class _CheckoutPaymentPageState extends State<CheckoutPaymentPage> {
                             value: Formatters.peso(draft.deliveryFee),
                           ),
                           const LaundryTicketDivider(),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: AppSpacing.md,
+                            runSpacing: AppSpacing.xs,
                             children: [
                               const Text(
                                 'Estimated Total',
@@ -367,10 +372,7 @@ class _SummaryRow extends StatelessWidget {
                 : AppTextStyles.caption,
           ),
         ),
-        Text(
-          value,
-          style: AppTextStyles.figure.copyWith(fontSize: 14),
-        ),
+        Text(value, style: AppTextStyles.figure.copyWith(fontSize: 14)),
       ],
     );
   }

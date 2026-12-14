@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/theme.dart';
 
 /// Shared 3-step progress banner for the customer booking flow.
@@ -20,11 +21,32 @@ class BookingStepHeader extends StatelessWidget {
       ),
       child: Row(
         children: [
-          _StepNode(step: 1, label: 'Service', currentStep: currentStep),
-          _StepConnector(done: currentStep > 1),
-          _StepNode(step: 2, label: 'Schedule', currentStep: currentStep),
-          _StepConnector(done: currentStep > 2),
-          _StepNode(step: 3, label: 'Payment', currentStep: currentStep),
+          Expanded(
+            flex: 3,
+            child: _StepNode(
+              step: 1,
+              label: 'Service',
+              currentStep: currentStep,
+            ),
+          ),
+          Expanded(child: _StepConnector(done: currentStep > 1)),
+          Expanded(
+            flex: 3,
+            child: _StepNode(
+              step: 2,
+              label: 'Schedule',
+              currentStep: currentStep,
+            ),
+          ),
+          Expanded(child: _StepConnector(done: currentStep > 2)),
+          Expanded(
+            flex: 3,
+            child: _StepNode(
+              step: 3,
+              label: 'Payment',
+              currentStep: currentStep,
+            ),
+          ),
         ],
       ),
     );
@@ -49,7 +71,6 @@ class _StepNode extends StatelessWidget {
     final highlighted = isDone || isActive;
 
     return Row(
-      mainAxisSize: MainAxisSize.min,
       children: [
         Container(
           width: 24,
@@ -76,11 +97,15 @@ class _StepNode extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 6),
-        Text(
-          label,
-          style: AppTextStyles.caption.copyWith(
-            fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
-            color: highlighted ? AppColors.navy : AppColors.textMuted,
+        Expanded(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyles.caption.copyWith(
+              fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
+              color: highlighted ? AppColors.navy : AppColors.textMuted,
+            ),
           ),
         ),
       ],
@@ -95,12 +120,10 @@ class _StepConnector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Expanded(
-      child: Container(
-        height: 2,
-        margin: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-        color: done ? AppColors.cobalt : AppColors.border,
-      ),
+    return Container(
+      height: 2,
+      margin: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+      color: done ? AppColors.cobalt : AppColors.border,
     );
   }
 }
