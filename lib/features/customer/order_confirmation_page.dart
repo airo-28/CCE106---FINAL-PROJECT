@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:lottie/lottie.dart';
 import 'package:provider/provider.dart';
+
 import '../../core/formatters.dart';
+import '../../core/motion.dart';
 import '../../core/routes.dart';
 import '../../core/theme.dart';
 import '../../data/models/models.dart';
@@ -50,25 +51,7 @@ class OrderConfirmationPage extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  SizedBox(
-                    width: 132,
-                    height: 132,
-                    child: Lottie.asset(
-                      'assets/lottie/success.json',
-                      repeat: false,
-                      errorBuilder: (_, _, _) => Container(
-                        decoration: const BoxDecoration(
-                          color: AppColors.successSurface,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.check_circle_rounded,
-                          size: 88,
-                          color: AppColors.success,
-                        ),
-                      ),
-                    ),
-                  ),
+                  const _AnimatedSuccessCheckmark(),
                   const SizedBox(height: AppSpacing.base),
                   Text(
                     'Order Placed Successfully',
@@ -95,8 +78,11 @@ class OrderConfirmationPage extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: AppSpacing.md,
+                          runSpacing: AppSpacing.sm,
                           children: [
                             const Text(
                               'Order Status',
@@ -139,8 +125,11 @@ class OrderConfirmationPage extends StatelessWidget {
                               '${order.paymentMethod == PaymentMethod.gcash ? "GCash" : "Cash"} • ${order.isPaid ? "Paid" : "Unpaid"}',
                         ),
                         const LaundryTicketDivider(),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: AppSpacing.md,
+                          runSpacing: AppSpacing.xs,
                           children: [
                             const Text(
                               'Total Amount',
@@ -173,10 +162,9 @@ class OrderConfirmationPage extends StatelessWidget {
                   SecondaryButton(
                     label: 'Back to Home',
                     onPressed: () {
-                      Navigator.of(context).pushNamedAndRemoveUntil(
-                        Routes.home,
-                        (route) => false,
-                      );
+                      Navigator.of(
+                        context,
+                      ).pushNamedAndRemoveUntil(Routes.home, (route) => false);
                     },
                   ),
                 ],
@@ -187,6 +175,86 @@ class OrderConfirmationPage extends StatelessWidget {
       ),
     );
   }
+}
+
+class _AnimatedSuccessCheckmark extends StatelessWidget {
+  const _AnimatedSuccessCheckmark();
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion = AppMotion.reduceMotion(context);
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: reduceMotion ? 1 : 0, end: 1),
+      duration: reduceMotion
+          ? Duration.zero
+          : const Duration(milliseconds: 380),
+      curve: AppMotion.curve,
+      builder: (context, progress, _) => CustomPaint(
+        key: const ValueKey('order-success-mark'),
+        size: const Size.square(132),
+        painter: _SuccessCheckmarkPainter(progress: progress),
+      ),
+    );
+  }
+}
+
+class _SuccessCheckmarkPainter extends CustomPainter {
+  final double progress;
+
+  const _SuccessCheckmarkPainter({required this.progress});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    _paintRipple(canvas, center, progress: progress, delay: 0);
+    _paintRipple(canvas, center, progress: progress, delay: 0.22);
+
+    canvas.drawCircle(center, 34, Paint()..color = AppColors.success);
+
+    final checkPath = Path()
+      ..moveTo(center.dx - 14, center.dy + 1)
+      ..lineTo(center.dx - 4, center.dy + 11)
+      ..lineTo(center.dx + 16, center.dy - 12);
+    final checkMetric = checkPath.computeMetrics().first;
+    final visibleCheck = checkMetric.extractPath(
+      0,
+      checkMetric.length * progress.clamp(0, 1),
+    );
+    canvas.drawPath(
+      visibleCheck,
+      Paint()
+        ..color = Colors.white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 6
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  void _paintRipple(
+    Canvas canvas,
+    Offset center, {
+    required double progress,
+    required double delay,
+  }) {
+    final ringProgress = ((progress - delay) / (1 - delay)).clamp(0.0, 1.0);
+    final radius = 39 + (24 * ringProgress);
+    final alpha = (48 * (1 - ringProgress)).round();
+    if (alpha == 0) return;
+
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()
+        ..color = AppColors.success.withAlpha(alpha)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _SuccessCheckmarkPainter oldDelegate) =>
+      oldDelegate.progress != progress;
 }
 
 class _DetailRow extends StatelessWidget {
