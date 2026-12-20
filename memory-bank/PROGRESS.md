@@ -10,17 +10,17 @@ Task: admin design pass for WashNow on branch `v3-firebase`, following `docs/FIN
 | C3. Inventory and Inventory Item Details redesign | DONE | 9e7cc91 |
 | C4. Remaining admin screens + admin drawer/rail header | DONE | ee2a85c |
 | D3. Update `memory-bank/status.md` and `memory-bank/decisions.md` | DONE | a4436a3 |
-| E. Final verification + FINAL REPORT | TODO | — |
+| E. Final verification + FINAL REPORT | IN PROGRESS | — |
 
 Status values: TODO / IN PROGRESS / DONE.
 
 ## LAST COMMIT
 
-`a4436a3 Update status and decisions to current design state`
+`de90d2f Mark D3 done in progress log`
 
 ## NEXT ACTION
 
-Start E: mark E IN PROGRESS in this file and commit; run `flutter analyze`, `flutter test`, `git status`, and `git log -12 --oneline`; write the FINAL REPORT at the top of this file (and in the reply), mark E DONE, commit, and stop.
+Finish E: run `flutter analyze`, `flutter test`, `git status`, and `git log -12 --oneline`; write the FINAL REPORT at the top of this file with exact outputs, every commit hash, changed screens, assumptions, incomplete items, and manual emulator checks; mark E DONE, commit PROGRESS, verify clean tree, and stop.
 
 ## NOTES
 
