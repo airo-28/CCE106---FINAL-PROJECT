@@ -9,18 +9,18 @@ Task: admin design pass for WashNow on branch `v3-firebase`, following `docs/FIN
 | C2. Admin Dashboard redesign | DONE | 588be0f |
 | C3. Inventory and Inventory Item Details redesign | DONE | 9e7cc91 |
 | C4. Remaining admin screens + admin drawer/rail header | DONE | ee2a85c |
-| D3. Update `memory-bank/status.md` and `memory-bank/decisions.md` | TODO | — |
+| D3. Update `memory-bank/status.md` and `memory-bank/decisions.md` | IN PROGRESS | — |
 | E. Final verification + FINAL REPORT | TODO | — |
 
 Status values: TODO / IN PROGRESS / DONE.
 
 ## LAST COMMIT
 
-`ee2a85c Redesign remaining admin screens and shell headers`
+`160705f Mark C4 done in progress log`
 
 ## NEXT ACTION
 
-Start D3: mark D3 IN PROGRESS in this file and commit; then update `memory-bank/status.md` and `memory-bank/decisions.md` to the true current state (admin C2/C3/C4 complete, 85 tests passing, analyze clean). Run `flutter analyze`, `flutter test`, commit, mark D3 DONE with hash, commit PROGRESS, and continue to E.
+Finish D3: update `memory-bank/status.md` and `memory-bank/decisions.md` to the true current state (customer A1–B6 and admin C1–C4 design passes complete; analyze clean, 85 tests passing), run `flutter analyze` then `flutter test`, commit, then update this file to mark D3 DONE with the commit hash, commit PROGRESS, and continue to E.
 
 ## NOTES
 
