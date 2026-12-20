@@ -6,7 +6,7 @@ Task: admin design pass for WashNow on branch `v3-firebase`, following `docs/FIN
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| C2. Admin Dashboard redesign | TODO | — |
+| C2. Admin Dashboard redesign | IN PROGRESS | — |
 | C3. Inventory and Inventory Item Details redesign | TODO | — |
 | C4. Remaining admin screens + admin drawer/rail header | TODO | — |
 | D3. Update `memory-bank/status.md` and `memory-bank/decisions.md` | TODO | — |
@@ -16,11 +16,11 @@ Status values: TODO / IN PROGRESS / DONE.
 
 ## LAST COMMIT
 
-`9df6160 Add admin finish prompt`
+`2688d4f Add admin finish progress log`
 
 ## NEXT ACTION
 
-Start C2: Admin Dashboard redesign (mark IN PROGRESS in this file and commit before editing code).
+Implement C2: Admin Dashboard redesign (`lib/features/admin/dashboard_page.dart`), keeping all data and logic unchanged. Then run `flutter analyze`, `flutter test`, update this file to DONE with the commit hash, commit, and continue to C3.
 
 ## NOTES
 
