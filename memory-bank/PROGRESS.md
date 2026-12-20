@@ -9,18 +9,18 @@ Task: admin design pass for WashNow on branch `v3-firebase`, following `docs/FIN
 | C2. Admin Dashboard redesign | DONE | 588be0f |
 | C3. Inventory and Inventory Item Details redesign | DONE | 9e7cc91 |
 | C4. Remaining admin screens + admin drawer/rail header | DONE | ee2a85c |
-| D3. Update `memory-bank/status.md` and `memory-bank/decisions.md` | IN PROGRESS | — |
+| D3. Update `memory-bank/status.md` and `memory-bank/decisions.md` | DONE | a4436a3 |
 | E. Final verification + FINAL REPORT | TODO | — |
 
 Status values: TODO / IN PROGRESS / DONE.
 
 ## LAST COMMIT
 
-`160705f Mark C4 done in progress log`
+`a4436a3 Update status and decisions to current design state`
 
 ## NEXT ACTION
 
-Finish D3: update `memory-bank/status.md` and `memory-bank/decisions.md` to the true current state (customer A1–B6 and admin C1–C4 design passes complete; analyze clean, 85 tests passing), run `flutter analyze` then `flutter test`, commit, then update this file to mark D3 DONE with the commit hash, commit PROGRESS, and continue to E.
+Start E: mark E IN PROGRESS in this file and commit; run `flutter analyze`, `flutter test`, `git status`, and `git log -12 --oneline`; write the FINAL REPORT at the top of this file (and in the reply), mark E DONE, commit, and stop.
 
 ## NOTES
 
@@ -29,6 +29,7 @@ Finish D3: update `memory-bank/status.md` and `memory-bank/decisions.md` to the 
 - Added `test/admin_finish_test.dart` with populated Dashboard, Inventory list, Inventory Item Details, and dialog checks at 360x640 and 412x915. Suite now has 75 tests, all passing.
 - C3 done in `9e7cc91`: inventory list now uses compact filter chips, status-rail cards with category icons, `StockStatusBadge` (reorder-based Low/Out), and shared `StockLevelBar`; item details has a BrandHero header, stock overview card with level bar, restock prompt, ticket divider actions, typed movement history cards, and tidied Add Item / Restock / Adjust dialogs. All add/restock/adjust calls and field labels are unchanged; no edit/deactivate UI existed before and none was added.
 - C4 done in `ee2a85c`: redesigned Order Details (BrandHero with order/contact/address, responsive weight-save card, payment card, custom status-color vertical timeline), Schedule (compact date hero, horizontal date strip, group headers, status-rail task cards with delivery/pickup icon tiles), Customers (directory hero, search summary, initials avatar cards, scroll-safe detail sheet), Services (catalog hero, responsive delivery-fee card, status-rail service cards with icon tile and wrapping actions, stacked Add/Edit dialog), Service Usage Setup (BrandHero, cost estimate card, category-icon consumable cards, scroll-safe Add Supply dialog), Sales Reports (report-period card, FittedBox-safe summary cards, BrandHero grand total, horizontally scrollable brand-gradient bar chart, mobile paid-order cards replacing the clipped DataTable, overflow-safe supplies rows), and AdminShell mobile drawer/rail headers (logo, role pill, staff title, location). Also hardened shared `StatusChip` with a scale-down FittedBox so long labels never overflow. Added `test/admin_c4_test.dart` covering every changed screen, dialogs, and shell drawer/rail at 360x640 and 412x915. Suite now has 85 tests, all passing; `flutter analyze` clean. No logic, provider calls, business rules, routes, or packages changed.
+- D3 done in `a4436a3`: updated `memory-bank/status.md` (current design-pass state, 85/85 tests, analyze clean, remaining student-side steps) and `memory-bank/decisions.md` (C1/C2–C4 design decisions, shared `StatusChip` scaling, admin shell role labeling). Re-ran `flutter analyze` (No issues found!) and `flutter test` (85/85 passed) before committing.
 - Already done and approved; do not redo: customer side A1–A5 and B1–B6, cleanup commits, admin C1.
 - Do not create or edit `docs/SCREENSHOT_GUIDE.md` or `docs/CHANGES_FOR_PAPER.md` (student writes those separately).
 - No new packages, no logic/data-model/business-rule changes, no edits to `firestore.rules`, `lib/firebase_options.dart`, or `android/app/google-services.json`.
