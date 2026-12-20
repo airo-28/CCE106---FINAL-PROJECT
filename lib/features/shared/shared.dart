@@ -9,6 +9,7 @@ export 'primary_button.dart';
 export 'section_header.dart';
 export 'service_area_fields.dart';
 export 'status_chip.dart';
+export 'stock_level_bar.dart';
 export 'stock_status_badge.dart';
 export 'ticket_divider.dart';
 export 'washnow_app_bar.dart';

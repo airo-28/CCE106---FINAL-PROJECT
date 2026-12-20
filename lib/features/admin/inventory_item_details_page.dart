@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../../core/formatters.dart';
 import '../../core/theme.dart';
 import '../../core/validators.dart';
@@ -51,6 +52,7 @@ class InventoryItemDetailsPage extends StatelessWidget {
         if (item == null) {
           return const EmptyState(
             icon: Icons.inventory_2_outlined,
+            svgIcon: 'empty_inventory',
             title: 'Item not found',
             message: 'This inventory item may have been removed.',
           );
@@ -59,170 +61,72 @@ class InventoryItemDetailsPage extends StatelessWidget {
         final status = InventoryRules.stockStatus(item);
 
         return ListView(
-          padding: AppSpacing.page,
+          padding: EdgeInsets.zero,
           children: [
-            AppCard(
+            _DetailsHero(item: item, status: status),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.base,
+                AppSpacing.lg,
+                AppSpacing.base,
+                AppSpacing.xxl,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(item.name, style: AppTextStyles.titleLarge),
-                            const SizedBox(height: 2),
-                            Text(
-                              item.category.label,
-                              style: AppTextStyles.caption,
-                            ),
-                          ],
-                        ),
-                      ),
-                      _StatusBadge(status: status),
-                    ],
+                  _StockOverviewCard(
+                    item: item,
+                    status: status,
+                    canManage: canManage,
+                    onRestock: () => _showRestockDialog(context, item),
+                    onAdjust: () => _showAdjustDialog(context, item),
                   ),
-                  const LaundryTicketDivider(),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Current Stock',
-                            style: AppTextStyles.label,
-                          ),
-                          Text(
-                            '${item.currentStock.toStringAsFixed(1)} ${item.unit.label}',
-                            style: AppTextStyles.figureLarge.copyWith(
-                              color: status == StockStatus.ok
-                                  ? AppColors.navy
-                                  : (status == StockStatus.low
-                                      ? AppColors.warning
-                                      : AppColors.error),
-                            ),
-                          ),
-                        ],
-                      ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(
-                            'Reorder Level: ${item.reorderLevel.toStringAsFixed(1)} ${item.unit.label}',
-                            style: AppTextStyles.caption,
-                          ),
-                          if (item.unitCost != null)
-                            Text(
-                              'Unit Cost: ${Formatters.peso(item.unitCost!)} / ${item.unit.label}',
-                              style: AppTextStyles.caption,
-                            ),
-                        ],
-                      ),
-                    ],
+                  const SizedBox(height: AppSpacing.xl),
+                  const SectionHeader(
+                    title: 'Movement History',
+                    subtitle: 'Restocks, order usage, and stock adjustments',
                   ),
-                  if (canManage) ...[
-                    const SizedBox(height: AppSpacing.base),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: PrimaryButton(
-                            label: 'Restock',
-                            icon: Icons.add_box_outlined,
-                            onPressed: () => _showRestockDialog(context, item),
+                  const SizedBox(height: AppSpacing.sm),
+                  StreamBuilder<List<StockMovement>>(
+                    stream: inv.watchMovements(itemId),
+                    builder: (context, movSnap) {
+                      if (movSnap.connectionState == ConnectionState.waiting) {
+                        return const SkeletonCardList(
+                          itemCount: 3,
+                          padding: EdgeInsets.zero,
+                        );
+                      }
+                      final movements = movSnap.data ?? [];
+                      if (movements.isEmpty) {
+                        return AppCard(
+                          padding: EdgeInsets.zero,
+                          child: const EmptyState(
+                            icon: Icons.history_outlined,
+                            title: 'No movements yet',
+                            message: 'Restocks, order usage, and adjustments will appear here.',
                           ),
-                        ),
-                        const SizedBox(width: AppSpacing.md),
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            icon: const Icon(Icons.tune_outlined),
-                            label: const Text('Adjust'),
-                            onPressed: () => _showAdjustDialog(context, item),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+                        );
+                      }
+
+                      return Column(
+                        children: movements
+                            .map(
+                              (m) => Padding(
+                                padding: const EdgeInsets.only(
+                                  bottom: AppSpacing.sm,
+                                ),
+                                child: _MovementCard(
+                                  movement: m,
+                                  unitLabel: item.unit.label,
+                                ),
+                              ),
+                            )
+                            .toList(),
+                      );
+                    },
+                  ),
                 ],
               ),
-            ),
-            const SizedBox(height: AppSpacing.xl),
-            const SectionHeader(title: 'Movement History'),
-            const SizedBox(height: AppSpacing.sm),
-            StreamBuilder<List<StockMovement>>(
-              stream: inv.watchMovements(itemId),
-              builder: (context, movSnap) {
-                if (movSnap.connectionState == ConnectionState.waiting) {
-                  return const SkeletonCardList(
-                    itemCount: 3,
-                    padding: EdgeInsets.zero,
-                  );
-                }
-                final movements = movSnap.data ?? [];
-                if (movements.isEmpty) {
-                  return const EmptyState(
-                    icon: Icons.history_outlined,
-                    title: 'No movements yet',
-                    message:
-                        'Restocks, order usage, and adjustments will appear here.',
-                  );
-                }
-
-                return Column(
-                  children: movements.map((m) {
-                    final isPositive = m.quantityChange >= 0;
-                    final sign = isPositive ? '+' : '';
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                      child: AppCard(
-                        padding: const EdgeInsets.all(AppSpacing.md),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    m.type.label,
-                                    style: AppTextStyles.bodyMedium,
-                                  ),
-                                  if (m.note.isNotEmpty) ...[
-                                    const SizedBox(height: 2),
-                                    Text(m.note, style: AppTextStyles.caption),
-                                  ],
-                                  if (m.orderNo != null) ...[
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      'Order ${m.orderNo}',
-                                      style: AppTextStyles.label.copyWith(
-                                        color: AppColors.cobalt,
-                                      ),
-                                    ),
-                                  ],
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    Formatters.dateTime(m.createdAt),
-                                    style: AppTextStyles.label,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Text(
-                              '$sign${m.quantityChange.toStringAsFixed(1)} ${item.unit.label}',
-                              style: AppTextStyles.figure.copyWith(
-                                color: isPositive
-                                    ? AppColors.success
-                                    : AppColors.error,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  }).toList(),
-                );
-              },
             ),
           ],
         );
@@ -231,30 +135,350 @@ class InventoryItemDetailsPage extends StatelessWidget {
   }
 }
 
-class _StatusBadge extends StatelessWidget {
+Color _statusAccent(StockStatus status) {
+  switch (status) {
+    case StockStatus.ok:
+      return AppColors.success;
+    case StockStatus.low:
+      return AppColors.warning;
+    case StockStatus.out:
+      return AppColors.error;
+  }
+}
+
+String _statusMessage(StockStatus status) {
+  switch (status) {
+    case StockStatus.ok:
+      return 'Stock is comfortably above the reorder level.';
+    case StockStatus.low:
+      return 'At or below the reorder level. Plan a restock soon.';
+    case StockStatus.out:
+      return 'Out of stock. Restock before the next wash.';
+  }
+}
+
+class _DetailsHero extends StatelessWidget {
+  final InventoryItem item;
   final StockStatus status;
 
-  const _StatusBadge({required this.status});
+  const _DetailsHero({required this.item, required this.status});
 
   @override
   Widget build(BuildContext context) {
-    final (Color bg, Color fg) = switch (status) {
-      StockStatus.ok => (AppColors.successSurface, AppColors.success),
-      StockStatus.low => (AppColors.warningSurface, AppColors.warning),
-      StockStatus.out => (AppColors.errorSurface, AppColors.error),
-    };
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.xs,
+    return BrandHero(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.lg,
+        AppSpacing.lg,
+        AppSpacing.xl,
       ),
-      decoration: BoxDecoration(color: bg, borderRadius: AppRadius.tagAll),
-      child: Text(
-        status.label,
-        style: AppTextStyles.label.copyWith(
-          color: fg,
-          fontWeight: FontWeight.w600,
-        ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 54,
+            height: 54,
+            decoration: BoxDecoration(
+              color: Colors.white.withAlpha(28),
+              borderRadius: AppRadius.controlAll,
+              border: Border.all(color: Colors.white.withAlpha(64)),
+            ),
+            alignment: Alignment.center,
+            child: AppSvgIcon(
+              AppSvgIcon.forInventoryCategory(item.category),
+              size: 28,
+              color: Colors.white,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontFamily: AppTextStyles.fontFamily,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white,
+                    height: 1.2,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  item.category.label,
+                  style: TextStyle(
+                    fontFamily: AppTextStyles.fontFamily,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: Colors.white.withAlpha(222),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          StockStatusBadge(status: status),
+        ],
+      ),
+    );
+  }
+}
+
+class _StockOverviewCard extends StatelessWidget {
+  final InventoryItem item;
+  final StockStatus status;
+  final bool canManage;
+  final VoidCallback onRestock;
+  final VoidCallback onAdjust;
+
+  const _StockOverviewCard({
+    required this.item,
+    required this.status,
+    required this.canManage,
+    required this.onRestock,
+    required this.onAdjust,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = _statusAccent(status);
+    final stockColor = switch (status) {
+      StockStatus.ok => AppColors.navy,
+      StockStatus.low => AppColors.warning,
+      StockStatus.out => AppColors.error,
+    };
+
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Current Stock', style: AppTextStyles.label),
+                    const SizedBox(height: 2),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        '${item.currentStock.toStringAsFixed(1)} ${item.unit.label}',
+                        style: AppTextStyles.figureLarge.copyWith(
+                          color: stockColor,
+                          fontSize: 26,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    'Reorder Level: ${item.reorderLevel.toStringAsFixed(1)} ${item.unit.label}',
+                    style: AppTextStyles.label.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  if (item.unitCost != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      'Unit Cost: ${Formatters.peso(item.unitCost!)} / ${item.unit.label}',
+                      style: AppTextStyles.label.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.base),
+          StockLevelBar(
+            currentStock: item.currentStock,
+            reorderLevel: item.reorderLevel,
+            status: status,
+            height: 12,
+            semanticsLabel:
+                '${item.name} stock level ${item.currentStock.toStringAsFixed(1)} ${item.unit.label}, '
+                'reorder level ${item.reorderLevel.toStringAsFixed(1)} ${item.unit.label}, '
+                '${status.label}',
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Row(
+            children: [
+              Icon(
+                status == StockStatus.ok
+                    ? Icons.check_circle_outline
+                    : Icons.info_outline,
+                size: 14,
+                color: accent,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  _statusMessage(status),
+                  style: AppTextStyles.label.copyWith(color: accent),
+                ),
+              ),
+            ],
+          ),
+          if (canManage) ...[
+            const LaundryTicketDivider(),
+            Row(
+              children: [
+                Expanded(
+                  child: PrimaryButton(
+                    label: 'Restock',
+                    icon: Icons.add_box_outlined,
+                    onPressed: onRestock,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: SecondaryButton(
+                    label: 'Adjust',
+                    icon: Icons.tune_outlined,
+                    onPressed: onAdjust,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+({Color color, Color surface, IconData icon}) _movementStyle(
+  StockMovementType type,
+) {
+  switch (type) {
+    case StockMovementType.restock:
+      return (
+        color: AppColors.success,
+        surface: AppColors.successSurface,
+        icon: Icons.add_box_outlined,
+      );
+    case StockMovementType.usage:
+      return (
+        color: AppColors.cobalt,
+        surface: AppColors.cobaltTint,
+        icon: Icons.local_laundry_service_outlined,
+      );
+    case StockMovementType.adjustment:
+      return (
+        color: AppColors.warning,
+        surface: AppColors.warningSurface,
+        icon: Icons.tune_outlined,
+      );
+    case StockMovementType.waste:
+      return (
+        color: AppColors.error,
+        surface: AppColors.errorSurface,
+        icon: Icons.delete_outline,
+      );
+  }
+}
+
+class _MovementCard extends StatelessWidget {
+  final StockMovement movement;
+  final String unitLabel;
+
+  const _MovementCard({required this.movement, required this.unitLabel});
+
+  @override
+  Widget build(BuildContext context) {
+    final style = _movementStyle(movement.type);
+    final isPositive = movement.quantityChange >= 0;
+    final sign = isPositive ? '+' : '';
+    final amountColor = isPositive ? AppColors.success : AppColors.error;
+
+    return AppCard(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: style.surface,
+              borderRadius: AppRadius.controlAll,
+            ),
+            alignment: Alignment.center,
+            child: Icon(style.icon, size: 19, color: style.color),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  movement.type.label,
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                if (movement.note.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(movement.note, style: AppTextStyles.caption),
+                ],
+                if (movement.orderNo != null) ...[
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    'Order ${movement.orderNo}',
+                    style: AppTextStyles.label.copyWith(
+                      color: AppColors.cobalt,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: AppSpacing.xs),
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.schedule,
+                      size: 12,
+                      color: AppColors.textMuted,
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        Formatters.dateTime(movement.createdAt),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.label,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 112),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Text(
+                '$sign${movement.quantityChange.toStringAsFixed(1)} $unitLabel',
+                style: AppTextStyles.figure.copyWith(color: amountColor),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -289,11 +513,11 @@ class _RestockDialogState extends State<_RestockDialog> {
       final qty = double.parse(_qtyController.text.trim());
       final uid = context.read<AuthProvider>().currentUser?.id ?? '';
       await context.read<InventoryProvider>().restockItem(
-            itemId: widget.item.id,
-            quantity: qty,
-            createdBy: uid,
-            note: _noteController.text.trim(),
-          );
+        itemId: widget.item.id,
+        quantity: qty,
+        createdBy: uid,
+        note: _noteController.text.trim(),
+      );
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
       if (!mounted) return;
@@ -310,27 +534,92 @@ class _RestockDialogState extends State<_RestockDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text('Restock ${widget.item.name}'),
-      content: Form(
-        key: _formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextFormField(
-              controller: _qtyController,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-              decoration: InputDecoration(
-                labelText: 'Quantity Added (${widget.item.unit.label})',
+      insetPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.base,
+        vertical: AppSpacing.xl,
+      ),
+      titlePadding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.lg,
+        AppSpacing.lg,
+        0,
+      ),
+      contentPadding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.base,
+        AppSpacing.lg,
+        AppSpacing.base,
+      ),
+      title: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: AppColors.successSurface,
+              borderRadius: AppRadius.controlAll,
+            ),
+            child: const Icon(
+              Icons.add_box_outlined,
+              size: 19,
+              color: AppColors.success,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Text(
+              'Restock ${widget.item.name}',
+              style: AppTextStyles.titleMedium,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
+      content: SingleChildScrollView(
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: AppSpacing.sm,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.cobaltTint,
+                  borderRadius: AppRadius.tagAll,
+                ),
+                child: Text(
+                  'Current stock: ${widget.item.currentStock.toStringAsFixed(1)} ${widget.item.unit.label}',
+                  style: AppTextStyles.label.copyWith(color: AppColors.cobalt),
+                ),
               ),
-              validator: (v) => Validators.positiveNumber(v, 'Quantity'),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            TextFormField(
-              controller: _noteController,
-              decoration: const InputDecoration(labelText: 'Note (Optional)'),
-            ),
-          ],
+              const SizedBox(height: AppSpacing.md),
+              TextFormField(
+                controller: _qtyController,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: InputDecoration(
+                  labelText: 'Quantity Added (${widget.item.unit.label})',
+                  prefixIcon: const Icon(Icons.add_circle_outline),
+                ),
+                validator: (v) => Validators.positiveNumber(v, 'Quantity'),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              TextFormField(
+                controller: _noteController,
+                decoration: const InputDecoration(
+                  labelText: 'Note (Optional)',
+                  prefixIcon: Icon(Icons.notes_outlined),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
       actions: [
@@ -376,17 +665,18 @@ class _AdjustDialogState extends State<_AdjustDialog> {
     setState(() => _isSubmitting = true);
     try {
       final rawQty = double.parse(_qtyController.text.trim());
-      final signedQty =
-          (_type == StockMovementType.waste || _isDeduction) ? -rawQty : rawQty;
+      final signedQty = (_type == StockMovementType.waste || _isDeduction)
+          ? -rawQty
+          : rawQty;
       final uid = context.read<AuthProvider>().currentUser?.id ?? '';
 
       await context.read<InventoryProvider>().adjustItem(
-            itemId: widget.item.id,
-            quantityChange: signedQty,
-            type: _type,
-            createdBy: uid,
-            note: _noteController.text.trim(),
-          );
+        itemId: widget.item.id,
+        quantityChange: signedQty,
+        type: _type,
+        createdBy: uid,
+        note: _noteController.text.trim(),
+      );
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
       if (!mounted) return;
@@ -403,6 +693,10 @@ class _AdjustDialogState extends State<_AdjustDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.base,
+        vertical: AppSpacing.xl,
+      ),
       title: Text('Adjust ${widget.item.name}'),
       content: SingleChildScrollView(
         child: Form(
@@ -411,6 +705,7 @@ class _AdjustDialogState extends State<_AdjustDialog> {
             mainAxisSize: MainAxisSize.min,
             children: [
               DropdownButtonFormField<StockMovementType>(
+                isExpanded: true,
                 initialValue: _type,
                 decoration: const InputDecoration(labelText: 'Type'),
                 items: const [
@@ -447,8 +742,9 @@ class _AdjustDialogState extends State<_AdjustDialog> {
               const SizedBox(height: AppSpacing.md),
               TextFormField(
                 controller: _qtyController,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 decoration: InputDecoration(
                   labelText: 'Quantity (${widget.item.unit.label})',
                 ),

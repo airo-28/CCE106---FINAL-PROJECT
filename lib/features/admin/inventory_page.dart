@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
+
 import '../../core/formatters.dart';
 import '../../core/motion.dart';
 import '../../core/routes.dart';
@@ -100,7 +101,8 @@ class _InventoryPageState extends State<InventoryPage> {
     final filtered = inv.items.where((item) {
       final matchesCategory =
           _selectedCategory == null || item.category == _selectedCategory;
-      final matchesQuery = query.isEmpty ||
+      final matchesQuery =
+          query.isEmpty ||
           item.name.toLowerCase().contains(query) ||
           item.category.label.toLowerCase().contains(query);
       return matchesCategory && matchesQuery;
@@ -117,12 +119,16 @@ class _InventoryPageState extends State<InventoryPage> {
           : null,
       body: Column(
         children: [
-          Padding(
+          Container(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.base,
-              AppSpacing.base,
+              AppSpacing.md,
               AppSpacing.base,
               AppSpacing.sm,
+            ),
+            decoration: const BoxDecoration(
+              color: AppColors.surface,
+              border: Border(bottom: BorderSide(color: AppColors.border)),
             ),
             child: Column(
               children: [
@@ -141,28 +147,31 @@ class _InventoryPageState extends State<InventoryPage> {
                             },
                           )
                         : null,
+                    contentPadding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.md,
+                    ),
                   ),
                 ),
-                const SizedBox(height: AppSpacing.md),
+                const SizedBox(height: AppSpacing.sm),
                 SizedBox(
                   width: double.infinity,
                   child: Wrap(
-                    spacing: AppSpacing.sm,
-                    runSpacing: AppSpacing.sm,
+                    spacing: AppSpacing.xs + 2,
+                    runSpacing: AppSpacing.xs + 2,
                     children: [
-                      ChoiceChip(
-                        label: const Text('All'),
+                      _CategoryFilterChip(
+                        label: 'All',
                         selected: _selectedCategory == null,
                         onSelected: (_) =>
                             setState(() => _selectedCategory = null),
                       ),
                       ...InventoryCategory.values.map((cat) {
-                        return ChoiceChip(
-                          label: Text(cat.label),
-                          selected: _selectedCategory == cat,
+                        final selected = _selectedCategory == cat;
+                        return _CategoryFilterChip(
+                          label: cat.label,
+                          selected: selected,
                           onSelected: (_) => setState(
-                            () => _selectedCategory =
-                                _selectedCategory == cat ? null : cat,
+                            () => _selectedCategory = selected ? null : cat,
                           ),
                         );
                       }),
@@ -182,157 +191,116 @@ class _InventoryPageState extends State<InventoryPage> {
                           icon: Icons.inventory_2_outlined,
                           svgIcon: 'empty_inventory',
                           title: 'No inventory items yet',
-                          message:
-                              'Add supplies manually or tap a quick-add preset below to pre-fill the form.',
+                          message: 'Add supplies manually or tap a quick-add preset below to pre-fill the form.',
                           actionLabel: canManage ? 'Add Item' : null,
                           onAction: canManage ? _showAddItemDialog : null,
                         ),
                         if (canManage) ...[
                           const SizedBox(height: AppSpacing.base),
-                          const Text(
-                            'Quick-add common supplies',
-                            style: AppTextStyles.label,
-                          ),
-                          const SizedBox(height: AppSpacing.sm),
-                          Wrap(
-                            spacing: AppSpacing.sm,
-                            runSpacing: AppSpacing.sm,
-                            alignment: WrapAlignment.center,
-                            children: _quickAddPresets.map((preset) {
-                              return ActionChip(
-                                avatar: const Icon(Icons.add, size: 16),
-                                label: Text(preset.name),
-                                onPressed: () => _showAddItemDialog(
-                                  initialName: preset.name,
-                                  initialCategory: preset.category,
-                                  initialUnit: preset.unit,
+                          AppCard(
+                            padding: const EdgeInsets.all(AppSpacing.base),
+                            child: Column(
+                              children: [
+                                Row(
+                                  children: [
+                                    Container(
+                                      width: 32,
+                                      height: 32,
+                                      decoration: BoxDecoration(
+                                        color: AppColors.cobaltTint,
+                                        borderRadius: AppRadius.controlAll,
+                                      ),
+                                      child: const Icon(
+                                        Icons.bolt_outlined,
+                                        size: 18,
+                                        color: AppColors.cobalt,
+                                      ),
+                                    ),
+                                    const SizedBox(width: AppSpacing.sm),
+                                    const Expanded(
+                                      child: Text(
+                                        'Quick-add common supplies',
+                                        style: TextStyle(
+                                          fontFamily: AppTextStyles.fontFamily,
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.textPrimary,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                              );
-                            }).toList(),
+                                const SizedBox(height: AppSpacing.xs),
+                                const Text(
+                                  'Tap a preset to pre-fill the Add Supply Item form.',
+                                  textAlign: TextAlign.center,
+                                  style: AppTextStyles.label,
+                                ),
+                                const SizedBox(height: AppSpacing.md),
+                                Wrap(
+                                  spacing: AppSpacing.sm,
+                                  runSpacing: AppSpacing.sm,
+                                  alignment: WrapAlignment.center,
+                                  children: _quickAddPresets.map((preset) {
+                                    return ActionChip(
+                                      avatar: AppSvgIcon(
+                                        AppSvgIcon.forInventoryCategory(
+                                          preset.category,
+                                        ),
+                                        size: 16,
+                                        color: AppColors.cobalt,
+                                      ),
+                                      label: Text(preset.name),
+                                      onPressed: () => _showAddItemDialog(
+                                        initialName: preset.name,
+                                        initialCategory: preset.category,
+                                        initialUnit: preset.unit,
+                                      ),
+                                    );
+                                  }).toList(),
+                                ),
+                              ],
+                            ),
                           ),
                         ],
                       ],
                     ),
                   )
                 : filtered.isEmpty
-                    ? const EmptyState(
-                        icon: Icons.search_off_outlined,
-                        title: 'No matching supplies',
-                        message: 'Try clearing your search or category filter.',
-                      )
-                    : ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(
-                          AppSpacing.base,
-                          AppSpacing.sm,
-                          AppSpacing.base,
-                          96,
+                ? const EmptyState(
+                    icon: Icons.search_off_outlined,
+                    svgIcon: 'empty_search',
+                    title: 'No matching supplies',
+                    message: 'Try clearing your search or category filter.',
+                  )
+                : ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.base,
+                      AppSpacing.md,
+                      AppSpacing.base,
+                      96,
+                    ),
+                    itemCount: filtered.length,
+                    separatorBuilder: (_, _) =>
+                        const SizedBox(height: AppSpacing.md),
+                    itemBuilder: (context, index) {
+                      final item = filtered[index];
+                      final status = InventoryRules.stockStatus(item);
+                      return StaggeredEntrance(
+                        index: index,
+                        child: _InventoryItemCard(
+                          item: item,
+                          status: status,
+                          onTap: () {
+                            Navigator.of(context).pushNamed(
+                              Routes.adminInventoryDetails,
+                              arguments: item.id,
+                            );
+                          },
                         ),
-                        itemCount: filtered.length,
-                        separatorBuilder: (_, _) =>
-                            const SizedBox(height: AppSpacing.md),
-                        itemBuilder: (context, index) {
-                          final item = filtered[index];
-                          final status = InventoryRules.stockStatus(item);
-                          return StaggeredEntrance(
-                            index: index,
-                            child: AppCard(
-                            onTap: () {
-                              Navigator.of(context).pushNamed(
-                                Routes.adminInventoryDetails,
-                                arguments: item.id,
-                              );
-                            },
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Container(
-                                      width: 40,
-                                      height: 40,
-                                      decoration: BoxDecoration(
-                                        color: AppColors.cobaltTint,
-                                        borderRadius: AppRadius.controlAll,
-                                      ),
-                                      child: Center(
-                                        child: AppSvgIcon(
-                                          AppSvgIcon.forInventoryCategory(
-                                            item.category,
-                                          ),
-                                          size: 20,
-                                          color: AppColors.cobalt,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: AppSpacing.md),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            item.name,
-                                            style: AppTextStyles.titleMedium,
-                                          ),
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            item.category.label,
-                                            style: AppTextStyles.caption,
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    _StockStatusChip(status: status),
-                                  ],
-                                ),
-                                const LaundryTicketDivider(),
-                                Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        const Text(
-                                          'Current Stock',
-                                          style: AppTextStyles.label,
-                                        ),
-                                        Text(
-                                          '${item.currentStock.toStringAsFixed(1)} ${item.unit.label}',
-                                          style: AppTextStyles.figure.copyWith(
-                                            color: status == StockStatus.ok
-                                                ? AppColors.navy
-                                                : (status == StockStatus.low
-                                                    ? AppColors.warning
-                                                    : AppColors.error),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.end,
-                                      children: [
-                                        Text(
-                                          'Reorder ≤ ${item.reorderLevel.toStringAsFixed(1)} ${item.unit.label}',
-                                          style: AppTextStyles.label,
-                                        ),
-                                        if (item.unitCost != null)
-                                          Text(
-                                            '${Formatters.peso(item.unitCost!)} / ${item.unit.label}',
-                                            style: AppTextStyles.caption,
-                                          ),
-                                      ],
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                            ),
-                          );
-                        },
-                      ),
+                      );
+                    },
+                  ),
           ),
         ],
       ),
@@ -340,34 +308,188 @@ class _InventoryPageState extends State<InventoryPage> {
   }
 }
 
-class _StockStatusChip extends StatelessWidget {
-  final StockStatus status;
+Color _stockStatusColor(StockStatus status) {
+  switch (status) {
+    case StockStatus.ok:
+      return AppColors.success;
+    case StockStatus.low:
+      return AppColors.warning;
+    case StockStatus.out:
+      return AppColors.error;
+  }
+}
 
-  const _StockStatusChip({required this.status});
+class _CategoryFilterChip extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final ValueChanged<bool> onSelected;
+
+  const _CategoryFilterChip({
+    required this.label,
+    required this.selected,
+    required this.onSelected,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final (Color bg, Color fg) = switch (status) {
-      StockStatus.ok => (AppColors.successSurface, AppColors.success),
-      StockStatus.low => (AppColors.warningSurface, AppColors.warning),
-      StockStatus.out => (AppColors.errorSurface, AppColors.error),
+    return ChoiceChip(
+      label: Text(label),
+      selected: selected,
+      showCheckmark: false,
+      visualDensity: VisualDensity.compact,
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      labelPadding: const EdgeInsets.symmetric(horizontal: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      labelStyle: AppTextStyles.label.copyWith(
+        fontSize: 11,
+        color: selected ? Colors.white : AppColors.textSecondary,
+        fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+      ),
+      selectedColor: AppColors.cobalt,
+      side: BorderSide(color: selected ? AppColors.cobalt : AppColors.border),
+      onSelected: onSelected,
+    );
+  }
+}
+
+class _InventoryItemCard extends StatelessWidget {
+  final InventoryItem item;
+  final StockStatus status;
+  final VoidCallback onTap;
+
+  const _InventoryItemCard({
+    required this.item,
+    required this.status,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final railColor = _stockStatusColor(status);
+    final stockColor = switch (status) {
+      StockStatus.ok => AppColors.navy,
+      StockStatus.low => AppColors.warning,
+      StockStatus.out => AppColors.error,
     };
 
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.xs,
-      ),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: AppRadius.tagAll,
-      ),
-      child: Text(
-        status.label,
-        style: AppTextStyles.label.copyWith(
-          color: fg,
-          fontWeight: FontWeight.w600,
-        ),
+    return AppCard(
+      padding: EdgeInsets.zero,
+      onTap: onTap,
+      child: Stack(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.base + AppSpacing.xs,
+              AppSpacing.base,
+              AppSpacing.base,
+              AppSpacing.base,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: AppColors.cobaltTint,
+                        borderRadius: AppRadius.controlAll,
+                      ),
+                      alignment: Alignment.center,
+                      child: AppSvgIcon(
+                        AppSvgIcon.forInventoryCategory(item.category),
+                        size: 22,
+                        color: AppColors.cobalt,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyles.titleMedium,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            item.category.label,
+                            style: AppTextStyles.caption,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    StockStatusBadge(status: status),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text('Current Stock', style: AppTextStyles.label),
+                    ),
+                    Text(
+                      '${item.currentStock.toStringAsFixed(1)} ${item.unit.label}',
+                      style: AppTextStyles.figure.copyWith(color: stockColor),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                StockLevelBar(
+                  currentStock: item.currentStock,
+                  reorderLevel: item.reorderLevel,
+                  status: status,
+                  semanticsLabel:
+                      '${item.name} stock level ${item.currentStock.toStringAsFixed(1)} ${item.unit.label}, '
+                      'reorder level ${item.reorderLevel.toStringAsFixed(1)} ${item.unit.label}, '
+                      '${status.label}',
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Reorder ≤ ${item.reorderLevel.toStringAsFixed(1)} ${item.unit.label}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.label,
+                      ),
+                    ),
+                    if (item.unitCost != null) ...[
+                      const SizedBox(width: AppSpacing.sm),
+                      Text(
+                        '${Formatters.peso(item.unitCost!)} / ${item.unit.label}',
+                        maxLines: 1,
+                        style: AppTextStyles.label.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
+            ),
+          ),
+          Positioned(
+            left: 0,
+            top: 0,
+            bottom: 0,
+            child: Container(
+              width: AppSpacing.xs,
+              decoration: BoxDecoration(
+                color: railColor,
+                borderRadius: const BorderRadius.horizontal(
+                  left: Radius.circular(AppRadius.card),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -455,7 +577,43 @@ class _AddInventoryItemDialogState extends State<_AddInventoryItemDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Add Supply Item'),
+      insetPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.base,
+        vertical: AppSpacing.xl,
+      ),
+      titlePadding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.lg,
+        AppSpacing.lg,
+        0,
+      ),
+      contentPadding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.base,
+        AppSpacing.lg,
+        AppSpacing.base,
+      ),
+      title: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: AppColors.cobaltTint,
+              borderRadius: AppRadius.controlAll,
+            ),
+            child: const Icon(
+              Icons.add_box_outlined,
+              size: 19,
+              color: AppColors.cobalt,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          const Expanded(
+            child: Text('Add Supply Item', style: AppTextStyles.titleMedium),
+          ),
+        ],
+      ),
       content: SingleChildScrollView(
         child: Form(
           key: _formKey,
@@ -464,15 +622,28 @@ class _AddInventoryItemDialogState extends State<_AddInventoryItemDialog> {
             children: [
               TextFormField(
                 controller: _nameController,
-                decoration: const InputDecoration(labelText: 'Item Name'),
+                textInputAction: TextInputAction.next,
+                decoration: const InputDecoration(
+                  labelText: 'Item Name',
+                  prefixIcon: Icon(Icons.inventory_2_outlined),
+                ),
                 validator: (v) => Validators.required(v, 'Item name'),
               ),
               const SizedBox(height: AppSpacing.md),
               DropdownButtonFormField<InventoryCategory>(
+                isExpanded: true,
                 initialValue: _category,
-                decoration: const InputDecoration(labelText: 'Category'),
+                decoration: const InputDecoration(
+                  labelText: 'Category',
+                  prefixIcon: Icon(Icons.category_outlined),
+                ),
                 items: InventoryCategory.values
-                    .map((c) => DropdownMenuItem(value: c, child: Text(c.label)))
+                    .map(
+                      (c) => DropdownMenuItem(
+                        value: c,
+                        child: Text(c.label, overflow: TextOverflow.ellipsis),
+                      ),
+                    )
                     .toList(),
                 onChanged: (v) {
                   if (v != null) setState(() => _category = v);
@@ -480,10 +651,19 @@ class _AddInventoryItemDialogState extends State<_AddInventoryItemDialog> {
               ),
               const SizedBox(height: AppSpacing.md),
               DropdownButtonFormField<InventoryUnit>(
+                isExpanded: true,
                 initialValue: _unit,
-                decoration: const InputDecoration(labelText: 'Unit'),
+                decoration: const InputDecoration(
+                  labelText: 'Unit',
+                  prefixIcon: Icon(Icons.straighten_outlined),
+                ),
                 items: InventoryUnit.values
-                    .map((u) => DropdownMenuItem(value: u, child: Text(u.label)))
+                    .map(
+                      (u) => DropdownMenuItem(
+                        value: u,
+                        child: Text(u.label, overflow: TextOverflow.ellipsis),
+                      ),
+                    )
                     .toList(),
                 onChanged: (v) {
                   if (v != null) setState(() => _unit = v);
@@ -492,10 +672,12 @@ class _AddInventoryItemDialogState extends State<_AddInventoryItemDialog> {
               const SizedBox(height: AppSpacing.md),
               TextFormField(
                 controller: _stockController,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 decoration: InputDecoration(
                   labelText: 'Starting Stock (${_unit.label})',
+                  prefixIcon: const Icon(Icons.inventory_outlined),
                 ),
                 validator: (v) {
                   final parsed = double.tryParse(v?.trim() ?? '');
@@ -508,12 +690,14 @@ class _AddInventoryItemDialogState extends State<_AddInventoryItemDialog> {
               const SizedBox(height: AppSpacing.md),
               TextFormField(
                 controller: _reorderController,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 decoration: InputDecoration(
                   labelText: 'Low-Stock Reorder Level (${_unit.label})',
                   hintText: 'e.g. 200',
                   helperText: 'Flags Low when stock is at or below this level',
+                  prefixIcon: const Icon(Icons.warning_amber_outlined),
                 ),
                 validator: (v) {
                   final parsed = double.tryParse(v?.trim() ?? '');
@@ -526,10 +710,12 @@ class _AddInventoryItemDialogState extends State<_AddInventoryItemDialog> {
               const SizedBox(height: AppSpacing.md),
               TextFormField(
                 controller: _costController,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 decoration: InputDecoration(
                   labelText: 'Unit Cost (Optional, ₱/${_unit.label})',
+                  prefixIcon: const Icon(Icons.payments_outlined),
                 ),
                 validator: (v) {
                   if (v == null || v.trim().isEmpty) return null;
