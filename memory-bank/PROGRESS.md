@@ -8,7 +8,7 @@ Task: admin design pass for WashNow on branch `v3-firebase`, following `docs/FIN
 | --- | --- | --- |
 | C2. Admin Dashboard redesign | DONE | 588be0f |
 | C3. Inventory and Inventory Item Details redesign | DONE | 9e7cc91 |
-| C4. Remaining admin screens + admin drawer/rail header | TODO | — |
+| C4. Remaining admin screens + admin drawer/rail header | IN PROGRESS | — |
 | D3. Update `memory-bank/status.md` and `memory-bank/decisions.md` | TODO | — |
 | E. Final verification + FINAL REPORT | TODO | — |
 
@@ -16,11 +16,11 @@ Status values: TODO / IN PROGRESS / DONE.
 
 ## LAST COMMIT
 
-`9e7cc91 Redesign inventory list, item details, and stock dialogs`
+`d92fecf Mark C3 done in progress log`
 
 ## NEXT ACTION
 
-Start C4: mark C4 IN PROGRESS in this file and commit, then apply shared tokens, status colors, card style, and overflow fixes to `order_details_page.dart`, `schedule_page.dart`, `customers_page.dart`, `services_page.dart`, `service_usage_setup_page.dart`, `sales_report_page.dart`, and the drawer/rail header in `admin_shell.dart` (logo + role label). Run `flutter analyze`, `flutter test`, update this file to DONE with the commit hash, commit, and continue to D3.
+Implement C4: apply shared tokens, status colors, card style, and overflow fixes to `order_details_page.dart`, `schedule_page.dart`, `customers_page.dart`, `services_page.dart`, `service_usage_setup_page.dart`, `sales_report_page.dart`, and the drawer/rail header in `admin_shell.dart` (logo + role label). Run `flutter analyze`, `flutter test`, update this file to DONE with the commit hash, commit, and continue to D3.
 
 ## NOTES
 
