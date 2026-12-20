@@ -17,7 +17,18 @@ WashNow is a Flutter mobile app for DC Laundry (Tulunan, Cotabato, Philippines) 
 - **Phase 3 (Cashier Role UI)**: Role-filtered `AdminShell` Drawer/Rail & route guards, hidden status-advance controls on `OrderDetailsPage`.
 - **Phase 4 (Logo & SVG Icons)**: Preserved `logo_original.png`, built **DC Ripple** SVG/PNG kit & adaptive launcher icons, added 20 unified-stroke SVG icons in `assets/icons/`.
 - **Phase 5–6 (Motion & Redesign)**: Added `lib/core/motion.dart` (reduced-motion aware), Hero splash, press feedback, shimmer, count-ups, chart draw-in, tracking live pulse, and unslop pass across screens.
-- **Phase 7 (Final Check)**: Updated `docs/README.md` & `docs/SCREENSHOT_GUIDE.md` (23 screens, real accounts); verified `flutter analyze` (`No issues found!`) and `flutter test` (40/40 passed).
+- **Phase 7 (Final Check)**: `docs/README.md` and `docs/SCREENSHOT_GUIDE.md` updated earlier for the 23-screen app; `flutter analyze` and `flutter test` verified clean at that time.
+
+## Design Passes Completed (v3-firebase, 2026-12-15 to 2026-12-20)
+- **Customer screens (A1–A5, B1–B6) and cleanup**: tinted backgrounds, gradient heroes, white rounded cards with soft shadows, status-color rails, ripple motif, shared design-token pass, Tulunan-only addresses, centered Login, hero radius token.
+- **Admin C1 (Manage Orders, `474033f`)**: compact status filter chips, clearer order cards with status rails, docked walk-in action.
+- **Admin C2 (Dashboard, `588be0f`)**: gradient shop header, count-up stat cards, brand 7-day sales chart (reduced-motion aware), code-drawn empty illustrations, `StockStatusBadge`.
+- **Admin C3 (Inventory + Item Details, `9e7cc91`)**: filter chips, status-rail stock cards, `StockLevelBar`, category icons, typed movement history, tidied Add Item / Restock / Adjust dialogs.
+- **Admin C4 (remaining admin screens, `ee2a85c`)**: redesigned Order Details, Schedule, Customers, Services, Service Usage Setup, Sales Reports, and the AdminShell mobile drawer / navigation rail header (logo, role label). Hardened `StatusChip` with scale-down fitting so labels never overflow.
+- **Invariants kept**: 23 screens and route names, existing packages only, no logic/data-model/business-rule changes, no edits to `firestore.rules` or generated Firebase config files.
+- **Current verification (2026-12-20)**: `flutter analyze` — No issues found; `flutter test` — 85/85 passing. See `memory-bank/PROGRESS.md` for step-by-step commits and final report.
 
 ## Remaining
-- None on `v3-firebase` (ready for manual Pixel 4 emulator verification & paper screenshot retakes).
+- Student-side: push `v3-firebase`, do manual Pixel 4 API 34 emulator verification of customer and admin screens, and retake paper screenshots (old screenshots predate the design passes).
+- Student-side documentation: `docs/SCREENSHOT_GUIDE.md` and `docs/CHANGES_FOR_PAPER.md` are owned by the student; this pass intentionally did not edit them.
+- Merge to `main` remains a student decision after verification.
