@@ -8,7 +8,7 @@ Task: admin design pass for WashNow on branch `v3-firebase`, following `docs/FIN
 | --- | --- | --- |
 | C2. Admin Dashboard redesign | DONE | 588be0f |
 | C3. Inventory and Inventory Item Details redesign | DONE | 9e7cc91 |
-| C4. Remaining admin screens + admin drawer/rail header | IN PROGRESS | — |
+| C4. Remaining admin screens + admin drawer/rail header | DONE | ee2a85c |
 | D3. Update `memory-bank/status.md` and `memory-bank/decisions.md` | TODO | — |
 | E. Final verification + FINAL REPORT | TODO | — |
 
@@ -16,11 +16,11 @@ Status values: TODO / IN PROGRESS / DONE.
 
 ## LAST COMMIT
 
-`d92fecf Mark C3 done in progress log`
+`ee2a85c Redesign remaining admin screens and shell headers`
 
 ## NEXT ACTION
 
-Implement C4: apply shared tokens, status colors, card style, and overflow fixes to `order_details_page.dart`, `schedule_page.dart`, `customers_page.dart`, `services_page.dart`, `service_usage_setup_page.dart`, `sales_report_page.dart`, and the drawer/rail header in `admin_shell.dart` (logo + role label). Run `flutter analyze`, `flutter test`, update this file to DONE with the commit hash, commit, and continue to D3.
+Start D3: mark D3 IN PROGRESS in this file and commit; then update `memory-bank/status.md` and `memory-bank/decisions.md` to the true current state (admin C2/C3/C4 complete, 85 tests passing, analyze clean). Run `flutter analyze`, `flutter test`, commit, mark D3 DONE with hash, commit PROGRESS, and continue to E.
 
 ## NOTES
 
@@ -28,6 +28,7 @@ Implement C4: apply shared tokens, status colors, card style, and overflow fixes
 - C2 done in `588be0f`: dashboard gradient hero (DC Laundry / Tulunan, Cotabato), four count-up stat cards (Today's Orders, Revenue, Pending Orders, Low-Stock Items; all values derived from existing AdminProvider/InventoryProvider getters, no provider or business-logic changes), 7-day brand-gradient line chart (0.35s animation, zero duration with reduced motion), code-drawn empty illustrations for sales/low-stock/recent orders, status-rail recent order cards, and low-stock rows using a new shared `StockStatusBadge` (`lib/features/shared/stock_status_badge.dart`).
 - Added `test/admin_finish_test.dart` with populated Dashboard, Inventory list, Inventory Item Details, and dialog checks at 360x640 and 412x915. Suite now has 75 tests, all passing.
 - C3 done in `9e7cc91`: inventory list now uses compact filter chips, status-rail cards with category icons, `StockStatusBadge` (reorder-based Low/Out), and shared `StockLevelBar`; item details has a BrandHero header, stock overview card with level bar, restock prompt, ticket divider actions, typed movement history cards, and tidied Add Item / Restock / Adjust dialogs. All add/restock/adjust calls and field labels are unchanged; no edit/deactivate UI existed before and none was added.
+- C4 done in `ee2a85c`: redesigned Order Details (BrandHero with order/contact/address, responsive weight-save card, payment card, custom status-color vertical timeline), Schedule (compact date hero, horizontal date strip, group headers, status-rail task cards with delivery/pickup icon tiles), Customers (directory hero, search summary, initials avatar cards, scroll-safe detail sheet), Services (catalog hero, responsive delivery-fee card, status-rail service cards with icon tile and wrapping actions, stacked Add/Edit dialog), Service Usage Setup (BrandHero, cost estimate card, category-icon consumable cards, scroll-safe Add Supply dialog), Sales Reports (report-period card, FittedBox-safe summary cards, BrandHero grand total, horizontally scrollable brand-gradient bar chart, mobile paid-order cards replacing the clipped DataTable, overflow-safe supplies rows), and AdminShell mobile drawer/rail headers (logo, role pill, staff title, location). Also hardened shared `StatusChip` with a scale-down FittedBox so long labels never overflow. Added `test/admin_c4_test.dart` covering every changed screen, dialogs, and shell drawer/rail at 360x640 and 412x915. Suite now has 85 tests, all passing; `flutter analyze` clean. No logic, provider calls, business rules, routes, or packages changed.
 - Already done and approved; do not redo: customer side A1–A5 and B1–B6, cleanup commits, admin C1.
 - Do not create or edit `docs/SCREENSHOT_GUIDE.md` or `docs/CHANGES_FOR_PAPER.md` (student writes those separately).
 - No new packages, no logic/data-model/business-rule changes, no edits to `firestore.rules`, `lib/firebase_options.dart`, or `android/app/google-services.json`.
