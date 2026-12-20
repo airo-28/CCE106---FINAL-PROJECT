@@ -59,19 +59,23 @@ class StatusChip extends StatelessWidget {
         borderRadius: AppRadius.tagAll,
         border: Border.all(color: color.withAlpha(70)),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          AppSvgIcon(AppSvgIcon.forStatus(status), size: 13, color: color),
-          const SizedBox(width: 6),
-          Text(
-            status.label,
-            style: AppTextStyles.label.copyWith(
-              color: getStatusTextColor(status),
-              fontWeight: FontWeight.w600,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AppSvgIcon(AppSvgIcon.forStatus(status), size: 13, color: color),
+            const SizedBox(width: 6),
+            Text(
+              status.label,
+              style: AppTextStyles.label.copyWith(
+                color: getStatusTextColor(status),
+                fontWeight: FontWeight.w600,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

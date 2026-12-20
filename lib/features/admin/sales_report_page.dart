@@ -5,6 +5,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:provider/provider.dart';
+
 import '../../core/formatters.dart';
 import '../../core/motion.dart';
 import '../../core/theme.dart';
@@ -196,8 +197,9 @@ class _SalesReportPageState extends State<SalesReportPage> {
                   .map((e) => [e.key, Formatters.peso(e.value)])
                   .toList(),
               headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold),
-              headerDecoration:
-                  const pw.BoxDecoration(color: PdfColors.grey200),
+              headerDecoration: const pw.BoxDecoration(
+                color: PdfColors.grey200,
+              ),
               cellAlignment: pw.Alignment.centerLeft,
             ),
             pw.SizedBox(height: 20),
@@ -226,16 +228,19 @@ class _SalesReportPageState extends State<SalesReportPage> {
                 ];
               }).toList(),
               headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold),
-              headerDecoration:
-                  const pw.BoxDecoration(color: PdfColors.grey200),
+              headerDecoration: const pw.BoxDecoration(
+                color: PdfColors.grey200,
+              ),
               cellAlignment: pw.Alignment.centerLeft,
             ),
             if (suppliesUsed.isNotEmpty) ...[
               pw.SizedBox(height: 20),
               pw.Text(
                 'Supplies Used',
-                style:
-                    pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
+                style: pw.TextStyle(
+                  fontSize: 14,
+                  fontWeight: pw.FontWeight.bold,
+                ),
               ),
               pw.SizedBox(height: 8),
               pw.TableHelper.fromTextArray(
@@ -252,8 +257,9 @@ class _SalesReportPageState extends State<SalesReportPage> {
                     )
                     .toList(),
                 headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold),
-                headerDecoration:
-                    const pw.BoxDecoration(color: PdfColors.grey200),
+                headerDecoration: const pw.BoxDecoration(
+                  color: PdfColors.grey200,
+                ),
                 cellAlignment: pw.Alignment.centerLeft,
               ),
             ],
@@ -262,8 +268,10 @@ class _SalesReportPageState extends State<SalesReportPage> {
               alignment: pw.Alignment.centerRight,
               child: pw.Text(
                 'Generated via WashNow App • DC Laundry Tulunan',
-                style:
-                    const pw.TextStyle(fontSize: 9, color: PdfColors.grey600),
+                style: const pw.TextStyle(
+                  fontSize: 9,
+                  color: PdfColors.grey600,
+                ),
               ),
             ),
           ];
@@ -273,8 +281,7 @@ class _SalesReportPageState extends State<SalesReportPage> {
 
     await Printing.layoutPdf(
       onLayout: (PdfPageFormat format) async => pdf.save(),
-      name:
-          'WashNow_Sales_Report_${DateTime.now().millisecondsSinceEpoch}.pdf',
+      name: 'WashNow_Sales_Report_${DateTime.now().millisecondsSinceEpoch}.pdf',
     );
   }
 
@@ -365,39 +372,80 @@ class _SalesReportPageState extends State<SalesReportPage> {
       );
     }).toList();
 
+    final maxServiceTotal = serviceTotals.values.fold<double>(
+      0,
+      (max, value) => value > max ? value : max,
+    );
+    final chartMaxY = maxServiceTotal <= 0
+        ? 500.0
+        : (maxServiceTotal * 1.3).clamp(500.0, double.infinity);
+
     return Scaffold(
       body: ListView(
         padding: AppSpacing.page,
         children: [
           // Date Range & Export Bar
           AppCard(
-            child: Wrap(
-              spacing: AppSpacing.md,
-              runSpacing: AppSpacing.sm,
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SecondaryButton(
-                  icon: Icons.date_range_outlined,
-                  isFullWidth: false,
-                  label: _dateRange != null
-                      ? _formatShortRange(_dateRange!)
-                      : 'Select Date Range',
-                  onPressed: _pickDateRange,
+                Row(
+                  children: [
+                    Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: AppColors.cobaltTint,
+                        borderRadius: AppRadius.controlAll,
+                      ),
+                      child: const Icon(
+                        Icons.date_range_outlined,
+                        size: 17,
+                        color: AppColors.cobalt,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        'Report Period',
+                        style: AppTextStyles.label.copyWith(
+                          color: AppColors.textSecondary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                PrimaryButton(
-                  icon: Icons.picture_as_pdf_outlined,
-                  label: 'Export PDF',
-                  backgroundColor: AppColors.success,
-                  isFullWidth: false,
-                  onPressed: () => _exportPdfReport(
-                    paidOrders,
-                    serviceTotals,
-                    totalGcash,
-                    totalCash,
-                    grandTotal,
-                    suppliesUsed,
-                  ),
+                const SizedBox(height: AppSpacing.md),
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.sm,
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    SecondaryButton(
+                      icon: Icons.date_range_outlined,
+                      isFullWidth: false,
+                      label: _dateRange != null
+                          ? _formatShortRange(_dateRange!)
+                          : 'Select Date Range',
+                      onPressed: _pickDateRange,
+                    ),
+                    PrimaryButton(
+                      icon: Icons.picture_as_pdf_outlined,
+                      label: 'Export PDF',
+                      backgroundColor: AppColors.success,
+                      isFullWidth: false,
+                      onPressed: () => _exportPdfReport(
+                        paidOrders,
+                        serviceTotals,
+                        totalGcash,
+                        totalCash,
+                        grandTotal,
+                        suppliesUsed,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -405,62 +453,77 @@ class _SalesReportPageState extends State<SalesReportPage> {
           const SizedBox(height: AppSpacing.base),
 
           // GCash & Cash Breakdown Cards
-          Row(
-            children: [
-              Expanded(
-                child: _SummaryCard(
-                  title: 'GCash Revenue',
-                  value: Formatters.peso(totalGcash),
-                  subtitle:
-                      '${paidOrders.where((o) => o.paymentMethod == PaymentMethod.gcash).length} orders',
-                  color: AppColors.gcashBlue,
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: _SummaryCard(
+                    title: 'GCash Revenue',
+                    value: Formatters.peso(totalGcash),
+                    subtitle:
+                        '${paidOrders.where((o) => o.paymentMethod == PaymentMethod.gcash).length} orders',
+                    color: AppColors.gcashBlue,
+                    icon: Icons.account_balance_wallet_outlined,
+                  ),
                 ),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: _SummaryCard(
-                  title: 'Cash Revenue',
-                  value: Formatters.peso(totalCash),
-                  subtitle:
-                      '${paidOrders.where((o) => o.paymentMethod == PaymentMethod.cash).length} orders',
-                  color: AppColors.success,
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: _SummaryCard(
+                    title: 'Cash Revenue',
+                    value: Formatters.peso(totalCash),
+                    subtitle:
+                        '${paidOrders.where((o) => o.paymentMethod == PaymentMethod.cash).length} orders',
+                    color: AppColors.success,
+                    icon: Icons.payments_outlined,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: AppSpacing.md),
 
           // Grand Total Card
-          AppCard(
-            backgroundColor: AppColors.navy,
-            borderColor: AppColors.navy,
+          BrandHero(
+            borderRadius: AppRadius.cardAll,
+            padding: const EdgeInsets.all(AppSpacing.base),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Expanded(
+                  flex: 3,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         'Total Sales (Selected Range)',
                         style: AppTextStyles.caption.copyWith(
-                          color: Colors.white70,
+                          color: Colors.white.withAlpha(225),
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
+                      const SizedBox(height: 2),
                       Text(
                         'Verified paid transactions',
                         style: AppTextStyles.label.copyWith(
-                          color: Colors.white54,
+                          color: Colors.white.withAlpha(190),
                         ),
                       ),
                     ],
                   ),
                 ),
                 const SizedBox(width: AppSpacing.md),
-                Text(
-                  Formatters.peso(grandTotal),
-                  style: AppTextStyles.figureLarge.copyWith(
-                    color: Colors.white,
+                Flexible(
+                  flex: 2,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      Formatters.peso(grandTotal),
+                      style: AppTextStyles.figureLarge.copyWith(
+                        color: Colors.white,
+                        fontSize: 24,
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -485,98 +548,140 @@ class _SalesReportPageState extends State<SalesReportPage> {
                     message: 'No paid orders found in this date range.',
                   )
                 else
-                  SizedBox(
-                    height: 190,
-                    child: BarChart(
-                      duration: AppMotion.reduceMotion(context)
-                          ? Duration.zero
-                          : AppMotion.slow,
-                      curve: AppMotion.curve,
-                      BarChartData(
-                            alignment: BarChartAlignment.spaceAround,
-                            maxY: (serviceTotals.values.fold<double>(
-                                        0, (max, v) => v > max ? v : max) *
-                                    1.3)
-                                .clamp(500.0, 10000.0),
-                            barTouchData: BarTouchData(enabled: true),
-                            titlesData: FlTitlesData(
-                              show: true,
-                              bottomTitles: AxisTitles(
-                                sideTitles: SideTitles(
-                                  showTitles: true,
-                                  getTitlesWidget: (val, meta) {
-                                    final index = val.toInt();
-                                    if (index >= 0 &&
-                                        index < serviceTotals.length) {
-                                      final name =
-                                          serviceTotals.keys.elementAt(index);
-                                      return Padding(
-                                        padding: const EdgeInsets.only(top: 8),
-                                        child: Text(
-                                          name.split(' ').first,
-                                          style: AppTextStyles.label,
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final neededWidth = serviceTotals.length * 72.0;
+                      final chartWidth = neededWidth > constraints.maxWidth
+                          ? neededWidth
+                          : constraints.maxWidth;
+                      return SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: SizedBox(
+                          width: chartWidth,
+                          height: 200,
+                          child: BarChart(
+                            duration: AppMotion.reduceMotion(context)
+                                ? Duration.zero
+                                : AppMotion.slow,
+                            curve: AppMotion.curve,
+                            BarChartData(
+                              alignment: BarChartAlignment.spaceAround,
+                              maxY: chartMaxY,
+                              barTouchData: BarTouchData(
+                                enabled: true,
+                                touchTooltipData: BarTouchTooltipData(
+                                  getTooltipColor: (_) => AppColors.navy,
+                                  getTooltipItem: (_, _, rod, _) =>
+                                      BarTooltipItem(
+                                        Formatters.peso(rod.toY),
+                                        AppTextStyles.label.copyWith(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w600,
                                         ),
-                                      );
-                                    }
-                                    return const SizedBox.shrink();
-                                  },
+                                      ),
                                 ),
                               ),
-                              leftTitles: AxisTitles(
-                                sideTitles: SideTitles(
-                                  showTitles: true,
-                                  reservedSize: 48,
-                                  getTitlesWidget: (val, meta) => Text(
-                                    '₱${val.toInt()}',
-                                    style: AppTextStyles.label
-                                        .copyWith(fontSize: 10),
+                              titlesData: FlTitlesData(
+                                show: true,
+                                bottomTitles: AxisTitles(
+                                  sideTitles: SideTitles(
+                                    showTitles: true,
+                                    getTitlesWidget: (val, meta) {
+                                      final index = val.toInt();
+                                      if (index >= 0 &&
+                                          index < serviceTotals.length) {
+                                        final name = serviceTotals.keys
+                                            .elementAt(index);
+                                        return Padding(
+                                          padding: const EdgeInsets.only(
+                                            top: AppSpacing.sm,
+                                          ),
+                                          child: SizedBox(
+                                            width: 58,
+                                            child: Text(
+                                              name.split(' ').first,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              textAlign: TextAlign.center,
+                                              style: AppTextStyles.label
+                                                  .copyWith(fontSize: 10),
+                                            ),
+                                          ),
+                                        );
+                                      }
+                                      return const SizedBox.shrink();
+                                    },
                                   ),
                                 ),
-                              ),
-                              topTitles: const AxisTitles(
-                                sideTitles: SideTitles(showTitles: false),
-                              ),
-                              rightTitles: const AxisTitles(
-                                sideTitles: SideTitles(showTitles: false),
-                              ),
-                            ),
-                            gridData: FlGridData(
-                              show: true,
-                              drawVerticalLine: false,
-                              getDrawingHorizontalLine: (_) => const FlLine(
-                                color: AppColors.border,
-                                strokeWidth: 1,
-                              ),
-                            ),
-                            borderData: FlBorderData(show: false),
-                            barGroups: serviceTotals.entries
-                                .toList()
-                                .asMap()
-                                .entries
-                                .map((entry) {
-                              return BarChartGroupData(
-                                x: entry.key,
-                                barRods: [
-                                  BarChartRodData(
-                                    toY: entry.value.value,
-                                    color: AppColors.cobalt,
-                                    width: 24,
-                                    borderRadius: const BorderRadius.vertical(
-                                      top: Radius.circular(6),
+                                leftTitles: AxisTitles(
+                                  sideTitles: SideTitles(
+                                    showTitles: true,
+                                    reservedSize: 44,
+                                    getTitlesWidget: (val, meta) => Text(
+                                      _compactAxisPeso(val),
+                                      style: AppTextStyles.label.copyWith(
+                                        fontSize: 10,
+                                      ),
                                     ),
                                   ),
-                                ],
-                              );
-                            }).toList(),
+                                ),
+                                topTitles: const AxisTitles(
+                                  sideTitles: SideTitles(showTitles: false),
+                                ),
+                                rightTitles: const AxisTitles(
+                                  sideTitles: SideTitles(showTitles: false),
+                                ),
+                              ),
+                              gridData: FlGridData(
+                                show: true,
+                                drawVerticalLine: false,
+                                getDrawingHorizontalLine: (_) => const FlLine(
+                                  color: AppColors.border,
+                                  strokeWidth: 1,
+                                  dashArray: [4, 4],
+                                ),
+                              ),
+                              borderData: FlBorderData(show: false),
+                              barGroups: serviceTotals.entries
+                                  .toList()
+                                  .asMap()
+                                  .entries
+                                  .map((entry) {
+                                    return BarChartGroupData(
+                                      x: entry.key,
+                                      barRods: [
+                                        BarChartRodData(
+                                          toY: entry.value.value,
+                                          gradient: const LinearGradient(
+                                            begin: Alignment.bottomCenter,
+                                            end: Alignment.topCenter,
+                                            colors: [
+                                              AppColors.navy,
+                                              AppColors.cobalt,
+                                            ],
+                                          ),
+                                          width: 22,
+                                          borderRadius:
+                                              const BorderRadius.vertical(
+                                                top: Radius.circular(8),
+                                              ),
+                                        ),
+                                      ],
+                                    );
+                                  })
+                                  .toList(),
+                            ),
                           ),
                         ),
+                      );
+                    },
                   ),
               ],
             ),
           ),
           const SizedBox(height: AppSpacing.xl),
 
-          // Paid Orders Table
+          // Paid Orders Section
           SectionHeader(
             title: 'Paid Orders (${paidOrders.length})',
             trailing: const Text(
@@ -585,81 +690,19 @@ class _SalesReportPageState extends State<SalesReportPage> {
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
-
-          AppCard(
-            padding: EdgeInsets.zero,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: DataTable(
-                headingRowColor:
-                    WidgetStateProperty.all(AppColors.surfaceRaised),
-                columnSpacing: AppSpacing.base,
-                columns: const [
-                  DataColumn(label: Text('Order #')),
-                  DataColumn(label: Text('Customer')),
-                  DataColumn(label: Text('Service')),
-                  DataColumn(label: Text('Payment')),
-                  DataColumn(label: Text('Date')),
-                  DataColumn(label: Text('Amount'), numeric: true),
-                ],
-                rows: paidOrders.map((order) {
-                  final isGcash = order.paymentMethod == PaymentMethod.gcash;
-                  return DataRow(
-                    cells: [
-                      DataCell(
-                        Text(
-                          order.orderNo,
-                          style: AppTextStyles.figure.copyWith(
-                            fontSize: 13,
-                            color: AppColors.cobalt,
-                          ),
-                        ),
-                      ),
-                      DataCell(Text(order.customerName,
-                          style: AppTextStyles.body)),
-                      DataCell(
-                          Text(order.serviceName, style: AppTextStyles.caption)),
-                      DataCell(
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.sm,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: isGcash
-                                ? AppColors.cobaltTint
-                                : AppColors.successSurface,
-                            borderRadius: AppRadius.tagAll,
-                          ),
-                          child: Text(
-                            isGcash ? 'GCash' : 'Cash',
-                            style: AppTextStyles.label.copyWith(
-                              fontSize: 11,
-                              color: isGcash
-                                  ? AppColors.cobalt
-                                  : AppColors.success,
-                            ),
-                          ),
-                        ),
-                      ),
-                      DataCell(
-                        Text(
-                          Formatters.date(order.createdAt),
-                          style: AppTextStyles.label,
-                        ),
-                      ),
-                      DataCell(
-                        Text(
-                          Formatters.peso(order.total),
-                          style: AppTextStyles.figure.copyWith(fontSize: 13),
-                        ),
-                      ),
-                    ],
-                  );
-                }).toList(),
-              ),
-            ),
-          ),
+          if (paidOrders.isEmpty)
+            const EmptyState(
+              icon: Icons.receipt_long_outlined,
+              title: 'No paid transactions',
+              message: 'Paid orders in this date range will appear here.',
+            )
+          else
+            ...paidOrders.map((order) {
+              return Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                child: _PaidOrderCard(order: order),
+              );
+            }),
           const SizedBox(height: AppSpacing.base),
           const SectionHeader(title: 'Supplies Used'),
           const SizedBox(height: AppSpacing.sm),
@@ -667,37 +710,86 @@ class _SalesReportPageState extends State<SalesReportPage> {
             const EmptyState(
               icon: Icons.inventory_2_outlined,
               title: 'No supply usage recorded',
-              message:
-                  'Supplies deducted when orders move to Washing will appear here.',
+              message: 'Supplies deducted when orders move to Washing will appear here.',
             )
           else
             AppCard(
+              padding: EdgeInsets.zero,
               child: Column(
-                children: suppliesUsed.map((s) {
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(s.name, style: AppTextStyles.bodyMedium),
+                children: List.generate(suppliesUsed.length, (index) {
+                  final s = suppliesUsed[index];
+                  return Column(
+                    children: [
+                      if (index > 0)
+                        const Divider(height: 1, color: AppColors.border),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
+                          vertical: AppSpacing.sm + 2,
                         ),
-                        Text(
-                          '${s.quantityUsed.toStringAsFixed(1)} ${s.unit}',
-                          style: AppTextStyles.figure.copyWith(fontSize: 13),
-                        ),
-                        if (s.estimatedCost != null) ...[
-                          const SizedBox(width: AppSpacing.md),
-                          Text(
-                            Formatters.peso(s.estimatedCost!),
-                            style: AppTextStyles.caption.copyWith(
-                              color: AppColors.cobalt,
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                color: AppColors.cobaltTint,
+                                borderRadius: AppRadius.controlAll,
+                              ),
+                              alignment: Alignment.center,
+                              child: const Icon(
+                                Icons.inventory_2_outlined,
+                                size: 18,
+                                color: AppColors.cobalt,
+                              ),
                             ),
-                          ),
-                        ],
-                      ],
-                    ),
+                            const SizedBox(width: AppSpacing.md),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    s.name,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTextStyles.bodyMedium.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '${s.quantityUsed.toStringAsFixed(1)} ${s.unit}',
+                                    style: AppTextStyles.caption,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (s.estimatedCost != null) ...[
+                              const SizedBox(width: AppSpacing.sm),
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 100,
+                                ),
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerRight,
+                                  child: Text(
+                                    Formatters.peso(s.estimatedCost!),
+                                    style: AppTextStyles.figure.copyWith(
+                                      fontSize: 13,
+                                      color: AppColors.cobalt,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
                   );
-                }).toList(),
+                }),
               ),
             ),
           const SizedBox(height: AppSpacing.base),
@@ -705,6 +797,17 @@ class _SalesReportPageState extends State<SalesReportPage> {
       ),
     );
   }
+}
+
+String _compactAxisPeso(double value) {
+  if (value >= 1000) {
+    final thousands = value / 1000;
+    final formatted = thousands == thousands.roundToDouble()
+        ? thousands.toInt().toString()
+        : thousands.toStringAsFixed(1);
+    return '₱${formatted}k';
+  }
+  return '₱${value.toInt()}';
 }
 
 class _SupplyUsageSummary {
@@ -726,31 +829,200 @@ class _SummaryCard extends StatelessWidget {
   final String value;
   final String subtitle;
   final Color color;
+  final IconData icon;
 
   const _SummaryCard({
     required this.title,
     required this.value,
     required this.subtitle,
     required this.color,
+    required this.icon,
   });
 
   @override
   Widget build(BuildContext context) {
     return AppCard(
+      padding: const EdgeInsets.all(AppSpacing.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: AppTextStyles.label),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            value,
-            style: AppTextStyles.figureLarge.copyWith(
-              fontSize: 18,
-              color: color,
+          Row(
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: color.withAlpha(24),
+                  borderRadius: AppRadius.controlAll,
+                ),
+                child: Icon(icon, size: 17, color: color),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.label.copyWith(
+                    color: AppColors.textSecondary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              style: AppTextStyles.figureLarge.copyWith(
+                fontSize: 18,
+                color: color,
+              ),
             ),
           ),
           const SizedBox(height: 2),
-          Text(subtitle, style: AppTextStyles.label),
+          Text(
+            subtitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyles.label,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PaidOrderCard extends StatelessWidget {
+  final LaundryOrder order;
+
+  const _PaidOrderCard({required this.order});
+
+  @override
+  Widget build(BuildContext context) {
+    final isGcash = order.paymentMethod == PaymentMethod.gcash;
+    final payColor = isGcash ? AppColors.gcashBlue : AppColors.success;
+    final paySurface = isGcash
+        ? AppColors.cobaltTint
+        : AppColors.successSurface;
+
+    return AppCard(
+      padding: EdgeInsets.zero,
+      child: Stack(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.base + AppSpacing.xs,
+              AppSpacing.md,
+              AppSpacing.md,
+              AppSpacing.md,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        order.orderNo,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.figure.copyWith(
+                          fontSize: 14,
+                          color: AppColors.cobalt,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.sm,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: paySurface,
+                        borderRadius: AppRadius.tagAll,
+                        border: Border.all(color: payColor.withAlpha(60)),
+                      ),
+                      child: Text(
+                        isGcash ? 'GCash' : 'Cash',
+                        style: AppTextStyles.label.copyWith(
+                          fontSize: 11,
+                          color: payColor,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  order.customerName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  order.serviceName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.caption,
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.schedule,
+                      size: 13,
+                      color: AppColors.textMuted,
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        Formatters.date(order.createdAt),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.label,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 120),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: Text(
+                          Formatters.peso(order.total),
+                          style: AppTextStyles.figure,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          Positioned(
+            left: 0,
+            top: 0,
+            bottom: 0,
+            child: Container(
+              width: AppSpacing.xs,
+              decoration: BoxDecoration(
+                color: payColor,
+                borderRadius: const BorderRadius.horizontal(
+                  left: Radius.circular(AppRadius.card),
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );

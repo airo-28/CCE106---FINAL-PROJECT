@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../../core/routes.dart';
 import '../../core/theme.dart';
 import '../../data/models/app_user.dart';
@@ -27,11 +28,7 @@ class AdminShell extends StatefulWidget {
   final Widget child;
   final String? title;
 
-  const AdminShell({
-    super.key,
-    required this.child,
-    this.title,
-  });
+  const AdminShell({super.key, required this.child, this.title});
 
   @override
   State<AdminShell> createState() => _AdminShellState();
@@ -170,8 +167,9 @@ class _AdminShellState extends State<AdminShell> {
     final width = MediaQuery.of(context).size.width;
     final isWide = width >= 600;
     final pageTitle = _titleForRoute(currentRoute, role);
-    final staffTitle =
-        role == UserRole.cashier ? 'WashNow Cashier' : 'WashNow Admin';
+    final staffTitle = role == UserRole.cashier
+        ? 'WashNow Cashier'
+        : 'WashNow Admin';
 
     final bodyContent = _isRouteAllowed(currentRoute, role)
         ? widget.child
@@ -202,8 +200,9 @@ class _AdminShellState extends State<AdminShell> {
               backgroundColor: AppColors.surface,
               indicatorColor: AppColors.cobaltTint,
               selectedIconTheme: const IconThemeData(color: AppColors.cobalt),
-              unselectedIconTheme:
-                  const IconThemeData(color: AppColors.textMuted),
+              unselectedIconTheme: const IconThemeData(
+                color: AppColors.textMuted,
+              ),
               selectedLabelTextStyle: AppTextStyles.label.copyWith(
                 color: AppColors.cobalt,
                 fontWeight: FontWeight.w600,
@@ -211,8 +210,9 @@ class _AdminShellState extends State<AdminShell> {
               unselectedLabelTextStyle: AppTextStyles.label,
               extended: _railExtended,
               selectedIndex: selectedIndex,
-              onDestinationSelected: (idx) => Navigator.of(context)
-                  .pushReplacementNamed(navItems[idx].route),
+              onDestinationSelected: (idx) =>
+                  Navigator.of(context)
+                      .pushReplacementNamed(navItems[idx].route),
               leading: Padding(
                 padding: const EdgeInsets.symmetric(vertical: AppSpacing.base),
                 child: Column(
@@ -224,7 +224,40 @@ class _AdminShellState extends State<AdminShell> {
                     ),
                     if (_railExtended) ...[
                       const SizedBox(height: AppSpacing.sm),
-                      Text(staffTitle, style: AppTextStyles.bodyMedium),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.sm,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.cobaltTint,
+                          borderRadius: AppRadius.tagAll,
+                          border: Border.all(
+                            color: AppColors.cobalt.withAlpha(50),
+                          ),
+                        ),
+                        child: Text(
+                          role == UserRole.cashier ? 'Cashier' : 'Admin',
+                          style: AppTextStyles.label.copyWith(
+                            fontSize: 11,
+                            color: AppColors.cobalt,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 168),
+                        child: Text(
+                          staffTitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: AppTextStyles.bodyMedium.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
                       const Text(
                         'DC Laundry Tulunan',
                         style: AppTextStyles.label,
@@ -269,27 +302,79 @@ class _AdminShellState extends State<AdminShell> {
         backgroundColor: AppColors.surface,
         child: Column(
           children: [
-            UserAccountsDrawerHeader(
-              decoration: const BoxDecoration(color: AppColors.navy),
-              currentAccountPicture: const WashNowLogo(
-                size: 64,
-                padding: 6,
-                borderRadius: AppRadius.card,
+            BrandHero(
+              borderRadius: AppRadius.heroBottom,
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                MediaQuery.paddingOf(context).top + AppSpacing.lg,
+                AppSpacing.lg,
+                AppSpacing.lg,
               ),
-              accountName: Text(
-                staffTitle,
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                ),
+              child: Row(
+                children: [
+                  const WashNowLogo(
+                    size: 56,
+                    padding: 5,
+                    borderRadius: AppRadius.control,
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          staffTitle,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.titleMedium.copyWith(
+                            color: Colors.white,
+                            fontSize: 17,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.sm,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withAlpha(30),
+                            borderRadius: AppRadius.tagAll,
+                            border: Border.all(
+                              color: Colors.white.withAlpha(70),
+                            ),
+                          ),
+                          child: Text(
+                            role == UserRole.cashier
+                                ? 'Cashier access'
+                                : 'Admin access',
+                            style: AppTextStyles.label.copyWith(
+                              fontSize: 11,
+                              color: Colors.white,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        Text(
+                          'DC Laundry • Tulunan, Cotabato',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.label.copyWith(
+                            color: Colors.white.withAlpha(220),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              accountEmail: const Text('DC Laundry • Tulunan, Cotabato'),
             ),
             Expanded(
               child: ListView.separated(
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppSpacing.md,
-                  vertical: AppSpacing.sm,
+                  vertical: AppSpacing.md,
                 ),
                 itemCount: navItems.length,
                 separatorBuilder: (_, _) =>
@@ -300,6 +385,11 @@ class _AdminShellState extends State<AdminShell> {
                   return ListTile(
                     shape: RoundedRectangleBorder(
                       borderRadius: AppRadius.controlAll,
+                      side: BorderSide(
+                        color: isSelected
+                            ? AppColors.cobalt.withAlpha(50)
+                            : Colors.transparent,
+                      ),
                     ),
                     selected: isSelected,
                     selectedTileColor: AppColors.cobaltTint,
@@ -315,8 +405,9 @@ class _AdminShellState extends State<AdminShell> {
                         color: isSelected
                             ? AppColors.cobalt
                             : AppColors.textPrimary,
-                        fontWeight:
-                            isSelected ? FontWeight.w600 : FontWeight.w500,
+                        fontWeight: isSelected
+                            ? FontWeight.w600
+                            : FontWeight.w500,
                       ),
                     ),
                     onTap: () {
@@ -333,12 +424,15 @@ class _AdminShellState extends State<AdminShell> {
               child: ListTile(
                 shape: RoundedRectangleBorder(
                   borderRadius: AppRadius.controlAll,
+                  side: BorderSide(color: AppColors.error.withAlpha(40)),
                 ),
+                tileColor: AppColors.errorSurface,
                 leading: const Icon(Icons.logout, color: AppColors.error),
                 title: Text(
                   'Log Out',
                   style: AppTextStyles.bodyMedium.copyWith(
                     color: AppColors.error,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 onTap: () {

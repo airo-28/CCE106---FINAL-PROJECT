@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
+
 import '../../core/formatters.dart';
+import '../../core/motion.dart';
 import '../../core/routes.dart';
 import '../../core/theme.dart';
 import '../../core/validators.dart';
@@ -45,7 +47,31 @@ class _ServicesPageState extends State<ServicesPage> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Archive Service', style: AppTextStyles.titleMedium),
+        insetPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.base,
+          vertical: AppSpacing.xl,
+        ),
+        title: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: AppColors.warningSurface,
+                borderRadius: AppRadius.controlAll,
+              ),
+              child: const Icon(
+                Icons.archive_outlined,
+                size: 19,
+                color: AppColors.warning,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            const Expanded(
+              child: Text('Archive Service', style: AppTextStyles.titleMedium),
+            ),
+          ],
+        ),
         content: Text(
           'Archive "${service.name}"? It will no longer appear on customer booking, but stays visible in past orders.',
           style: AppTextStyles.body,
@@ -92,229 +118,452 @@ class _ServicesPageState extends State<ServicesPage> {
   Widget build(BuildContext context) {
     final servicesProv = context.watch<ServicesProvider>();
     final services = servicesProv.services;
+    final activeCount = services.where((s) => s.isActive).length;
 
     return Scaffold(
       body: ListView(
-        padding: AppSpacing.page,
+        padding: EdgeInsets.zero,
         children: [
-          // Delivery Fee Card
-          AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          BrandHero(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.md,
+              AppSpacing.lg,
+              AppSpacing.lg,
+            ),
+            child: Row(
               children: [
-                const Row(
-                  children: [
-                    Icon(
-                      Icons.delivery_dining_outlined,
-                      color: AppColors.cobalt,
-                    ),
-                    SizedBox(width: AppSpacing.sm),
-                    Text(
-                      'Delivery Fee Configuration',
-                      style: AppTextStyles.titleMedium,
-                    ),
-                  ],
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withAlpha(30),
+                    borderRadius: AppRadius.controlAll,
+                    border: Border.all(color: Colors.white.withAlpha(64)),
+                  ),
+                  alignment: Alignment.center,
+                  child: const Icon(
+                    Icons.local_laundry_service_outlined,
+                    color: Colors.white,
+                    size: 22,
+                  ),
                 ),
-                const SizedBox(height: AppSpacing.xs),
-                const Text(
-                  'Applies only when the customer selects "Delivery" return method. Home pickup remains free.',
-                  style: AppTextStyles.label,
-                ),
-                const SizedBox(height: AppSpacing.md),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Form(
-                        key: _feeFormKey,
-                        child: TextFormField(
-                          controller: _feeController,
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          decoration: const InputDecoration(
-                            labelText: 'Standard Delivery Fee (₱)',
-                            prefixText: '₱ ',
-                          ),
-                          validator: (v) {
-                            if (v == null || v.trim().isEmpty) {
-                              return 'Delivery fee is required';
-                            }
-                            final numVal = double.tryParse(v.trim());
-                            if (numVal == null || numVal < 0) {
-                              return 'Enter 0 or a positive amount';
-                            }
-                            return null;
-                          },
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.md),
-                    PrimaryButton(
-                      label: 'Update',
-                      isFullWidth: false,
-                      onPressed: _updateDeliveryFee,
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xl),
-
-          // Services Header
-          SectionHeader(
-            title: 'Laundry Services Catalog',
-            trailing: PrimaryButton(
-              label: 'Add Service',
-              icon: Icons.add,
-              isFullWidth: false,
-              onPressed: () => _showAddEditServiceDialog(),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-
-          if (servicesProv.isLoading)
-            const SkeletonCardList(itemCount: 3, padding: EdgeInsets.zero)
-          else if (servicesProv.errorMessage != null)
-            EmptyState(
-              isError: true,
-              icon: Icons.error_outline,
-              title: 'Unable to load services',
-              message: servicesProv.errorMessage!,
-            )
-          else if (services.isEmpty)
-            EmptyState(
-              icon: Icons.local_laundry_service_outlined,
-              svgIcon: 'empty_orders',
-              title: 'No services configured yet',
-              message: 'Add your first laundry service so customers can book.',
-              actionLabel: 'Add your first service',
-              onAction: () => _showAddEditServiceDialog(),
-            )
-          else
-            ...services.map((svc) {
-              return Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                child: AppCard(
-                  backgroundColor: svc.isActive
-                      ? AppColors.surface
-                      : AppColors.surfaceRaised,
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Expanded(
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  child: Text(
-                                    svc.name,
-                                    style: AppTextStyles.titleMedium.copyWith(
-                                      color: svc.isActive
-                                          ? AppColors.textPrimary
-                                          : AppColors.textMuted,
-                                    ),
-                                  ),
-                                ),
-                                if (!svc.isActive) ...[
-                                  const SizedBox(width: AppSpacing.sm),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: AppSpacing.sm,
-                                      vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.border,
-                                      borderRadius: AppRadius.tagAll,
-                                    ),
-                                    child: const Text(
-                                      'Archived',
-                                      style: AppTextStyles.label,
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                          Switch(
-                            value: svc.isActive,
-                            activeThumbColor: AppColors.cobalt,
-                            onChanged: (val) {
-                              if (!val) {
-                                _confirmArchive(svc);
-                              } else {
-                                context.read<AdminProvider>().updateService(
-                                      svc.copyWith(isActive: true),
-                                    );
-                              }
-                            },
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
                       Text(
-                        svc.description,
-                        style: AppTextStyles.caption.copyWith(
-                          color: svc.isActive
-                              ? AppColors.textSecondary
-                              : AppColors.textMuted,
+                        'Service Catalog',
+                        style: AppTextStyles.titleMedium.copyWith(
+                          color: Colors.white,
+                          fontSize: 17,
                         ),
                       ),
-                      const LaundryTicketDivider(),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            '${Formatters.peso(svc.rate)} / ${svc.unitLabel}',
-                            style: AppTextStyles.figure.copyWith(
-                              color: svc.isActive
-                                  ? AppColors.cobalt
-                                  : AppColors.textMuted,
-                            ),
-                          ),
-                          Row(
-                            children: [
-                              TextButton.icon(
-                                icon: const Icon(Icons.science_outlined, size: 18),
-                                label: Text(
-                                  svc.consumables.isEmpty
-                                      ? 'Supplies'
-                                      : 'Supplies (${svc.consumables.length})',
-                                ),
-                                onPressed: () {
-                                  Navigator.of(context).pushNamed(
-                                    Routes.adminServiceUsage,
-                                    arguments: svc.id,
-                                  );
-                                },
-                              ),
-                              IconButton(
-                                icon: const Icon(Icons.edit_outlined, size: 20),
-                                tooltip: 'Edit Service',
-                                onPressed: () =>
-                                    _showAddEditServiceDialog(svc),
-                              ),
-                              if (svc.isActive)
-                                IconButton(
-                                  icon: const Icon(
-                                    Icons.archive_outlined,
-                                    size: 20,
-                                    color: AppColors.warning,
-                                  ),
-                                  tooltip: 'Archive Service',
-                                  onPressed: () => _confirmArchive(svc),
-                                ),
-                            ],
-                          ),
-                        ],
+                      const SizedBox(height: 2),
+                      Text(
+                        'Manage laundry rates, supplies, and delivery fee',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.label.copyWith(
+                          color: Colors.white.withAlpha(215),
+                        ),
                       ),
                     ],
                   ),
                 ),
-              );
-            }),
+                if (!servicesProv.isLoading) ...[
+                  const SizedBox(width: AppSpacing.sm),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.sm,
+                      vertical: AppSpacing.xs,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withAlpha(30),
+                      borderRadius: AppRadius.tagAll,
+                      border: Border.all(color: Colors.white.withAlpha(70)),
+                    ),
+                    child: Text(
+                      '$activeCount active',
+                      style: AppTextStyles.label.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.base,
+              AppSpacing.base,
+              AppSpacing.base,
+              AppSpacing.xxl,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Delivery Fee Card
+                AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              color: AppColors.cobaltTint,
+                              borderRadius: AppRadius.controlAll,
+                            ),
+                            child: const Icon(
+                              Icons.delivery_dining_outlined,
+                              size: 19,
+                              color: AppColors.cobalt,
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          const Expanded(
+                            child: Text(
+                              'Delivery Fee Configuration',
+                              style: AppTextStyles.titleMedium,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      const Text(
+                        'Applies only when the customer selects "Delivery" return method. Home pickup remains free.',
+                        style: AppTextStyles.label,
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final stacked = constraints.maxWidth < 380;
+                          final field = Form(
+                            key: _feeFormKey,
+                            child: TextFormField(
+                              controller: _feeController,
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
+                              decoration: const InputDecoration(
+                                labelText: 'Standard Delivery Fee (₱)',
+                                prefixIcon: Icon(Icons.payments_outlined),
+                                prefixText: '₱ ',
+                              ),
+                              validator: (v) {
+                                if (v == null || v.trim().isEmpty) {
+                                  return 'Delivery fee is required';
+                                }
+                                final numVal = double.tryParse(v.trim());
+                                if (numVal == null || numVal < 0) {
+                                  return 'Enter 0 or a positive amount';
+                                }
+                                return null;
+                              },
+                            ),
+                          );
+                          final button = PrimaryButton(
+                            label: 'Update',
+                            icon: Icons.save_outlined,
+                            isFullWidth: stacked,
+                            onPressed: _updateDeliveryFee,
+                          );
+                          if (stacked) {
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                field,
+                                const SizedBox(height: AppSpacing.md),
+                                button,
+                              ],
+                            );
+                          }
+                          return Row(
+                            children: [
+                              Expanded(child: field),
+                              const SizedBox(width: AppSpacing.md),
+                              button,
+                            ],
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xl),
+
+                // Services Header
+                SectionHeader(
+                  title: 'Laundry Services Catalog',
+                  subtitle:
+                      '${services.length} configured • $activeCount active',
+                  trailing: PrimaryButton(
+                    label: 'Add Service',
+                    icon: Icons.add,
+                    isFullWidth: false,
+                    onPressed: () => _showAddEditServiceDialog(),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+
+                if (servicesProv.isLoading)
+                  const SkeletonCardList(itemCount: 3, padding: EdgeInsets.zero)
+                else if (servicesProv.errorMessage != null)
+                  EmptyState(
+                    isError: true,
+                    icon: Icons.error_outline,
+                    title: 'Unable to load services',
+                    message: servicesProv.errorMessage!,
+                  )
+                else if (services.isEmpty)
+                  EmptyState(
+                    icon: Icons.local_laundry_service_outlined,
+                    svgIcon: 'empty_orders',
+                    title: 'No services configured yet',
+                    message:
+                        'Add your first laundry service so customers can book.',
+                    actionLabel: 'Add your first service',
+                    onAction: () => _showAddEditServiceDialog(),
+                  )
+                else
+                  ...List.generate(services.length, (index) {
+                    final svc = services[index];
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                      child: StaggeredEntrance(
+                        index: index,
+                        child: _ServiceCard(
+                          service: svc,
+                          onToggleActive: (val) {
+                            if (!val) {
+                              _confirmArchive(svc);
+                            } else {
+                              context.read<AdminProvider>().updateService(
+                                svc.copyWith(isActive: true),
+                              );
+                            }
+                          },
+                          onEdit: () => _showAddEditServiceDialog(svc),
+                          onArchive: svc.isActive
+                              ? () => _confirmArchive(svc)
+                              : null,
+                          onSupplies: () {
+                            Navigator.of(context).pushNamed(
+                              Routes.adminServiceUsage,
+                              arguments: svc.id,
+                            );
+                          },
+                        ),
+                      ),
+                    );
+                  }),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ServiceCard extends StatelessWidget {
+  final LaundryService service;
+  final ValueChanged<bool> onToggleActive;
+  final VoidCallback onEdit;
+  final VoidCallback? onArchive;
+  final VoidCallback onSupplies;
+
+  const _ServiceCard({
+    required this.service,
+    required this.onToggleActive,
+    required this.onEdit,
+    required this.onArchive,
+    required this.onSupplies,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final active = service.isActive;
+    final nameColor = active ? AppColors.textPrimary : AppColors.textMuted;
+    final iconColor = active ? AppColors.cobalt : AppColors.textMuted;
+    final iconSurface = active ? AppColors.cobaltTint : AppColors.surfaceRaised;
+
+    return AppCard(
+      padding: EdgeInsets.zero,
+      backgroundColor: active ? null : AppColors.surfaceRaised,
+      child: Stack(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.base + AppSpacing.xs,
+              AppSpacing.base,
+              AppSpacing.base,
+              AppSpacing.base,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: iconSurface,
+                        borderRadius: AppRadius.controlAll,
+                      ),
+                      alignment: Alignment.center,
+                      child: AppSvgIcon(
+                        AppSvgIcon.forService(service.iconKey),
+                        size: 22,
+                        color: iconColor,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  service.name,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTextStyles.titleMedium.copyWith(
+                                    color: nameColor,
+                                  ),
+                                ),
+                              ),
+                              if (!active) ...[
+                                const SizedBox(width: AppSpacing.sm),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: AppSpacing.sm,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.border,
+                                    borderRadius: AppRadius.tagAll,
+                                  ),
+                                  child: const Text(
+                                    'Archived',
+                                    style: AppTextStyles.label,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          Text(
+                            service.description,
+                            style: AppTextStyles.caption.copyWith(
+                              color: active
+                                  ? AppColors.textSecondary
+                                  : AppColors.textMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    Switch(
+                      value: service.isActive,
+                      activeThumbColor: AppColors.cobalt,
+                      onChanged: onToggleActive,
+                    ),
+                  ],
+                ),
+                const LaundryTicketDivider(verticalPadding: AppSpacing.md),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '${Formatters.peso(service.rate)} / ${service.unitLabel}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.figure.copyWith(
+                          color: active
+                              ? AppColors.cobalt
+                              : AppColors.textMuted,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Wrap(
+                    spacing: AppSpacing.xs,
+                    runSpacing: AppSpacing.xs,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    alignment: WrapAlignment.end,
+                    children: [
+                      TextButton.icon(
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.sm,
+                            vertical: AppSpacing.xs,
+                          ),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        icon: const Icon(Icons.science_outlined, size: 17),
+                        label: Text(
+                          service.consumables.isEmpty
+                              ? 'Supplies'
+                              : 'Supplies (${service.consumables.length})',
+                        ),
+                        onPressed: onSupplies,
+                      ),
+                      IconButton(
+                        visualDensity: VisualDensity.compact,
+                        icon: const Icon(Icons.edit_outlined, size: 20),
+                        tooltip: 'Edit Service',
+                        onPressed: onEdit,
+                      ),
+                      if (onArchive != null)
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          icon: const Icon(
+                            Icons.archive_outlined,
+                            size: 20,
+                            color: AppColors.warning,
+                          ),
+                          tooltip: 'Archive Service',
+                          onPressed: onArchive,
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Positioned(
+            left: 0,
+            top: 0,
+            bottom: 0,
+            child: Container(
+              width: AppSpacing.xs,
+              decoration: BoxDecoration(
+                color: active ? AppColors.cobalt : AppColors.textMuted,
+                borderRadius: const BorderRadius.horizontal(
+                  left: Radius.circular(AppRadius.card),
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -342,8 +591,9 @@ class _ServiceFormDialogState extends State<_ServiceFormDialog> {
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.existing?.name ?? '');
-    _descController =
-        TextEditingController(text: widget.existing?.description ?? '');
+    _descController = TextEditingController(
+      text: widget.existing?.description ?? '',
+    );
     _rateController = TextEditingController(
       text: widget.existing?.rate.toStringAsFixed(2) ?? '',
     );
@@ -398,9 +648,45 @@ class _ServiceFormDialogState extends State<_ServiceFormDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text(
-        widget.existing == null ? 'Add Service' : 'Edit Service',
-        style: AppTextStyles.titleMedium,
+      insetPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.base,
+        vertical: AppSpacing.xl,
+      ),
+      titlePadding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.lg,
+        AppSpacing.lg,
+        0,
+      ),
+      contentPadding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.base,
+        AppSpacing.lg,
+        AppSpacing.base,
+      ),
+      title: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: AppColors.cobaltTint,
+              borderRadius: AppRadius.controlAll,
+            ),
+            child: const Icon(
+              Icons.local_laundry_service_outlined,
+              size: 19,
+              color: AppColors.cobalt,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Text(
+              widget.existing == null ? 'Add Service' : 'Edit Service',
+              style: AppTextStyles.titleMedium,
+            ),
+          ),
+        ],
       ),
       content: SingleChildScrollView(
         child: Form(
@@ -410,53 +696,63 @@ class _ServiceFormDialogState extends State<_ServiceFormDialog> {
             children: [
               TextFormField(
                 controller: _nameController,
-                decoration: const InputDecoration(labelText: 'Service Name'),
+                textInputAction: TextInputAction.next,
+                decoration: const InputDecoration(
+                  labelText: 'Service Name',
+                  prefixIcon: Icon(Icons.local_laundry_service_outlined),
+                ),
                 validator: (v) => Validators.required(v, 'Service name'),
               ),
               const SizedBox(height: AppSpacing.md),
               TextFormField(
                 controller: _descController,
                 maxLines: 2,
-                decoration: const InputDecoration(labelText: 'Description'),
+                decoration: const InputDecoration(
+                  labelText: 'Description',
+                  prefixIcon: Icon(Icons.notes_outlined),
+                ),
                 validator: (v) => Validators.required(v, 'Description'),
               ),
               const SizedBox(height: AppSpacing.md),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      controller: _rateController,
-                      keyboardType:
-                          const TextInputType.numberWithOptions(decimal: true),
-                      decoration: const InputDecoration(
-                        labelText: 'Rate (₱)',
-                        prefixText: '₱',
-                      ),
-                      validator: (v) => Validators.positiveNumber(v, 'Rate'),
+              TextFormField(
+                controller: _rateController,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: const InputDecoration(
+                  labelText: 'Rate (₱)',
+                  prefixText: '₱',
+                  prefixIcon: Icon(Icons.payments_outlined),
+                ),
+                validator: (v) => Validators.positiveNumber(v, 'Rate'),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              DropdownButtonFormField<ServiceUnit>(
+                isExpanded: true,
+                initialValue: _unit,
+                decoration: const InputDecoration(
+                  labelText: 'Unit',
+                  prefixIcon: Icon(Icons.straighten_outlined),
+                ),
+                items: const [
+                  DropdownMenuItem(
+                    value: ServiceUnit.kg,
+                    child: Text(
+                      'per Kilogram (kg)',
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: DropdownButtonFormField<ServiceUnit>(
-                      isExpanded: true,
-                      initialValue: _unit,
-                      decoration: const InputDecoration(labelText: 'Unit'),
-                      items: const [
-                        DropdownMenuItem(
-                          value: ServiceUnit.kg,
-                          child: Text('per Kilogram (kg)'),
-                        ),
-                        DropdownMenuItem(
-                          value: ServiceUnit.piece,
-                          child: Text('per Piece (pc)'),
-                        ),
-                      ],
-                      onChanged: (val) {
-                        if (val != null) setState(() => _unit = val);
-                      },
+                  DropdownMenuItem(
+                    value: ServiceUnit.piece,
+                    child: Text(
+                      'per Piece (pc)',
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ],
+                onChanged: (val) {
+                  if (val != null) setState(() => _unit = val);
+                },
               ),
             ],
           ),
