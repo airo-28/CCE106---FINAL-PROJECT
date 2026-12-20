@@ -7,7 +7,7 @@ Task: admin design pass for WashNow on branch `v3-firebase`, following `docs/FIN
 | Step | Status | Commit |
 | --- | --- | --- |
 | C2. Admin Dashboard redesign | DONE | 588be0f |
-| C3. Inventory and Inventory Item Details redesign | TODO | — |
+| C3. Inventory and Inventory Item Details redesign | IN PROGRESS | — |
 | C4. Remaining admin screens + admin drawer/rail header | TODO | — |
 | D3. Update `memory-bank/status.md` and `memory-bank/decisions.md` | TODO | — |
 | E. Final verification + FINAL REPORT | TODO | — |
@@ -16,11 +16,11 @@ Status values: TODO / IN PROGRESS / DONE.
 
 ## LAST COMMIT
 
-`588be0f Redesign admin dashboard with stat cards, brand chart, and empty art`
+`9416b05 Mark C2 done in progress log`
 
 ## NEXT ACTION
 
-Start C3: mark C3 IN PROGRESS in this file and commit, then redesign `lib/features/admin/inventory_page.dart` and `lib/features/admin/inventory_item_details_page.dart` keeping add, edit, restock and deactivate behavior exactly as is. Then run `flutter analyze`, `flutter test`, update this file to DONE with the commit hash, commit, and continue to C4.
+Implement C3: redesign `lib/features/admin/inventory_page.dart` and `lib/features/admin/inventory_item_details_page.dart` (stock level bars, low-stock badge from reorder level, category icons, clear usage-history list, tidy Add Item and Restock forms) keeping add, edit, restock and deactivate behavior exactly as is. Then run `flutter analyze`, `flutter test`, update this file to DONE with the commit hash, commit, and continue to C4.
 
 ## NOTES
 
