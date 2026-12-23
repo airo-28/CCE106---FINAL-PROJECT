@@ -49,7 +49,8 @@ app.*.map.json
 
 .flutter-plugins-dependencies*
 
-.agents/skills/
+.agents/
+washnow-code.zip
 
 # Firebase config (generated via flutterfire configure)
 lib/firebase_options.dart
