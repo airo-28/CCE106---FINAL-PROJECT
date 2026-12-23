@@ -54,3 +54,23 @@ app.*.map.json
 # Firebase config (generated via flutterfire configure)
 lib/firebase_options.dart
 android/app/google-services.json
+
+# Local secrets and signing material
+.env
+.env.*
+*.pem
+*.p12
+*.pfx
+*.jks
+*.keystore
+key.properties
+android/key.properties
+serviceAccountKey.json
+service-account*.json
+GoogleService-Info.plist
+firebase-debug.log
+.firebase/
+
+# OS / editor junk
+.DS_Store
+Thumbs.db
